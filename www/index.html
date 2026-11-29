@@ -237,7 +237,7 @@ html,body{max-width:100%; overflow-x:hidden; overflow-x:clip}
   <div class="card" id="dateCard" hidden><label class="f"><span>Date of call</span><span id="dateWrap"><span id="dateShow"></span><input type="date" id="logDate" aria-label="Choose date"></span></label><button class="btn primary small" id="addLog" type="button">Add Log Entry</button></div>
   <div id="body" style="display:flex; flex-direction:column; gap:10px"></div>
   <div class="bot"></div>
-  <div id="acctHold" hidden><span class="pmeta" id="appVer">App version 30 Nov 2026, 2:50 AM</span><button class="btn small" id="refreshApp" type="button">Refresh App</button><button class="btn small" id="signOut" type="button">Sign Out</button></div>
+  <div id="acctHold" hidden><span class="pmeta" id="appVer">App version 30 Nov 2026, 3:05 AM</span><button class="btn small" id="refreshApp" type="button">Refresh App</button><button class="btn small" id="signOut" type="button">Sign Out</button></div>
 </div>
 <dialog id="dlgPick" class="pickdlg"><div class="dbody"><h2 id="pickHead">Choose</h2><input type="search" id="pickSearch" placeholder="Search" aria-label="Search" autocomplete="off" hidden><div id="pickList"></div><button type="button" class="btn" id="pickCancel">Cancel</button></div></dialog>
 <div id="toast" role="status" aria-live="polite" hidden></div>
@@ -2326,7 +2326,7 @@ function startData(){
 <script>
 /* soft scroll tick for every scrolling list, card and window (not the main page scroll) */
 (function(){
-  var ctx=null, buf=null, loading=false, last=new WeakMap(), lastT=0, lastV=0, STEP=64, chain=null, cur=null;
+  var ctx=null, buf=null, loading=false, last=new WeakMap(), lastT=0, lastV=0, STEP=28, chain=null, cur=null;
   var unlock=function(){ try{ var A=window.AudioContext||window.webkitAudioContext; if(!A) return; if(!ctx) ctx=new A(); if(ctx.state==='suspended') ctx.resume(); load(); }catch(e){} };
   var load=function(){ if(buf||loading||!ctx) return; loading=true; try{ fetch('tick.wav?v=3').then(function(r){ return r.arrayBuffer(); }).then(function(ab){ return new Promise(function(ok,no){ ctx.decodeAudioData(ab,ok,no); }); }).then(function(b){ buf=b; loading=false; }).catch(function(){ loading=false; }); }catch(e){ loading=false; } };
   var tick=function(){
@@ -2341,7 +2341,7 @@ function startData(){
   document.addEventListener('scroll',function(e){
     var t=e.target; if(!t||t===document||t===document.documentElement||t===document.body||t.nodeType!==1) return;
     var tg=t.tagName; if(tg==='TEXTAREA'||tg==='INPUT') return;
-    var now=Date.now(); if(now-lastT<70) return;
+    var now=Date.now(); if(now-lastT<33) return;
     var pos=Math.max(t.scrollTop||0,t.scrollLeft||0), idx=Math.floor(pos/STEP);
     var prev=last.get(t); last.set(t,idx); if(prev===undefined||prev===idx) return;
     lastT=now; tick();
