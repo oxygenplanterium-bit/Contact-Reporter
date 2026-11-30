@@ -237,7 +237,7 @@ html,body{max-width:100%; overflow-x:hidden; overflow-x:clip}
   <div class="card" id="dateCard" hidden><label class="f"><span>Date of call</span><span id="dateWrap"><span id="dateShow"></span><input type="date" id="logDate" aria-label="Choose date"></span></label><button class="btn primary small" id="addLog" type="button">Add Log Entry</button></div>
   <div id="body" style="display:flex; flex-direction:column; gap:10px"></div>
   <div class="bot"></div>
-  <div id="acctHold" hidden><span class="pmeta" id="appVer">App version 30 Nov 2026, 10:20 AM</span><button class="btn small" id="refreshApp" type="button">Refresh App</button><button class="btn small" id="signOut" type="button">Sign Out</button></div>
+  <div id="acctHold" hidden><span class="pmeta" id="appVer">App version 30 Nov 2026, 10:45 AM</span><button class="btn small" id="refreshApp" type="button">Refresh App</button><button class="btn small" id="signOut" type="button">Sign Out</button></div>
 </div>
 <dialog id="dlgPick" class="pickdlg"><div class="dbody"><h2 id="pickHead">Choose</h2><input type="search" id="pickSearch" placeholder="Search" aria-label="Search" autocomplete="off" hidden><div id="pickList"></div><button type="button" class="btn" id="pickCancel">Cancel</button></div></dialog>
 <div id="toast" role="status" aria-live="polite" hidden></div>
@@ -1540,6 +1540,18 @@ function ctTabs(body){
 
 /* ---------- home: Visibility And Recognition (top three captains of the last 7 days) ---------- */
 function isSuUser(){ var u=(typeof users!=='undefined'&&users)?users[uid]:null; return !!(u&&u.rl==='su'&&u.st==='ok'); }
+var recog={data:null,key:'',busy:false};
+async function recogLoad(){
+  if(recog.busy) return; recog.busy=true; var key=todayKey(), out={};
+  try{ var l=await db.list('cr/log/'); (l||[]).forEach(function(x){ var parts=String(x.path||'').split('/'), sid=parts[3]; if(!sid) return; var cl=(x.data&&x.data.cl)||{}; Object.keys(cl).forEach(function(id){ var e=cl[id]; if(!e) return; var m=out[sid]=out[sid]||{c:{},p:{}}; if(e.c) m.c[e.c]=(m.c[e.c]||0)+1; var d=phone10(e.p||''); if(d.length===10) m.p[d]=(m.p[d]||0)+1; }); }); recog.data=out; }
+  catch(e){ recog.data=recog.data||{}; }
+  recog.key=key; recog.busy=false; sig=''; render();
+}
+function recogStars(pid){
+  var m=(recog.data||{})[pid]||{c:{},p:{}}, seen={}, min=null;
+  Object.keys(groups).forEach(function(gid){ var g=groups[gid]; if(gid==='none'||!g||(g.to||[]).indexOf(pid)<0) return; var c=g.ct||{}; Object.keys(c).forEach(function(cid){ if(!c[cid]||!c[cid].n||seen[cid]) return; seen[cid]=1; var d=phone10(c[cid].p||''), n=Math.max(m.c[cid]||0,d.length===10?(m.p[d]||0):0); if(min===null||n<min) min=n; }); });
+  return min===null?0:Math.min(5,min);
+}
 function recogCalc(){
   var per={}; okUsers().forEach(function(it){ per[it[0]]={id:it[0],n:it[1].n||'User',su:it[1].rl==='su',c:0,o:0,v:0}; });
   for(var i=0;i<7;i++){ ((dsh.data||{})[dayKey(Date.now()-i*DAY)]||[]).forEach(function(e){ var r=per[e.sid]; if(!r) return; r.c++; if(e.o){ r.o++; if(e.o==='spoke') r.v++; } }); }
@@ -1549,9 +1561,11 @@ function recogCalc(){
 function recogCard(body){
   if(!(isOwner||isSuUser())) return;
   if((!dsh.data||dsh.key!==todayKey())&&!dsh.busy) dshLoad();
+  if((!recog.data||recog.key!==todayKey())&&!recog.busy&&dsh.data) recogLoad();
   var c=mk('div','card'); c.style.cssText='display:flex;flex-direction:column;gap:8px;padding:12px 14px;margin:6px 0 10px';
   c.append(mk('b',null,'Visibility And Recognition'));
-  var sub=mk('div','pmeta','Top 3 Captains · Last 7 Days · Calls, Outcomes And Conversions'); sub.style.cssText+=';font-size:.8rem'; c.append(sub);
+  var sub0=mk('div','pmeta','Gold Star: one full set of assigned contacts called, whatever the outcome. Next sets add more, up to five.'); sub0.style.cssText+=';font-size:.78rem;text-transform:none';
+  var sub=mk('div','pmeta','Top 3 Captains · Last 7 Days · Calls, Outcomes And Conversions'); sub.style.cssText+=';font-size:.8rem'; c.append(sub,sub0);
   if(!dsh.data){ c.append(mk('div','pmeta','Loading...')); body.append(c); return; }
   var top=recogCalc();
   if(!top.length) c.append(mk('div','pmeta','No calls have been recorded in the last 7 days.'));
@@ -1559,7 +1573,9 @@ function recogCard(body){
     var row=mk('div'); row.style.cssText='display:flex;align-items:center;gap:12px;padding:8px 0;border-top:1px solid var(--line)';
     var rk=mk('b',null,String(i+1)); rk.style.cssText='flex:0 0 30px;height:30px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:var(--accent);color:#fff';
     var tx=mk('div'); tx.style.cssText='flex:1 1 auto;min-width:0';
-    var nm=mk('div',null,r.n+(r.su?' (SuperUser)':'')); nm.style.cssText='font-weight:700;overflow-wrap:anywhere';
+    var nm=mk('div'); nm.append(document.createTextNode(r.n+(r.su?' (SuperUser)':'')+' '));
+    var stN=recog.data?recogStars(r.id):0, stEl=mk('span'); stEl.style.cssText='white-space:nowrap;letter-spacing:2px;font-size:1.05rem'; stEl.setAttribute('aria-label',stN+' of 5 gold stars');
+    for(var q=0;q<5;q++){ var sp=mk('span',null,q<stN?'\u2605':'\u2606'); sp.style.color=q<stN?'#f5b301':'var(--muted)'; stEl.append(sp); } nm.append(stEl); nm.style.cssText='font-weight:700;overflow-wrap:anywhere';
     var st=mk('div','pmeta','Calls '+r.c+' · Outcomes '+r.o+' · Conversions '+r.v); st.style.cssText+=';text-transform:none;font-size:.82rem';
     tx.append(nm,st); row.append(rk,tx); c.append(row);
   });
