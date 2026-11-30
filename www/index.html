@@ -237,7 +237,7 @@ html,body{max-width:100%; overflow-x:hidden; overflow-x:clip}
   <div class="card" id="dateCard" hidden><label class="f"><span>Date of call</span><span id="dateWrap"><span id="dateShow"></span><input type="date" id="logDate" aria-label="Choose date"></span></label><button class="btn primary small" id="addLog" type="button">Add Log Entry</button></div>
   <div id="body" style="display:flex; flex-direction:column; gap:10px"></div>
   <div class="bot"></div>
-  <div id="acctHold" hidden><span class="pmeta" id="appVer">App version 30 Nov 2026, 11:05 AM</span><button class="btn small" id="refreshApp" type="button">Refresh App</button><button class="btn small" id="signOut" type="button">Sign Out</button></div>
+  <div id="acctHold" hidden><span class="pmeta" id="appVer">App version 30 Nov 2026, 11:40 AM</span><button class="btn small" id="refreshApp" type="button">Refresh App</button><button class="btn small" id="signOut" type="button">Sign Out</button></div>
 </div>
 <dialog id="dlgPick" class="pickdlg"><div class="dbody"><h2 id="pickHead">Choose</h2><input type="search" id="pickSearch" placeholder="Search" aria-label="Search" autocomplete="off" hidden><div id="pickList"></div><button type="button" class="btn" id="pickCancel">Cancel</button></div></dialog>
 <div id="toast" role="status" aria-live="polite" hidden></div>
@@ -625,7 +625,7 @@ function pdfPicker(parent){
 }
 function sentView(){
   var out={};
-  Object.keys(sentLog).forEach(function(fid){ var m=sentLog[fid]||{}, o={}; Object.keys(m).forEach(function(k){ var e=m[k]; if(!e||!e.at) return; if(isOwner||ctGet(k)||e.u===uid) o[k]=e; }); if(Object.keys(o).length) out[fid]=o; });
+  Object.keys(sentLog).forEach(function(fid){ if(fid.charAt(0)==='_') return; var m=sentLog[fid]||{}, o={}; Object.keys(m).forEach(function(k){ var e=m[k]; if(!e||!e.at) return; if(isOwner||ctGet(k)||e.u===uid) o[k]=e; }); if(Object.keys(o).length) out[fid]=o; });
   return out;
 }
 function sentLogPdf(view){
@@ -707,7 +707,7 @@ async function callBack(tries){
   pendSet(null);
   var e={c:p.c,n:p.n,p:p.p,g:p.g||'',gn:p.gn||'',by:p.by||'',sid:uid,at:p.at,d:Math.max(0,Math.round((Date.now()-p.hid)/1000)),o:''};
   var o={}, k=dayKey(p.at); o[p.id]=e;
-  if(await putDoc('cr/log/'+k+'/'+uid,{cl:o})){ if(k===logKey){ logRows[p.id]=e; render(); } repOpen(p.id,e,k); }
+  if(await putDoc('cr/log/'+k+'/'+uid,{cl:o})){ if(k===logKey){ logRows[p.id]=e; render(); } repOpen(p.id,e,k); recogMile(e); }
 }
 document.addEventListener('visibilitychange',function(){ if(document.hidden) callHidden(); else callBack(0); });
 window.addEventListener('pagehide',callHidden);
@@ -1540,44 +1540,114 @@ function ctTabs(body){
 
 /* ---------- home: Visibility And Recognition (top three captains of the last 7 days) ---------- */
 function isSuUser(){ var u=(typeof users!=='undefined'&&users)?users[uid]:null; return !!(u&&u.rl==='su'&&u.st==='ok'); }
-var recog={data:null,key:'',busy:false};
+var recog={data:null,key:'',busy:false,at:0,ph:''}, RC_W=[1,2,5];
+function recogTg(){ var t=Number(settings&&settings.tg); return t>0?Math.round(t):20; }
+function recogVis(){ return !!(accountOwner||isOwner||isSuUser()||(settings&&settings.rcv===true)); }
+function recogSum(id){ var x=sentLog&&sentLog['_rs_'+id]; return x&&typeof x==='object'?x:null; }
+function recogScore(a){ return (a[0]||0)*RC_W[0]+(a[1]||0)*RC_W[1]+(a[2]||0)*RC_W[2]; }
 async function recogLoad(){
   if(recog.busy) return; recog.busy=true; var key=todayKey(), out={};
-  try{ var l=await db.list('cr/log/'); (l||[]).forEach(function(x){ var parts=String(x.path||'').split('/'), sid=parts[3]; if(!sid) return; var cl=(x.data&&x.data.cl)||{}; Object.keys(cl).forEach(function(id){ var e=cl[id]; if(!e) return; var m=out[sid]=out[sid]||{c:{},p:{},t:{c:0,o:0,v:0}}; m.t.c++; if(e.o){ m.t.o++; if(e.o==='spoke') m.t.v++; } if(e.c) m.c[e.c]=(m.c[e.c]||0)+1; var d=phone10(e.p||''); if(d.length===10) m.p[d]=(m.p[d]||0)+1; }); }); recog.data=out; }
+  try{ var l=await db.list('cr/log/'); (l||[]).forEach(function(x){ var parts=String(x.path||'').split('/'), day=parts[2], sid=parts[3]; if(!sid) return; var cl=(x.data&&x.data.cl)||{}; Object.keys(cl).forEach(function(id){ var e=cl[id]; if(!e) return; var m=out[sid]=out[sid]||{c:{},p:{},t:{c:0,o:0,v:0},d:{}}; var dd=m.d[day]=m.d[day]||[0,0,0]; m.t.c++; dd[0]++; if(e.o){ m.t.o++; dd[1]++; if(e.o==='spoke'){ m.t.v++; dd[2]++; } } if(e.c) m.c[e.c]=(m.c[e.c]||0)+1; var d=phone10(e.p||''); if(d.length===10) m.p[d]=(m.p[d]||0)+1; }); }); recog.data=out; }
   catch(e){ recog.data=recog.data||{}; }
-  recog.key=key; recog.busy=false; sig=''; render();
+  recog.key=key; recog.at=Date.now(); recog.busy=false; try{ recogPub(); }catch(e){} sig=''; render();
 }
-function recogStars(pid){
-  var m=(recog.data||{})[pid]||{c:{},p:{}}, seen={}, min=null;
-  Object.keys(groups).forEach(function(gid){ var g=groups[gid]; if(gid==='none'||!g||(g.to||[]).indexOf(pid)<0) return; var c=g.ct||{}; Object.keys(c).forEach(function(cid){ if(!c[cid]||!c[cid].n||seen[cid]) return; seen[cid]=1; var d=phone10(c[cid].p||''), n=Math.max(m.c[cid]||0,d.length===10?(m.p[d]||0):0); if(min===null||n<min) min=n; }); });
-  return min===null?0:Math.min(5,min);
+function recogSet(pid){
+  var m=(recog.data||{})[pid]||{c:{},p:{}}, seen={}, items=[], min=null;
+  Object.keys(groups).forEach(function(gid){ var g=groups[gid]; if(gid==='none'||!g||(g.to||[]).indexOf(pid)<0) return; var c=g.ct||{}; Object.keys(c).forEach(function(cid){ if(!c[cid]||!c[cid].n||seen[cid]) return; seen[cid]=1; var d=phone10(c[cid].p||''), n=Math.max(m.c[cid]||0,d.length===10?(m.p[d]||0):0); items.push({id:cid,n:n}); if(min===null||n<min) min=n; }); });
+  if(min===null) return null;
+  var done=0; items.forEach(function(x){ if(x.n>min) done++; });
+  return {tot:items.length,r:min,done:done,items:items};
 }
-function recogCalc(){
-  var per={}; okUsers().forEach(function(it){ per[it[0]]={id:it[0],n:it[1].n||'User',su:it[1].rl==='su',c:0,o:0,v:0}; });
-  Object.keys((recog.data||{})).forEach(function(k){ var r=per[k], t=recog.data[k].t; if(!r||!t) return; r.c=t.c; r.o=t.o; r.v=t.v; });
-  return Object.keys(per).map(function(k){ var r=per[k]; r.sc=r.c+2*r.o+3*r.v; return r; }).filter(function(r){ return r.c>0; })
-    .sort(function(a,b){ return b.sc-a.sc||b.v-a.v||b.o-a.o||b.c-a.c||a.n.localeCompare(b.n); }).slice(0,3);
+function recogInfo(id){
+  var L=(recog.data||{})[id], S=recogSum(id), canSee=accountOwner||isOwner||isSuUser(), set=(L||id===uid||(canSee&&!S))?recogSet(id):null, o={t:[0,0,0],d:{},r:0,tot:0,dn:0};
+  if(L){ o.t=[L.t.c,L.t.o,L.t.v]; o.d=L.d; } else if(S){ o.t=S.t||o.t; o.d=S.d||{}; }
+  if(set){ o.r=set.r; o.tot=set.tot; o.dn=set.done; } else if(S){ o.r=S.r||0; o.tot=S.tot||0; o.dn=S.dn||0; }
+  return o;
 }
+function recogAll(){
+  var ids={}, out=[]; okUsers().forEach(function(it){ ids[it[0]]=1; });
+  Object.keys(sentLog||{}).forEach(function(k){ if(k.indexOf('_rs_')===0) ids[k.slice(4)]=1; });
+  Object.keys(ids).forEach(function(id){ if(accountOwner&&id===uid) return; var u=users[id], S=recogSum(id); if(u&&u.st&&u.st!=='ok') return; out.push({id:id,n:(u&&u.n)||(S&&S.n)||'User',su:u?u.rl==='su':!!(S&&S.su),i:recogInfo(id)}); });
+  return out;
+}
+function recogKeys(from,to){ var k=[]; for(var i=from;i<to;i++) k.push(dayKey(Date.now()-i*DAY)); return k; }
+function recogRange(i,keys){ var a=[0,0,0]; keys.forEach(function(k){ var e=i.d[k]; if(e){ a[0]+=e[0]; a[1]+=e[1]; a[2]+=e[2]; } }); return a; }
+function recogBest(list,keys){ var best=null; list.forEach(function(r){ var sc=recogScore(recogRange(r.i,keys)); if(sc>0&&(!best||sc>best.sc||(sc===best.sc&&r.n.localeCompare(best.r.n)<0))) best={r:r,sc:sc}; }); return best; }
+function recogStreak(i){ var T=recogTg(), n=0, k=(((i.d[dayKey()]||[0])[0])<T)?1:0; for(;k<120;k++){ var e=i.d[dayKey(Date.now()-k*DAY)]; if(e&&e[0]>=T) n++; else break; } return n; }
+function recogStars(pid){ return Math.min(5,recogInfo(pid).r); }
+function recogPending(pid){ var set=recogSet(pid), o={}; if(!set) return null; set.items.forEach(function(x){ if(x.n<=set.r) o[x.id]=1; }); return o; }
+function recogPub(){
+  if(accountOwner||!uid||!recogVis()||!recog.data||!recog.data[uid]) return;
+  var i=recogInfo(uid), d={}; Object.keys(i.d).sort().slice(-62).forEach(function(k){ d[k]=i.d[k]; });
+  var o={n:callerName(),su:isSuUser(),t:i.t,d:d,r:i.r,tot:i.tot,dn:i.dn}, h=JSON.stringify(o); if(recog.ph===h) return; recog.ph=h; o.at=Date.now();
+  putDoc('cr/sent/_rs_'+uid,o);
+}
+function recogMile(e){
+  try{ if(!recog.data||!recogVis()||accountOwner||!e) return;
+    var m=recog.data[uid]=recog.data[uid]||{c:{},p:{},t:{c:0,o:0,v:0},d:{}}, b=recogSet(uid), rb=b?b.r:0, dk=todayKey(), dd=m.d[dk]=m.d[dk]||[0,0,0];
+    m.t.c++; dd[0]++; if(e.c) m.c[e.c]=(m.c[e.c]||0)+1; var p=phone10(e.p||''); if(p.length===10) m.p[p]=(m.p[p]||0)+1;
+    var a=recogSet(uid), T=recogTg(), msg='';
+    if(a&&a.r>rb) msg='Set '+a.r+' complete. '+(a.r<=5?'Gold star '+a.r+' earned.':'Keep going.');
+    else if(dd[0]===T) msg='Daily target reached: '+T+' calls today.';
+    else if([5,10,25,50,75,100].indexOf(dd[0])>=0&&dd[0]!==T) msg=dd[0]+' calls today. Keep going.';
+    if(msg) toast(msg,4500);
+  }catch(er){}
+}
+function recogBar(v,mx,col){ var t=mk('div'); t.style.cssText='height:10px;border-radius:6px;background:var(--line);overflow:hidden'; var f=mk('div'); f.style.cssText='height:100%;border-radius:6px;background:'+(col||'var(--accent)')+';width:'+Math.min(100,mx>0?Math.round(v*100/mx):0)+'%'; t.append(f); return t; }
+function recogStarEl(n,size){ var el=mk('span'); el.style.cssText='white-space:nowrap;letter-spacing:3px;font-size:'+size+';line-height:1'; el.setAttribute('aria-label',n+' of 5 gold stars'); for(var q=0;q<5;q++){ var sp=mk('span',null,q<n?'★':'☆'); sp.style.color=q<n?'#f5b301':'var(--muted)'; el.append(sp); } return el; }
 function recogCard(body){
-  if((!dsh.data||dsh.key!==todayKey())&&!dsh.busy) dshLoad();
-  if((!recog.data||recog.key!==todayKey())&&!recog.busy) recogLoad();
+  if(!recogVis()) return;
+  if((!recog.data||recog.key!==todayKey()||Date.now()-recog.at>120000)&&!recog.busy) recogLoad();
   var c=mk('div','card'); c.style.cssText='display:flex;flex-direction:column;gap:8px;padding:12px 14px;margin:6px 0 10px';
   c.append(mk('b',null,'Visibility And Recognition'));
-  var sub0=mk('div','pmeta','Achieve One Gold Star By Calling One Set Of Your Assigned Contacts'); sub0.style.cssText+=';font-size:.78rem;text-transform:none';
-  var sub=mk('div','pmeta','Top 3 Captains With Their Respective Calls, Outcomes, And Conversations'); sub.style.cssText+=';font-size:.8rem'; var sub1=mk('div','pmeta','Top 3 Captains Card Is Visible To Everyone Who Has This App'); sub1.style.cssText+=';font-size:.78rem;text-transform:none'; c.append(sub,sub0,sub1);
+  function note(t){ var d=mk('div','pmeta',t); d.style.cssText+=';font-size:.78rem;text-transform:none'; return d; }
+  var T=recogTg(), canPost=accountOwner||isOwner||isSuUser();
+  var sh=sentLog&&sentLog['_shout'];
+  if(sh&&sh.t){ var sb=mk('div'); sb.style.cssText='padding:8px 10px;border-radius:9px;border:1px solid #f5b301;display:flex;flex-direction:column;gap:2px'; var st0=mk('div',null,sh.t); st0.style.cssText='font-weight:700;overflow-wrap:anywhere'; var sm=mk('div','pmeta',(sh.by||'Owner')+' · '+(sh.at?fmtIso(dayKey(sh.at)):'')); sm.style.cssText+=';font-size:.76rem'; sb.append(mk('div','pmeta','Shout Out'),st0,sm); c.append(sb); }
   if(!recog.data){ c.append(mk('div','pmeta','Loading...')); body.append(c); return; }
-  var top=recogCalc();
+  var list=recogAll();
+  if(!accountOwner){
+    var me=recogInfo(uid), td=(me.d[todayKey()]||[0])[0], sk=recogStreak(me), pb=mk('div'); pb.style.cssText='display:flex;flex-direction:column;gap:5px;padding:8px 0;border-top:1px solid var(--line)';
+    pb.append(mk('b',null,'Your Day'));
+    var l1=mk('div','pmeta','Daily Target: '+td+' Of '+T+' Calls'+(td>=T?' · Reached':'')); l1.style.textTransform='none'; pb.append(l1,recogBar(td,T,td>=T?'#2e9e5b':'#f5b301'));
+    var l2=mk('div','pmeta','Daily Streak: '+sk+' Day'+(sk===1?'':'s')+' (Each Day With '+T+' Or More Calls)'); l2.style.textTransform='none'; pb.append(l2);
+    if(me.tot>0){ var l3=mk('div','pmeta','Set '+(me.r+1)+': '+me.dn+' Of '+me.tot+' Assigned Contacts Called'+(me.r?' · Stars '+Math.min(5,me.r):'')); l3.style.textTransform='none'; pb.append(l3,recogBar(me.dn,me.tot)); }
+    c.append(pb);
+  }
+  var wk=recogBest(list,recogKeys(0,(new Date().getDay()+6)%7+1)), mo=recogBest(list,recogKeys(0,new Date().getDate()));
+  var imp=null; list.forEach(function(r){ var cur=recogScore(recogRange(r.i,recogKeys(0,7))), prv=recogScore(recogRange(r.i,recogKeys(7,14))), g=cur-prv; if(cur>0&&g>0&&(!imp||g>imp.g)) imp={r:r,g:g}; });
+  var hb=mk('div'); hb.style.cssText='display:flex;flex-direction:column;gap:3px;padding:8px 0;border-top:1px solid var(--line)';
+  [['Captain Of The Week',wk&&(wk.r.n+' · '+wk.sc+' Points')],['Captain Of The Month',mo&&(mo.r.n+' · '+mo.sc+' Points')],['Most Improved',imp&&(imp.r.n+' · +'+imp.g+' Points Vs Previous 7 Days')]].forEach(function(x){ var d=mk('div'); d.style.cssText='display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap'; var b=mk('b',null,x[0]), v=mk('span',null,x[1]||'No calls yet'); if(!x[1]) v.className='pmeta'; v.style.overflowWrap='anywhere'; d.append(b,v); hb.append(d); });
+  c.append(hb);
+  var top=list.map(function(r){ r.sc=recogScore(r.i.t); return r; }).filter(function(r){ return r.i.t[0]>0; }).sort(function(a,b){ return b.sc-a.sc||b.i.t[2]-a.i.t[2]||b.i.t[1]-a.i.t[1]||b.i.t[0]-a.i.t[0]||a.n.localeCompare(b.n); }).slice(0,3);
+  var sub=note('Top 3 Captains With Their Respective Calls, Outcomes, And Conversations'); sub.style.fontSize='.8rem'; c.append(sub);
   if(!top.length) c.append(mk('div','pmeta','No calls have been recorded yet.'));
   top.forEach(function(r,i){
     var row=mk('div'); row.style.cssText='display:flex;align-items:center;gap:12px;padding:8px 0;border-top:1px solid var(--line)';
     var rk=mk('b',null,String(i+1)); rk.style.cssText='flex:0 0 30px;height:30px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:var(--accent);color:#fff';
     var tx=mk('div'); tx.style.cssText='flex:1 1 auto;min-width:0';
-    var nm=mk('div'); nm.append(document.createTextNode(r.n+(r.su?' (SuperUser)':'')+' '));
-    var stN=recog.data?recogStars(r.id):0, stEl=mk('span'); stEl.style.cssText='white-space:nowrap;letter-spacing:3px;font-size:1.7rem;line-height:1'; stEl.setAttribute('aria-label',stN+' of 5 gold stars');
-    for(var q=0;q<5;q++){ var sp=mk('span',null,q<stN?'\u2605':'\u2606'); sp.style.color=q<stN?'#f5b301':'var(--muted)'; stEl.append(sp); } nm.append(stEl); nm.style.cssText='font-weight:700;overflow-wrap:anywhere';
-    var st=mk('div','pmeta','Calls '+r.c+' · Outcomes '+r.o+' · Conversations '+r.v); st.style.cssText+=';text-transform:none;font-size:.82rem';
-    tx.append(nm,st); row.append(rk,tx); c.append(row);
+    var nm=mk('div'); nm.style.cssText='font-weight:700;overflow-wrap:anywhere'; nm.append(document.createTextNode(r.n+(r.su?' (SuperUser)':'')+' '),recogStarEl(Math.min(5,r.i.r),'1.7rem'));
+    var st=mk('div','pmeta','Calls '+r.i.t[0]+' · Outcomes '+r.i.t[1]+' · Conversations '+r.i.t[2]); st.style.cssText+=';text-transform:none;font-size:.82rem';
+    var ex=[]; if(r.i.tot>0) ex.push('Set '+(r.i.r+1)+': '+r.i.dn+' Of '+r.i.tot); var sk2=recogStreak(r.i); if(sk2>0) ex.push('Streak '+sk2+' Day'+(sk2===1?'':'s'));
+    tx.append(nm,st); if(ex.length){ var e2=mk('div','pmeta',ex.join(' · ')); e2.style.cssText+=';text-transform:none;font-size:.8rem'; tx.append(e2); }
+    row.append(rk,tx); c.append(row);
   });
+  c.append(note('Achieve One Gold Star By Calling One Set Of Your Assigned Contacts'));
+  c.append(note('Score: Each Call '+RC_W[0]+', Each Outcome '+RC_W[1]+', Each Conversation '+RC_W[2]+' Points'));
+  c.append(note(settings&&settings.rcv===true?'Top 3 Captains Card Is Visible To Everyone Who Has This App':'This Card Is Visible To The Owner And SuperUsers For Now'));
+  if(canPost){
+    var ct=mk('div'); ct.style.cssText='display:flex;flex-direction:column;gap:8px;padding-top:8px;border-top:1px solid var(--line)';
+    var sin=document.createElement('input'); sin.type='text'; sin.maxLength=140; sin.placeholder='Write A Shout Out For All Captains'; sin.autocomplete='off'; var sr=mk('div','sline');
+    sr.append(btn('Post Shout Out',async function(){ var t=cleanName(sin.value).slice(0,140); if(!t){ toast('Write the shout out first'); return; } if(await putDoc('cr/sent/_shout',{t:t,by:callerName(),at:Date.now()})){ sin.value=''; toast('Shout out posted'); } },'primary'));
+    if(sh&&sh.t) sr.append(btn('Clear Shout Out',async function(){ if(await putDoc('cr/sent/_shout',{t:'',by:callerName(),at:Date.now()})) toast('Shout out cleared'); },''));
+    ct.append(sin,sr);
+    if(accountOwner||isOwner){
+      var tin=document.createElement('input'); tin.type='number'; tin.min='1'; tin.max='500'; tin.value=String(T); tin.inputMode='numeric'; tin.style.maxWidth='90px'; var tr=mk('div','sline'); tr.style.alignItems='center'; tr.append(mk('span','pmeta','Daily Target (Calls)'),tin,btn('Save Target',async function(){ var v=Math.round(Number(tin.value)); if(!(v>=1&&v<=500)){ toast('Enter 1 to 500'); return; } if(await putDoc('cr/settings',{tg:v})) toast('Daily target saved'); },''));
+      var on=settings&&settings.rcv===true, vr=mk('div','sline'); vr.append(btn(on?'Show To Owner And SuperUsers Only':'Show To All Users',async function(){ if(await putDoc('cr/settings',{rcv:!on})) toast(on?'Card hidden from users':'Card visible to all users'); },on?'':'primary'));
+      ct.append(tr,vr);
+    }
+    c.append(ct);
+  }
   body.append(c);
 }
 function viewHome(body){
@@ -1649,7 +1719,9 @@ function viewCt(body){
       return !qq||ctText(it[1]).indexOf(qq)>=0;
     });
     if(!all.length){ lst.append(mk('p','pmeta',ctAll().length?'No contacts match.':(isOwner?'No contacts yet. Tap Add Contact.':'No contacts are assigned to you yet. The owner assigns groups to users.'))); return; }
-    var cnt=mk('p','pmeta',all.length+' contact'+(all.length>1?'s':'')); cnt.style.marginBottom='4px'; lst.before&&0; lst.append(cnt); var bx=mk('div'); bx.style.cssText=''; lst.append(bx); rows(bx,all,cmOk());
+    var pdg=(!isOwner&&recogVis()&&recog.data&&!callQ.trim())?recogPending(uid):null, ptxt='';
+    if(pdg){ var pc=0; all.forEach(function(it){ if(pdg[it[0]]) pc++; }); all=all.map(function(it,ix){ return [it,ix]; }).sort(function(a,b){ return (pdg[a[0][0]]?0:1)-(pdg[b[0][0]]?0:1)||a[1]-b[1]; }).map(function(x){ return x[0]; }); ptxt=' \u00b7 '+pc+' Not Yet Called In This Set, Shown First'; }
+    var cnt=mk('p','pmeta',all.length+' contact'+(all.length>1?'s':'')+ptxt); cnt.style.marginBottom='4px'; lst.before&&0; lst.append(cnt); var bx=mk('div'); bx.style.cssText=''; lst.append(bx); rows(bx,all,cmOk());
   }
   q.addEventListener('input',function(){ callQ=q.value; fill(); });
   gs.addEventListener('change',function(){ callG=gs.value; fill(); });
