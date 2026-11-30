@@ -237,7 +237,7 @@ html,body{max-width:100%; overflow-x:hidden; overflow-x:clip}
   <div class="card" id="dateCard" hidden><label class="f"><span>Date of call</span><span id="dateWrap"><span id="dateShow"></span><input type="date" id="logDate" aria-label="Choose date"></span></label><button class="btn primary small" id="addLog" type="button">Add Log Entry</button></div>
   <div id="body" style="display:flex; flex-direction:column; gap:10px"></div>
   <div class="bot"></div>
-  <div id="acctHold" hidden><span class="pmeta" id="appVer">App version 30 Nov 2026, 3:00 PM</span><button class="btn small" id="refreshApp" type="button">Refresh App</button><button class="btn small" id="signOut" type="button">Sign Out</button></div>
+  <div id="acctHold" hidden><span class="pmeta" id="appVer">App version 30 Nov 2026, 3:10 PM</span><button class="btn small" id="refreshApp" type="button">Refresh App</button><button class="btn small" id="signOut" type="button">Sign Out</button></div>
 </div>
 <dialog id="dlgPick" class="pickdlg"><div class="dbody"><h2 id="pickHead">Choose</h2><input type="search" id="pickSearch" placeholder="Search" aria-label="Search" autocomplete="off" hidden><div id="pickList"></div><button type="button" class="btn" id="pickCancel">Cancel</button></div></dialog>
 <div id="toast" role="status" aria-live="polite" hidden></div>
@@ -1679,7 +1679,7 @@ function recogCard(body){
   if(sh&&sh.t){ b0=rcBox(wrap,'Shout Out',['A short message from the Owner or a SuperUser to all captains.','It stays on Home until the Owner or a SuperUser posts a new one or clears it.']); var st0=mk('div',null,sh.t); st0.style.cssText='font-weight:700;overflow-wrap:anywhere;font-size:1.02rem'; b0.append(st0,rcNote((sh.by||'Owner')+(sh.at?' · '+fmtIso(dayKey(sh.at)):''))); }
   if(!accountOwner){
     var me=recogInfo(uid), T=recogTg(me), td=(me.d[todayKey()]||[0])[0], sk=recogStreak(me), mine=recogScore(recogRange(me,recogKeys(0,(new Date().getDay()+6)%7+1))), lead=recogBest(list,recogKeys(0,(new Date().getDay()+6)%7+1));
-    b1=rcBox(wrap,canPost?'Your Day':'Captains Today',['Daily Target is the number of contacts assigned to you. Each call you make today counts towards it, whatever the outcome.','Daily Streak is the number of days in a row you reached your target.','The Set bar shows how many of your assigned contacts you have called in your current set. A full set earns a gold star.','Points: each call 1, each outcome 2, each conversation 5.']);
+    b1=rcBox(wrap,canPost?'Your Day':'Captains Today',['Daily Target is the number of contacts assigned to you. Each call you make today counts towards it, whatever the outcome.','Daily Streak is the number of days in a row you reached your target.','The Set bar shows how many of your assigned contacts you have called in your current set. A full set earns a gold star.','Points: each call 1, each outcome 2, each conversation 5.'],'ct1');
     b1.append(rcLine('Daily Target',T>0?td+' Of '+T+' Calls'+(td>=T?' · Reached':''):'No contacts assigned yet'));
     if(T>0) b1.append(recogBar(td,T,td>=T?'#2e9e5b':'#f5b301'));
     b1.append(rcLine('Daily Streak',sk+' Day'+(sk===1?'':'s')));
@@ -1701,7 +1701,7 @@ function recogCard(body){
   b2.append(rcLine('This Week',wk?wk.r.n+' · '+wk.sc+' Points':'No calls yet',!wk),rcLine('This Month',mo?mo.r.n+' · '+mo.sc+' Points':'No calls yet',!mo),rcLine('Most Improved',imp?imp.r.n+' · +'+imp.g+' Points':'No calls yet',!imp));
   var b5;
   if(canPost){
-    b5=rcBox(wrap,'Captains Today',['Daily Target: the number of contacts assigned to the captain. Each call made today counts, whatever the outcome.','Daily Streak: days in a row the captain reached the target.','Set bar: how many assigned contacts the captain has called in the current set. A full set earns a gold star.','Points used for rankings: each call 1, each outcome 2, each conversation (outcome Spoke) 5. Conversations carry the most weight.']);
+    b5=rcBox(wrap,'Captains Today',['Daily Target: the number of contacts assigned to the captain. Each call made today counts, whatever the outcome.','Daily Streak: days in a row the captain reached the target.','Set bar: how many assigned contacts the captain has called in the current set. A full set earns a gold star.','Points used for rankings: each call 1, each outcome 2, each conversation (outcome Spoke) 5. Conversations carry the most weight.'],'ct');
     var cl=list.filter(function(r){ return r.i.tot>0||r.i.t[0]>0; }).sort(function(a,b){ return ((b.i.d[todayKey()]||[0])[0])-((a.i.d[todayKey()]||[0])[0])||a.n.localeCompare(b.n); });
     if(!cl.length) b5.append(mk('div','pmeta','No captains have contacts assigned yet.'));
     cl.forEach(function(r,ix){
