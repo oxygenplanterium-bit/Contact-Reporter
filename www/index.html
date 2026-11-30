@@ -237,7 +237,7 @@ html,body{max-width:100%; overflow-x:hidden; overflow-x:clip}
   <div class="card" id="dateCard" hidden><label class="f"><span>Date of call</span><span id="dateWrap"><span id="dateShow"></span><input type="date" id="logDate" aria-label="Choose date"></span></label><button class="btn primary small" id="addLog" type="button">Add Log Entry</button></div>
   <div id="body" style="display:flex; flex-direction:column; gap:10px"></div>
   <div class="bot"></div>
-  <div id="acctHold" hidden><span class="pmeta" id="appVer">App version 30 Nov 2026, 1:25 PM</span><button class="btn small" id="refreshApp" type="button">Refresh App</button><button class="btn small" id="signOut" type="button">Sign Out</button></div>
+  <div id="acctHold" hidden><span class="pmeta" id="appVer">App version 30 Nov 2026, 1:45 PM</span><button class="btn small" id="refreshApp" type="button">Refresh App</button><button class="btn small" id="signOut" type="button">Sign Out</button></div>
 </div>
 <dialog id="dlgPick" class="pickdlg"><div class="dbody"><h2 id="pickHead">Choose</h2><input type="search" id="pickSearch" placeholder="Search" aria-label="Search" autocomplete="off" hidden><div id="pickList"></div><button type="button" class="btn" id="pickCancel">Cancel</button></div></dialog>
 <div id="toast" role="status" aria-live="polite" hidden></div>
@@ -1515,7 +1515,7 @@ function viewSetOwner(body){
         if(on&&!(st.upi&&Number(st.amt)>0)){ sbi.checked=false; toast('Enter the UPI ID and amount, switch it on and Save',4000); subDlg(); return; }
         if(await putDoc('cr/settings',{on:on})) toast(on?'Subscription switched on':'Subscription switched off'); else sbi.checked=!on; });
       body.append(sbl,sset);
-  alertCard(body); aplogCard(body); sumCard(body); dashCard(body); catCard(body); pdfLibCard(body); sentLogCard(body);
+  alertCard(body); aplogCard(body); try{ loginCard(body); }catch(er){} sumCard(body); dashCard(body); catCard(body); pdfLibCard(body); sentLogCard(body);
   var xb=btn('Download All Contacts',exportDlg,''); xb.className+=' bigbtn'; xb.style.cssText+=';width:100%;min-height:42px;font-size:.9rem;font-weight:700;display:flex;align-items:center;justify-content:center;box-sizing:border-box;margin-top:10px'; body.append(xb);
   var dz=mk('div','card'); dz.style.cssText='display:flex;flex-direction:column;gap:8px;margin-top:10px'; dz.append(mk('b',null,'Delete Everything'),mk('p','pmeta','Remove call logs, contacts and groups from the database. Choose what to remove in the next window.')); var wb=btn('Delete Everything',function(){ wipeDlg(); },'danger'); wb.style.alignSelf='flex-end'; dz.append(wb); body.append(dz);
 }
@@ -1605,6 +1605,34 @@ function rcBox(body,title,help){
 }
 function rcNote(t){ var d=mk('div','pmeta',t); d.style.cssText+=';font-size:.78rem;text-transform:none'; return d; }
 function rcLine(l,v,dim){ var d=mk('div'); d.style.cssText='display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap'; var b=mk('b',null,l), x=mk('span',dim?'pmeta':null,v); x.style.cssText='overflow-wrap:anywhere;text-align:right'; d.append(b,x); return d; }
+var lgc={day:'',rows:null,hist:null,busy:false,key:'',at:0};
+async function lgLoad(day){
+  if(lgc.busy) return; lgc.busy=true;
+  try{ var a=await db.list('cr/log/'+day+'/','lg'), m={}; (a||[]).forEach(function(x){ var sid=String(x.path).split('/')[3], g=x.data&&x.data.lg; if(sid&&g&&g.f) m[sid]=g; }); lgc.rows=m;
+    var h=await db.list('cr/log/','lg'), cut=dayKey(Date.now()-29*DAY), hm={}; (h||[]).forEach(function(x){ var q=String(x.path).split('/'), g=x.data&&x.data.lg; if(!g||!g.f||q[2]<cut) return; hm[q[3]]=(hm[q[3]]||0)+1; }); lgc.hist=hm; }
+  catch(e){ lgc.rows=lgc.rows||{}; lgc.hist=lgc.hist||{}; }
+  lgc.key=day; lgc.busy=false; sig=''; render();
+}
+function loginCard(body){
+  if(!accountOwner) return;
+  var day=lgc.day||todayKey(); if((lgc.key!==day||Date.now()-lgc.at>60000)&&!lgc.busy){ lgc.at=Date.now(); lgLoad(day); }
+  var bd=rcBox(body,'Captain Logins',['Shows which captains opened their app on the chosen day, the time of their first login and the time they were last seen.','A login is recorded when a captain opens the app and is signed in. Records are saved day by day for future reference.','Last 30 Days shows on how many days each captain logged in. Records start from the day this feature was added.']);
+  var di=document.createElement('input'); di.type='date'; di.value=day; di.max=todayKey(); di.setAttribute('aria-label','Login date'); di.addEventListener('change',function(){ if(!di.value) return; lgc.day=di.value; lgc.key=''; lgc.at=0; sig=''; render(); }); bd.append(di);
+  if(!lgc.rows){ bd.append(mk('div','pmeta','Loading...')); return; }
+  var caps=okUsers().filter(function(it){ return it[1].rl!=='su'||true; }), inn=caps.filter(function(it){ return lgc.rows[it[0]]; }).sort(function(a,b){ return lgc.rows[a[0]].f-lgc.rows[b[0]].f; }), out=caps.filter(function(it){ return !lgc.rows[it[0]]; });
+  bd.append(rcLine(inn.length+' Of '+caps.length+' Captains Logged In',fmtIso(day),true));
+  inn.forEach(function(it,ix){ var g=lgc.rows[it[0]]; bd.append(rcLine(it[1].n||'User','Logged in '+fmtTime(g.f)+' \u00b7 Last seen '+fmtTime(g.l||g.f))); });
+  out.forEach(function(it){ bd.append(rcLine(it[1].n||'User','Not logged in',true)); });
+  var hb=mk('div'); hb.style.cssText='display:flex;flex-direction:column;gap:6px;padding-top:8px;border-top:1px solid var(--line)'; hb.append(mk('b',null,'Last 30 Days'));
+  caps.slice().sort(function(a,b){ return ((lgc.hist||{})[b[0]]||0)-((lgc.hist||{})[a[0]]||0)||String(a[1].n||'').localeCompare(String(b[1].n||'')); }).forEach(function(it){ var n=(lgc.hist||{})[it[0]]||0; hb.append(rcLine(it[1].n||'User',n+' Of 30 Days',!n)); });
+  bd.append(hb);
+}
+var loginMk={k:'',f:0,w:0};
+async function loginMark(){
+  try{ if(!uid||!approved()||accountOwner||!db) return; var k=todayKey(), now=Date.now(); if(loginMk.k!==k){ loginMk.k=k; loginMk.f=0; loginMk.w=0; } if(loginMk.w&&now-loginMk.w<600000) return; loginMk.w=now;
+    var path='cr/log/'+k+'/'+uid; if(!loginMk.f){ var sn=await db.doc(path).get(), pr=sn&&sn.exists&&sn.data()&&sn.data().lg; loginMk.f=(pr&&pr.f)||now; }
+    await putDoc(path,{lg:{f:loginMk.f,l:now}}); }catch(e){}
+}
 function recogCard(body){
   if(!recogVis()) return;
   if((!recog.data||recog.key!==todayKey()||Date.now()-recog.at>120000)&&!recog.busy) recogLoad();
@@ -2323,7 +2351,7 @@ function isOnline(id){ return ((','+onlineIds+',').indexOf(','+id+',')>=0); }
 function presenceStart(){
   if(presenceStart.done) return; presenceStart.done=true;
   if(accountOwner){ watchPrefix('cr/online/',function(list){ onlineData=listToMap(list,'cr/online/'); onlineCalc(); }); setInterval(onlineCalc,15000); }
-  var lastBeat=0; function beat(t){ if(!uid||!approved()) return Promise.resolve(); try{ var v=t==null?Date.now():t; lastBeat=Date.now(); var d=db.doc('cr/online/'+uid); return Promise.resolve(d.set({t:v,l:lastBeat})).catch(function(er){ if(!beat.warned){ beat.warned=true; toast('Online status not saved: '+String((er&&er.message)||er).slice(0,90),9000); } }); }catch(e){ return Promise.resolve(); } }
+  var lastBeat=0; function beat(t){ if(!uid||!approved()) return Promise.resolve(); try{ loginMark(); var v=t==null?Date.now():t; lastBeat=Date.now(); var d=db.doc('cr/online/'+uid); return Promise.resolve(d.set({t:v,l:lastBeat})).catch(function(er){ if(!beat.warned){ beat.warned=true; toast('Online status not saved: '+String((er&&er.message)||er).slice(0,90),9000); } }); }catch(e){ return Promise.resolve(); } }
   function tick(){ if(document.visibilityState==='visible') beat(); }
   tick(); setInterval(tick,30000); window.crBeatOff=function(){ return Promise.race([beat(0),new Promise(function(r){ setTimeout(r,1500); })]); };
   document.addEventListener('visibilitychange',function(){ if(document.visibilityState==='visible') beat(); else beat(0); });
