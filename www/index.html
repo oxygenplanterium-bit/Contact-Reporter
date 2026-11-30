@@ -237,7 +237,7 @@ html,body{max-width:100%; overflow-x:hidden; overflow-x:clip}
   <div class="card" id="dateCard" hidden><label class="f"><span>Date of call</span><span id="dateWrap"><span id="dateShow"></span><input type="date" id="logDate" aria-label="Choose date"></span></label><button class="btn primary small" id="addLog" type="button">Add Log Entry</button></div>
   <div id="body" style="display:flex; flex-direction:column; gap:10px"></div>
   <div class="bot"></div>
-  <div id="acctHold" hidden><span class="pmeta" id="appVer">App version 30 Nov 2026, 12:10 PM</span><button class="btn small" id="refreshApp" type="button">Refresh App</button><button class="btn small" id="signOut" type="button">Sign Out</button></div>
+  <div id="acctHold" hidden><span class="pmeta" id="appVer">App version 30 Nov 2026, 12:25 PM</span><button class="btn small" id="refreshApp" type="button">Refresh App</button><button class="btn small" id="signOut" type="button">Sign Out</button></div>
 </div>
 <dialog id="dlgPick" class="pickdlg"><div class="dbody"><h2 id="pickHead">Choose</h2><input type="search" id="pickSearch" placeholder="Search" aria-label="Search" autocomplete="off" hidden><div id="pickList"></div><button type="button" class="btn" id="pickCancel">Cancel</button></div></dialog>
 <div id="toast" role="status" aria-live="polite" hidden></div>
@@ -1595,10 +1595,12 @@ function recogMile(e){
 }
 function recogBar(v,mx,col){ var t=mk('div'); t.style.cssText='height:10px;border-radius:6px;background:var(--line);overflow:hidden'; var f=mk('div'); f.style.cssText='height:100%;border-radius:6px;background:'+(col||'var(--accent)')+';width:'+Math.min(100,mx>0?Math.round(v*100/mx):0)+'%'; t.append(f); return t; }
 function recogStarEl(n,size){ var el=mk('span'); el.style.cssText='white-space:nowrap;letter-spacing:3px;font-size:'+size+';line-height:1'; el.setAttribute('aria-label',n+' of 5 gold stars'); for(var q=0;q<5;q++){ var sp=mk('span',null,q<n?'★':'☆'); sp.style.color=q<n?'#f5b301':'var(--muted)'; el.append(sp); } return el; }
-function rcBox(body,title){
+function rcHelp(title,lines){ var r=dlg('dlgRcHelp'), d=r[0], b=r[1]; b.append(mk('h2',null,title)); lines.forEach(function(t){ var p=mk('p',null,t); p.style.cssText='margin:6px 0;text-transform:none'; b.append(p); }); var x=btn('Close',function(){ d.close(); },'primary'); x.style.marginTop='8px'; b.append(x); d.showModal(); }
+function rcBox(body,title,help){
   var el=mk('div','card'); el.style.cssText='padding:0;margin:0 0 14px;overflow:hidden;display:flex;flex-direction:column';
   var h=mk('div',null,title); h.style.cssText='background:var(--accent);color:#fff;font-weight:700;padding:10px 14px;font-size:1rem';
   var bd=mk('div'); bd.style.cssText='display:flex;flex-direction:column;gap:8px;padding:12px 14px';
+  if(help){ h.style.cssText+=';display:flex;justify-content:space-between;align-items:center;gap:10px'; var ib=mk('button',null,'i'); ib.type='button'; ib.setAttribute('aria-label','Help for '+title); ib.style.cssText='flex:0 0 26px;width:26px;height:26px;border-radius:50%;border:2px solid #fff;background:transparent;color:#fff;font-weight:700;font-style:italic;font-family:Georgia,serif;font-size:.95rem;line-height:1;padding:0;cursor:pointer;display:flex;align-items:center;justify-content:center'; ib.addEventListener('click',function(){ rcHelp(title,help); }); h.append(ib); }
   el.append(h,bd); body.append(el); return bd;
 }
 function rcNote(t){ var d=mk('div','pmeta',t); d.style.cssText+=';font-size:.78rem;text-transform:none'; return d; }
@@ -1609,10 +1611,10 @@ function recogCard(body){
   var canPost=accountOwner||isOwner||isSuUser(), sh=sentLog&&sentLog['_shout'];
   var wrap=mk('div'); wrap.style.cssText='margin:6px 0 4px'; body.append(wrap);
   if(!recog.data){ rcBox(wrap,'Visibility And Recognition').append(mk('div','pmeta','Loading...')); return; }
-  var list=recogAll();
-  if(sh&&sh.t){ var b0=rcBox(wrap,'Shout Out'); var st0=mk('div',null,sh.t); st0.style.cssText='font-weight:700;overflow-wrap:anywhere;font-size:1.02rem'; b0.append(st0,rcNote((sh.by||'Owner')+(sh.at?' · '+fmtIso(dayKey(sh.at)):''))); }
+  var list=recogAll(), b0, b1, b4;
+  if(sh&&sh.t){ b0=rcBox(wrap,'Shout Out',['A short message from the Owner or a SuperUser to all captains.','It stays on Home until the Owner or a SuperUser posts a new one or clears it.']); var st0=mk('div',null,sh.t); st0.style.cssText='font-weight:700;overflow-wrap:anywhere;font-size:1.02rem'; b0.append(st0,rcNote((sh.by||'Owner')+(sh.at?' · '+fmtIso(dayKey(sh.at)):''))); }
   if(!accountOwner){
-    var me=recogInfo(uid), T=recogTg(me), td=(me.d[todayKey()]||[0])[0], sk=recogStreak(me), b1=rcBox(wrap,'Your Day');
+    var me=recogInfo(uid), T=recogTg(me), td=(me.d[todayKey()]||[0])[0], sk=recogStreak(me); b1=rcBox(wrap,'Your Day',['Daily Target is the number of contacts assigned to you. Each call you make today counts towards it, whatever the outcome.','Daily Streak is the number of days in a row you reached your target.','The Set bar shows how many of your assigned contacts you have called in your current set. A full set earns a gold star.']);
     b1.append(rcLine('Daily Target',T>0?td+' Of '+T+' Calls'+(td>=T?' · Reached':''):'No contacts assigned yet'));
     if(T>0) b1.append(recogBar(td,T,td>=T?'#2e9e5b':'#f5b301'));
     b1.append(rcLine('Daily Streak',sk+' Day'+(sk===1?'':'s')));
@@ -1621,11 +1623,11 @@ function recogCard(body){
   }
   var wk=recogBest(list,recogKeys(0,(new Date().getDay()+6)%7+1)), mo=recogBest(list,recogKeys(0,new Date().getDate()));
   var imp=null; list.forEach(function(r){ var cur=recogScore(recogRange(r.i,recogKeys(0,7))), prv=recogScore(recogRange(r.i,recogKeys(7,14))), g=cur-prv; if(cur>0&&g>0&&(!imp||g>imp.g)) imp={r:r,g:g}; });
-  var b2=rcBox(wrap,'Captain Of The Week And Month');
+  var b2=rcBox(wrap,'Captain Of The Week And Month',['This Week runs from Monday. This Month runs from the 1st of the month. The captain with the most points wins.','Most Improved is the captain whose points in the last 7 days rose the most compared with the 7 days before.','Points: each call 1, each outcome 2, each conversation (outcome Spoke) 5.']);
   b2.append(rcLine('This Week',wk?wk.r.n+' · '+wk.sc+' Points':'No calls yet',!wk),rcLine('This Month',mo?mo.r.n+' · '+mo.sc+' Points':'No calls yet',!mo),rcLine('Most Improved',imp?imp.r.n+' · +'+imp.g+' Points':'No calls yet',!imp));
   b2.append(rcNote('Most Improved Compares The Last 7 Days With The 7 Days Before'),rcNote('Score: Each Call '+RC_W[0]+', Each Outcome '+RC_W[1]+', Each Conversation '+RC_W[2]+' Points'));
   var top=list.map(function(r){ r.sc=recogScore(r.i.t); return r; }).filter(function(r){ return r.i.t[0]>0; }).sort(function(a,b){ return b.sc-a.sc||b.i.t[2]-a.i.t[2]||b.i.t[1]-a.i.t[1]||b.i.t[0]-a.i.t[0]||a.n.localeCompare(b.n); }).slice(0,3);
-  var b3=rcBox(wrap,'Top 3 Captains');
+  var b3=rcBox(wrap,'Top 3 Captains',['The three captains with the highest points across all time calls, with their calls, outcomes and conversations.','Achieve one gold star by calling one set of your assigned contacts. A set means every assigned contact called at least once, whatever the outcome. Each further full set adds another star, up to five.','Points: each call 1, each outcome 2, each conversation 5.']);
   if(!top.length) b3.append(mk('div','pmeta','No calls have been recorded yet.'));
   top.forEach(function(r,i){
     var row=mk('div'); row.style.cssText='display:flex;align-items:center;gap:12px;padding:8px 0;'+(i?'border-top:1px solid var(--line)':'');
@@ -1639,12 +1641,13 @@ function recogCard(body){
   });
   b3.append(rcNote('Top 3 Captains With Their Respective Calls, Outcomes, And Conversations'),rcNote('Achieve One Gold Star By Calling One Set Of Your Assigned Contacts'),rcNote(settings&&settings.rcv===true?'Top 3 Captains Card Is Visible To Everyone Who Has This App':'This Card Is Visible To The Owner And SuperUsers For Now'));
   if(canPost){
-    var b4=rcBox(wrap,'Shout Out And Visibility'), sin=document.createElement('input'); sin.type='text'; sin.maxLength=140; sin.placeholder='Write A Shout Out For All Captains'; sin.autocomplete='off'; var sr=mk('div','sline');
+    b4=rcBox(wrap,'Shout Out And Visibility',['Post or clear the shout out shown to all captains.','Show To All Users (Owner only) opens these cards to every user. Until then only the Owner and SuperUsers see them.']), sin=document.createElement('input'); sin.type='text'; sin.maxLength=140; sin.placeholder='Write A Shout Out For All Captains'; sin.autocomplete='off'; var sr=mk('div','sline');
     sr.append(btn('Post Shout Out',async function(){ var t=cleanName(sin.value).slice(0,140); if(!t){ toast('Write the shout out first'); return; } if(await putDoc('cr/sent/_shout',{t:t,by:callerName(),at:Date.now()})){ sin.value=''; toast('Shout out posted'); } },'primary'));
     if(sh&&sh.t) sr.append(btn('Clear Shout Out',async function(){ if(await putDoc('cr/sent/_shout',{t:'',by:callerName(),at:Date.now()})) toast('Shout out cleared'); },''));
     b4.append(sin,sr);
     if(accountOwner||isOwner){ var on=settings&&settings.rcv===true, vr=mk('div','sline'); vr.append(btn(on?'Show To Owner And SuperUsers Only':'Show To All Users',async function(){ if(await putDoc('cr/settings',{rcv:!on})) toast(on?'Card hidden from users':'Card visible to all users'); },on?'':'primary')); b4.append(vr); }
   }
+  [b3,b2,b0,b1,b4].forEach(function(x){ if(x) wrap.append(x.parentNode); });
 }
 function viewHome(body){
   var amEl=null, abEl=null;
