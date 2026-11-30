@@ -237,7 +237,7 @@ html,body{max-width:100%; overflow-x:hidden; overflow-x:clip}
   <div class="card" id="dateCard" hidden><label class="f"><span>Date of call</span><span id="dateWrap"><span id="dateShow"></span><input type="date" id="logDate" aria-label="Choose date"></span></label><button class="btn primary small" id="addLog" type="button">Add Log Entry</button></div>
   <div id="body" style="display:flex; flex-direction:column; gap:10px"></div>
   <div class="bot"></div>
-  <div id="acctHold" hidden><span class="pmeta" id="appVer">App version 30 Nov 2026, 3:10 PM</span><button class="btn small" id="refreshApp" type="button">Refresh App</button><button class="btn small" id="signOut" type="button">Sign Out</button></div>
+  <div id="acctHold" hidden><span class="pmeta" id="appVer">App version 30 Nov 2026, 3:25 PM</span><button class="btn small" id="refreshApp" type="button">Refresh App</button><button class="btn small" id="signOut" type="button">Sign Out</button></div>
 </div>
 <dialog id="dlgPick" class="pickdlg"><div class="dbody"><h2 id="pickHead">Choose</h2><input type="search" id="pickSearch" placeholder="Search" aria-label="Search" autocomplete="off" hidden><div id="pickList"></div><button type="button" class="btn" id="pickCancel">Cancel</button></div></dialog>
 <div id="toast" role="status" aria-live="polite" hidden></div>
@@ -1642,7 +1642,7 @@ function loginCard(body){
   bd.append(rcLine(inn.length+' Of '+caps.length+' Captains Logged In',fmtIso(day),true));
   inn.forEach(function(it,ix){ var g=lgc.rows[it[0]]; bd.append(rcLine(it[1].n||'User','Logged in '+fmtTime(g.f)+' \u00b7 Last seen '+fmtTime(g.l||g.f))); });
   out.forEach(function(it){ bd.append(rcLine(it[1].n||'User','Not logged in',true)); });
-  var hb=mk('div'); hb.style.cssText='display:flex;flex-direction:column;gap:6px;padding-top:8px;border-top:1px solid var(--line)'; hb.append(mk('b',null,'Last 30 Days'));
+  var hb=mk('div'); hb.style.cssText='display:flex;flex-direction:column;gap:6px;padding-top:10px;margin-top:4px'; var h30=mk('div',null,'Last 30 Days'); h30.style.cssText='background:var(--accent);color:#fff;font-weight:800;padding:8px 12px;border-radius:8px'; hb.append(h30);
   caps.slice().sort(function(a,b){ return (((lgc.hist||{})[b[0]]||{}).n||0)-(((lgc.hist||{})[a[0]]||{}).n||0)||String(a[1].n||'').localeCompare(String(b[1].n||'')); }).forEach(function(it){ var n=((lgc.hist||{})[it[0]]||{}).n||0; hb.append(rcLine(it[1].n||'User',n+' Of 30 Days',!n)); });
   bd.append(hb);
 }
@@ -1658,7 +1658,7 @@ function onlineCard(body){
   bd.append(rcLine(inn.length+' Of '+caps.length+' Captains Were Online',fmtIso(day),true));
   inn.forEach(function(it){ var g=lgc.rows[it[0]]||{f:Date.now(),l:Date.now(),m:0}, r=mk('div'); r.style.cssText='display:flex;flex-direction:column;gap:2px;padding:4px 0'; var ln=rcLine(it[1].n||'User',''); ln.lastChild.remove(); if(nowOn(it[0])){ var on=mk('span',null,'Online Now'); on.style.cssText='color:#fff;background:#2e9e5b;border-radius:6px;padding:1px 7px;font-size:.78rem;white-space:nowrap;margin-left:auto'; ln.append(on); } r.append(ln); var d=mk('div','pmeta','First online '+fmtTime(g.f)+' \u00b7 Last online '+fmtTime(g.l||g.f)+' \u00b7 Time online '+fmtDur(g.m)); d.style.cssText+=';text-transform:none;font-size:.82rem'; r.append(d); bd.append(r); });
   out.forEach(function(it){ bd.append(rcLine(it[1].n||'User','Not online',true)); });
-  var hb=mk('div'); hb.style.cssText='display:flex;flex-direction:column;gap:6px;padding-top:8px;border-top:1px solid var(--line)'; hb.append(mk('b',null,'Last 30 Days'));
+  var hb=mk('div'); hb.style.cssText='display:flex;flex-direction:column;gap:6px;padding-top:10px;margin-top:4px'; var h30=mk('div',null,'Last 30 Days'); h30.style.cssText='background:var(--accent);color:#fff;font-weight:800;padding:8px 12px;border-radius:8px'; hb.append(h30);
   caps.slice().sort(function(a,b){ return (((lgc.hist||{})[b[0]]||{}).m||0)-(((lgc.hist||{})[a[0]]||{}).m||0)||String(a[1].n||'').localeCompare(String(b[1].n||'')); }).forEach(function(it){ var h=(lgc.hist||{})[it[0]]||{n:0,m:0}; hb.append(rcLine(it[1].n||'User',h.n?h.n+' Days \u00b7 '+fmtDur(h.m):'Not online',!h.n)); });
   bd.append(hb);
 }
