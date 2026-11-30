@@ -237,7 +237,7 @@ html,body{max-width:100%; overflow-x:hidden; overflow-x:clip}
   <div class="card" id="dateCard" hidden><label class="f"><span>Date of call</span><span id="dateWrap"><span id="dateShow"></span><input type="date" id="logDate" aria-label="Choose date"></span></label><button class="btn primary small" id="addLog" type="button">Add Log Entry</button></div>
   <div id="body" style="display:flex; flex-direction:column; gap:10px"></div>
   <div class="bot"></div>
-  <div id="acctHold" hidden><span class="pmeta" id="appVer">App version 30 Nov 2026, 2:35 PM</span><button class="btn small" id="refreshApp" type="button">Refresh App</button><button class="btn small" id="signOut" type="button">Sign Out</button></div>
+  <div id="acctHold" hidden><span class="pmeta" id="appVer">App version 30 Nov 2026, 2:50 PM</span><button class="btn small" id="refreshApp" type="button">Refresh App</button><button class="btn small" id="signOut" type="button">Sign Out</button></div>
 </div>
 <dialog id="dlgPick" class="pickdlg"><div class="dbody"><h2 id="pickHead">Choose</h2><input type="search" id="pickSearch" placeholder="Search" aria-label="Search" autocomplete="off" hidden><div id="pickList"></div><button type="button" class="btn" id="pickCancel">Cancel</button></div></dialog>
 <div id="toast" role="status" aria-live="polite" hidden></div>
@@ -1596,11 +1596,19 @@ function recogMile(e){
 function recogBar(v,mx,col){ var t=mk('div'); t.style.cssText='height:10px;border-radius:6px;background:var(--line);overflow:hidden'; var f=mk('div'); f.style.cssText='height:100%;border-radius:6px;background:'+(col||'var(--accent)')+';width:'+Math.min(100,mx>0?Math.round(v*100/mx):0)+'%'; t.append(f); return t; }
 function recogStarEl(n,size){ var el=mk('span'); el.style.cssText='white-space:nowrap;letter-spacing:3px;font-size:'+size+';line-height:1'; el.setAttribute('aria-label',n+' of 5 gold stars'); for(var q=0;q<5;q++){ var sp=mk('span',null,q<n?'★':'☆'); sp.style.color=q<n?'#f5b301':'var(--muted)'; el.append(sp); } return el; }
 function rcHelp(title,lines){ var r=dlg('dlgRcHelp'), d=r[0], b=r[1]; b.append(mk('h2',null,title)); lines.forEach(function(t){ var p=mk('p',null,t); p.style.cssText='margin:6px 0;text-transform:none'; b.append(p); }); var x=btn('Close',function(){ d.close(); },'primary'); x.style.marginTop='8px'; b.append(x); d.showModal(); }
-function rcBox(body,title,help){
+function rcBox(body,title,help,key){
   var el=mk('div','card'); el.style.cssText='padding:0;margin:0 0 14px;overflow:hidden;display:flex;flex-direction:column';
   var h=mk('div',null,title); h.style.cssText='background:var(--accent);color:#fff;font-weight:700;padding:10px 14px;font-size:1rem';
   var bd=mk('div'); bd.style.cssText='display:flex;flex-direction:column;gap:8px;padding:12px 14px';
   if(help){ h.style.cssText+=';display:flex;justify-content:space-between;align-items:center;gap:10px'; var ib=mk('button',null,'i'); ib.type='button'; ib.setAttribute('aria-label','Help for '+title); ib.style.cssText='flex:0 0 26px;width:26px;height:26px;border-radius:50%;border:2px solid #fff;background:transparent;color:#fff;font-weight:700;font-style:italic;font-family:Georgia,serif;font-size:.95rem;line-height:1;padding:0;cursor:pointer;display:flex;align-items:center;justify-content:center'; ib.addEventListener('click',function(){ rcHelp(title,help); }); h.append(ib); }
+  if(key){
+    var on=true; try{ on=localStorage.getItem('crCard_'+key)!=='0'; }catch(e){}
+    var lb=mk('label'); lb.style.cssText='flex:0 0 auto;display:inline-flex;align-items:center;cursor:pointer;margin-right:10px'; var ck=document.createElement('input'); ck.type='checkbox'; ck.checked=on; ck.setAttribute('role','switch'); ck.setAttribute('aria-label','Show or hide '+title); ck.style.cssText='position:absolute;opacity:0;width:0;height:0';
+    var tr=mk('span'), kn=mk('span'); tr.style.cssText='position:relative;display:inline-block;width:46px;height:26px;border-radius:13px;border:2px solid #fff;box-sizing:border-box;transition:background .15s'; kn.style.cssText='position:absolute;top:2px;left:2px;width:18px;height:18px;border-radius:50%;background:#fff;transition:transform .15s'; tr.append(kn); lb.append(ck,tr);
+    function sync(){ tr.style.background=ck.checked?'rgba(255,255,255,.35)':'rgba(0,0,0,.3)'; kn.style.transform=ck.checked?'translateX(20px)':'none'; bd.hidden=!ck.checked; }
+    ck.addEventListener('change',function(){ try{ localStorage.setItem('crCard_'+key,ck.checked?'1':'0'); }catch(e){} sync(); }); sync();
+    h.style.cssText+=';display:flex;align-items:center;gap:0'; var tt=h.firstChild; h.textContent=''; var tx=mk('span',null,title); tx.style.cssText='flex:1 1 auto;min-width:0'; h.append(lb,tx); if(help){ h.append(ib); }
+  }
   el.append(h,bd); body.append(el); return bd;
 }
 function rcNote(t){ var d=mk('div','pmeta',t); d.style.cssText+=';font-size:.78rem;text-transform:none'; return d; }
@@ -1627,7 +1635,7 @@ function lgLive(el){
 function loginCard(body){
   if(!accountOwner) return;
   var day=lgc.day||todayKey(); if((lgc.key!==day||Date.now()-lgc.at>60000)&&!lgc.busy){ lgc.at=Date.now(); lgLoad(day); }
-  var bd=rcBox(body,'Captain Logins',['Shows which captains opened their app on the chosen day, the time of their first login and the time they were last seen.','A login is recorded when a captain opens the app and is signed in. Records are saved day by day for future reference.','Last 30 Days shows on how many days each captain logged in. Records start from the day this feature was added.']);
+  var bd=rcBox(body,'Captain Logins',['Shows which captains opened their app on the chosen day, the time of their first login and the time they were last seen.','A login is recorded when a captain opens the app and is signed in. Records are saved day by day for future reference.','Last 30 Days shows on how many days each captain logged in. Records start from the day this feature was added.'],'lg');
   var di=document.createElement('input'); di.type='date'; di.value=day; di.max=todayKey(); di.setAttribute('aria-label','Login date'); di.addEventListener('change',function(){ if(!di.value) return; lgc.day=di.value; lgc.key=''; lgc.at=0; sig=''; render(); }); bd.append(di);
   if(!lgc.rows){ bd.append(mk('div','pmeta','Loading...')); return; }
   var caps=okUsers().filter(function(it){ return it[1].rl!=='su'||true; }), inn=caps.filter(function(it){ return lgc.rows[it[0]]; }).sort(function(a,b){ return lgc.rows[a[0]].f-lgc.rows[b[0]].f; }), out=caps.filter(function(it){ return !lgc.rows[it[0]]; });
@@ -1642,7 +1650,7 @@ function fmtDur(sec){ sec=Math.round(Number(sec)||0); if(sec<60) return 'Less th
 function onlineCard(body){
   if(!accountOwner) return;
   var day=lgc.day||todayKey(); if((lgc.key!==day||Date.now()-lgc.at>60000)&&!lgc.busy){ lgc.at=Date.now(); lgLoad(day); }
-  var bd=rcBox(body,'Captains Online',['Shows which captains had their app open and active on the chosen day, when they were first online, when they were last online and how long they were online in total.','Time online counts only while the app is open on the screen. Records are saved day by day for future reference.','Last 30 Days shows the days online and the total time online for each captain. Records start from the day this feature was added.']);
+  var bd=rcBox(body,'Captains Online',['Shows which captains had their app open and active on the chosen day, when they were first online, when they were last online and how long they were online in total.','Time online counts only while the app is open on the screen. Records are saved day by day for future reference.','Last 30 Days shows the days online and the total time online for each captain. Records start from the day this feature was added.'],'on');
   lgLive(bd); var di=document.createElement('input'); di.type='date'; di.value=day; di.max=todayKey(); di.setAttribute('aria-label','Online date'); di.addEventListener('change',function(){ if(!di.value) return; lgc.day=di.value; lgc.key=''; lgc.at=0; sig=''; render(); }); bd.append(di);
   if(!lgc.rows){ bd.append(mk('div','pmeta','Loading...')); return; }
   function nowOn(id){ var t=Number((onlineData[id]||{}).t)||0; return day===todayKey()&&t>0&&Date.now()-t<80000; }
