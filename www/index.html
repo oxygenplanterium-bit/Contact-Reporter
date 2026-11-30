@@ -237,7 +237,7 @@ html,body{max-width:100%; overflow-x:hidden; overflow-x:clip}
   <div class="card" id="dateCard" hidden><label class="f"><span>Date of call</span><span id="dateWrap"><span id="dateShow"></span><input type="date" id="logDate" aria-label="Choose date"></span></label><button class="btn primary small" id="addLog" type="button">Add Log Entry</button></div>
   <div id="body" style="display:flex; flex-direction:column; gap:10px"></div>
   <div class="bot"></div>
-  <div id="acctHold" hidden><span class="pmeta" id="appVer">App version 30 Nov 2026, 12:45 PM</span><button class="btn small" id="refreshApp" type="button">Refresh App</button><button class="btn small" id="signOut" type="button">Sign Out</button></div>
+  <div id="acctHold" hidden><span class="pmeta" id="appVer">App version 30 Nov 2026, 12:55 PM</span><button class="btn small" id="refreshApp" type="button">Refresh App</button><button class="btn small" id="signOut" type="button">Sign Out</button></div>
 </div>
 <dialog id="dlgPick" class="pickdlg"><div class="dbody"><h2 id="pickHead">Choose</h2><input type="search" id="pickSearch" placeholder="Search" aria-label="Search" autocomplete="off" hidden><div id="pickList"></div><button type="button" class="btn" id="pickCancel">Cancel</button></div></dialog>
 <div id="toast" role="status" aria-live="polite" hidden></div>
@@ -1625,7 +1625,7 @@ function recogCard(body){
   var b2=rcBox(wrap,'Captain Of The Week And Month',['This Week runs from Monday. This Month runs from the 1st of the month. The captain with the most points wins.','Most Improved is the captain whose points in the last 7 days rose the most compared with the 7 days before.','Points: each call 1, each outcome 2, each conversation (outcome Spoke) 5.']);
   b2.append(rcLine('This Week',wk?wk.r.n+' · '+wk.sc+' Points':'No calls yet',!wk),rcLine('This Month',mo?mo.r.n+' · '+mo.sc+' Points':'No calls yet',!mo),rcLine('Most Improved',imp?imp.r.n+' · +'+imp.g+' Points':'No calls yet',!imp));
   var top=list.map(function(r){ r.sc=recogScore(r.i.t); return r; }).filter(function(r){ return r.i.t[0]>0; }).sort(function(a,b){ return b.sc-a.sc||b.i.t[2]-a.i.t[2]||b.i.t[1]-a.i.t[1]||b.i.t[0]-a.i.t[0]||a.n.localeCompare(b.n); }).slice(0,3);
-  var b3=rcBox(wrap,'Top 3 Captains',['The three captains with the highest points across all time calls, with their calls, outcomes and conversations.','Achieve one gold star by calling one set of your assigned contacts. A set means every assigned contact called at least once, whatever the outcome. Each further full set adds another star, up to five.','Points: each call 1, each outcome 2, each conversation 5.','Visibility: this card shows to the Owner and SuperUsers first, and to every user once the Owner switches it on.']);
+  var b3=rcBox(wrap,'Top 3 Captains',['The three captains with the highest points across all time calls, with their calls, outcomes and conversations.','Achieve one gold star by calling one set of your assigned contacts. A set means every assigned contact called at least once, whatever the outcome. Each further full set adds another star, up to five.','Points: each call 1, each outcome 2, each conversation 5.','Visibility: Top 3 Captains card is visible to all captains on top at their home page so that there is maximum visibility.']);
   if(!top.length) b3.append(mk('div','pmeta','No calls have been recorded yet.'));
   top.forEach(function(r,i){
     var row=mk('div'); row.style.cssText='display:flex;align-items:center;gap:12px;padding:8px 0;'+(i?'border-top:1px solid var(--line)':'');
