@@ -237,7 +237,7 @@ html,body{max-width:100%; overflow-x:hidden; overflow-x:clip}
   <div class="card" id="dateCard" hidden><label class="f"><span>Date of call</span><span id="dateWrap"><span id="dateShow"></span><input type="date" id="logDate" aria-label="Choose date"></span></label><button class="btn primary small" id="addLog" type="button">Add Log Entry</button></div>
   <div id="body" style="display:flex; flex-direction:column; gap:10px"></div>
   <div class="bot"></div>
-  <div id="acctHold" hidden><span class="pmeta" id="appVer">App version 30 Nov 2026, 12:55 PM</span><button class="btn small" id="refreshApp" type="button">Refresh App</button><button class="btn small" id="signOut" type="button">Sign Out</button></div>
+  <div id="acctHold" hidden><span class="pmeta" id="appVer">App version 30 Nov 2026, 1:10 PM</span><button class="btn small" id="refreshApp" type="button">Refresh App</button><button class="btn small" id="signOut" type="button">Sign Out</button></div>
 </div>
 <dialog id="dlgPick" class="pickdlg"><div class="dbody"><h2 id="pickHead">Choose</h2><input type="search" id="pickSearch" placeholder="Search" aria-label="Search" autocomplete="off" hidden><div id="pickList"></div><button type="button" class="btn" id="pickCancel">Cancel</button></div></dialog>
 <div id="toast" role="status" aria-live="polite" hidden></div>
@@ -1624,6 +1624,20 @@ function recogCard(body){
   var imp=null; list.forEach(function(r){ var cur=recogScore(recogRange(r.i,recogKeys(0,7))), prv=recogScore(recogRange(r.i,recogKeys(7,14))), g=cur-prv; if(cur>0&&g>0&&(!imp||g>imp.g)) imp={r:r,g:g}; });
   var b2=rcBox(wrap,'Captain Of The Week And Month',['This Week runs from Monday. This Month runs from the 1st of the month. The captain with the most points wins.','Most Improved is the captain whose points in the last 7 days rose the most compared with the 7 days before.','Points: each call 1, each outcome 2, each conversation (outcome Spoke) 5.']);
   b2.append(rcLine('This Week',wk?wk.r.n+' · '+wk.sc+' Points':'No calls yet',!wk),rcLine('This Month',mo?mo.r.n+' · '+mo.sc+' Points':'No calls yet',!mo),rcLine('Most Improved',imp?imp.r.n+' · +'+imp.g+' Points':'No calls yet',!imp));
+  var b5;
+  if(canPost){
+    b5=rcBox(wrap,'Captains Today',['Daily Target: the number of contacts assigned to the captain. Each call made today counts, whatever the outcome.','Daily Streak: days in a row the captain reached the target.','Set bar: how many assigned contacts the captain has called in the current set. A full set earns a gold star.','Points used for rankings: each call 1, each outcome 2, each conversation (outcome Spoke) 5. Conversations carry the most weight.']);
+    var cl=list.filter(function(r){ return r.i.tot>0||r.i.t[0]>0; }).sort(function(a,b){ return ((b.i.d[todayKey()]||[0])[0])-((a.i.d[todayKey()]||[0])[0])||a.n.localeCompare(b.n); });
+    if(!cl.length) b5.append(mk('div','pmeta','No captains have contacts assigned yet.'));
+    cl.forEach(function(r,ix){
+      var T=recogTg(r.i), td=(r.i.d[todayKey()]||[0])[0], sk=recogStreak(r.i), row=mk('div'); row.style.cssText='display:flex;flex-direction:column;gap:5px;padding:8px 0;'+(ix?'border-top:1px solid var(--line)':'');
+      row.append(rcLine(r.n+(r.su?' (SuperUser)':''),T>0?'Today '+td+' Of '+T+(td>=T?' \u00b7 Reached':''):'Today '+td+' Calls'));
+      if(T>0) row.append(recogBar(td,T,td>=T?'#2e9e5b':'#f5b301'));
+      var m=mk('div','pmeta','Streak '+sk+' Day'+(sk===1?'':'s')+(r.i.tot>0?' \u00b7 Set '+(r.i.r+1)+': '+r.i.dn+' Of '+r.i.tot:'')+' \u00b7 Points '+recogScore(r.i.t)); m.style.cssText+=';text-transform:none;font-size:.82rem'; row.append(m);
+      if(r.i.tot>0) row.append(recogBar(r.i.dn,r.i.tot));
+      b5.append(row);
+    });
+  }
   var top=list.map(function(r){ r.sc=recogScore(r.i.t); return r; }).filter(function(r){ return r.i.t[0]>0; }).sort(function(a,b){ return b.sc-a.sc||b.i.t[2]-a.i.t[2]||b.i.t[1]-a.i.t[1]||b.i.t[0]-a.i.t[0]||a.n.localeCompare(b.n); }).slice(0,3);
   var b3=rcBox(wrap,'Top 3 Captains',['The three captains with the highest points across all time calls, with their calls, outcomes and conversations.','Achieve one gold star by calling one set of your assigned contacts. A set means every assigned contact called at least once, whatever the outcome. Each further full set adds another star, up to five.','Points: each call 1, each outcome 2, each conversation 5.','Visibility: Top 3 Captains card is visible to all captains on top at their home page so that there is maximum visibility.']);
   if(!top.length) b3.append(mk('div','pmeta','No calls have been recorded yet.'));
@@ -1644,7 +1658,7 @@ function recogCard(body){
     b4.append(sin,sr);
     if(accountOwner||isOwner){ var on=settings&&settings.rcv===true, vr=mk('div','sline'); vr.append(btn(on?'Show To Owner And SuperUsers Only':'Show To All Users',async function(){ if(await putDoc('cr/settings',{rcv:!on})) toast(on?'Card hidden from users':'Card visible to all users'); },on?'':'primary')); b4.append(vr); }
   }
-  [b3,b2,b0,b1,b4].forEach(function(x){ if(x) wrap.append(x.parentNode); });
+  [b3,b2,b5,b0,b1,b4].forEach(function(x){ if(x) wrap.append(x.parentNode); });
 }
 function viewHome(body){
   var amEl=null, abEl=null;
