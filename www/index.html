@@ -237,7 +237,7 @@ html,body{max-width:100%; overflow-x:hidden; overflow-x:clip}
   <div class="card" id="dateCard" hidden><label class="f"><span>Date of call</span><span id="dateWrap"><span id="dateShow"></span><input type="date" id="logDate" aria-label="Choose date"></span></label><button class="btn primary small" id="addLog" type="button">Add Log Entry</button></div>
   <div id="body" style="display:flex; flex-direction:column; gap:10px"></div>
   <div class="bot"></div>
-  <div id="acctHold" hidden><span class="pmeta" id="appVer">App version 30 Nov 2026, 12:25 PM</span><button class="btn small" id="refreshApp" type="button">Refresh App</button><button class="btn small" id="signOut" type="button">Sign Out</button></div>
+  <div id="acctHold" hidden><span class="pmeta" id="appVer">App version 30 Nov 2026, 12:35 PM</span><button class="btn small" id="refreshApp" type="button">Refresh App</button><button class="btn small" id="signOut" type="button">Sign Out</button></div>
 </div>
 <dialog id="dlgPick" class="pickdlg"><div class="dbody"><h2 id="pickHead">Choose</h2><input type="search" id="pickSearch" placeholder="Search" aria-label="Search" autocomplete="off" hidden><div id="pickList"></div><button type="button" class="btn" id="pickCancel">Cancel</button></div></dialog>
 <div id="toast" role="status" aria-live="polite" hidden></div>
@@ -1641,7 +1641,7 @@ function recogCard(body){
   });
   b3.append(rcNote('Top 3 Captains With Their Respective Calls, Outcomes, And Conversations'),rcNote('Achieve One Gold Star By Calling One Set Of Your Assigned Contacts'),rcNote(settings&&settings.rcv===true?'Top 3 Captains Card Is Visible To Everyone Who Has This App':'This Card Is Visible To The Owner And SuperUsers For Now'));
   if(canPost){
-    b4=rcBox(wrap,'Shout Out And Visibility',['Post or clear the shout out shown to all captains.','Show To All Users (Owner only) opens these cards to every user. Until then only the Owner and SuperUsers see them.']), sin=document.createElement('input'); sin.type='text'; sin.maxLength=140; sin.placeholder='Write A Shout Out For All Captains'; sin.autocomplete='off'; var sr=mk('div','sline');
+    b4=rcBox(wrap,'Shout Out And Visibility',['Post or clear the shout out shown to all captains.','Show To All Users (Owner only) opens these cards to every user. Until then only the Owner and SuperUsers see them.']); var sin=document.createElement('input'); sin.type='text'; sin.maxLength=140; sin.placeholder='Write A Shout Out For All Captains'; sin.autocomplete='off'; var sr=mk('div','sline');
     sr.append(btn('Post Shout Out',async function(){ var t=cleanName(sin.value).slice(0,140); if(!t){ toast('Write the shout out first'); return; } if(await putDoc('cr/sent/_shout',{t:t,by:callerName(),at:Date.now()})){ sin.value=''; toast('Shout out posted'); } },'primary'));
     if(sh&&sh.t) sr.append(btn('Clear Shout Out',async function(){ if(await putDoc('cr/sent/_shout',{t:'',by:callerName(),at:Date.now()})) toast('Shout out cleared'); },''));
     b4.append(sin,sr);
