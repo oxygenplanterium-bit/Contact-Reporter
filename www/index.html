@@ -237,7 +237,7 @@ html,body{max-width:100%; overflow-x:hidden; overflow-x:clip}
   <div class="card" id="dateCard" hidden><label class="f"><span>Date of call</span><span id="dateWrap"><span id="dateShow"></span><input type="date" id="logDate" aria-label="Choose date"></span></label><button class="btn primary small" id="addLog" type="button">Add Log Entry</button></div>
   <div id="body" style="display:flex; flex-direction:column; gap:10px"></div>
   <div class="bot"></div>
-  <div id="acctHold" hidden><span class="pmeta" id="appVer">App version 30 Nov 2026, 10:00 AM</span><button class="btn small" id="refreshApp" type="button">Refresh App</button><button class="btn small" id="signOut" type="button">Sign Out</button></div>
+  <div id="acctHold" hidden><span class="pmeta" id="appVer">App version 30 Nov 2026, 10:20 AM</span><button class="btn small" id="refreshApp" type="button">Refresh App</button><button class="btn small" id="signOut" type="button">Sign Out</button></div>
 </div>
 <dialog id="dlgPick" class="pickdlg"><div class="dbody"><h2 id="pickHead">Choose</h2><input type="search" id="pickSearch" placeholder="Search" aria-label="Search" autocomplete="off" hidden><div id="pickList"></div><button type="button" class="btn" id="pickCancel">Cancel</button></div></dialog>
 <div id="toast" role="status" aria-live="polite" hidden></div>
@@ -1537,6 +1537,34 @@ async function vcfSave(text,name){
 function ctTabs(body){
   if(!isOwner&&ctsOk()){ var tg=mk('div','aseg gap'); tg.style.cssText+=';grid-template-columns:1fr 1fr;margin-bottom:8px'; [['mine','My Contacts'],['all','Admin + My Contacts']].forEach(function(t){ var b=mk('button','btn',t[1]); b.type='button'; b.setAttribute('aria-pressed',ctTab===t[0]); b.addEventListener('click',function(){ ctTab=t[0]; sig=''; render(); }); tg.append(b); }); body.append(tg); }
 }
+
+/* ---------- home: Visibility And Recognition (top three captains of the last 7 days) ---------- */
+function isSuUser(){ var u=(typeof users!=='undefined'&&users)?users[uid]:null; return !!(u&&u.rl==='su'&&u.st==='ok'); }
+function recogCalc(){
+  var per={}; okUsers().forEach(function(it){ per[it[0]]={id:it[0],n:it[1].n||'User',su:it[1].rl==='su',c:0,o:0,v:0}; });
+  for(var i=0;i<7;i++){ ((dsh.data||{})[dayKey(Date.now()-i*DAY)]||[]).forEach(function(e){ var r=per[e.sid]; if(!r) return; r.c++; if(e.o){ r.o++; if(e.o==='spoke') r.v++; } }); }
+  return Object.keys(per).map(function(k){ var r=per[k]; r.sc=r.c+2*r.o+3*r.v; return r; }).filter(function(r){ return r.c>0; })
+    .sort(function(a,b){ return b.sc-a.sc||b.v-a.v||b.o-a.o||b.c-a.c||a.n.localeCompare(b.n); }).slice(0,3);
+}
+function recogCard(body){
+  if(!(isOwner||isSuUser())) return;
+  if((!dsh.data||dsh.key!==todayKey())&&!dsh.busy) dshLoad();
+  var c=mk('div','card'); c.style.cssText='display:flex;flex-direction:column;gap:8px;padding:12px 14px;margin:6px 0 10px';
+  c.append(mk('b',null,'Visibility And Recognition'));
+  var sub=mk('div','pmeta','Top 3 Captains · Last 7 Days · Calls, Outcomes And Conversions'); sub.style.cssText+=';font-size:.8rem'; c.append(sub);
+  if(!dsh.data){ c.append(mk('div','pmeta','Loading...')); body.append(c); return; }
+  var top=recogCalc();
+  if(!top.length) c.append(mk('div','pmeta','No calls have been recorded in the last 7 days.'));
+  top.forEach(function(r,i){
+    var row=mk('div'); row.style.cssText='display:flex;align-items:center;gap:12px;padding:8px 0;border-top:1px solid var(--line)';
+    var rk=mk('b',null,String(i+1)); rk.style.cssText='flex:0 0 30px;height:30px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:var(--accent);color:#fff';
+    var tx=mk('div'); tx.style.cssText='flex:1 1 auto;min-width:0';
+    var nm=mk('div',null,r.n+(r.su?' (SuperUser)':'')); nm.style.cssText='font-weight:700;overflow-wrap:anywhere';
+    var st=mk('div','pmeta','Calls '+r.c+' · Outcomes '+r.o+' · Conversions '+r.v); st.style.cssText+=';text-transform:none;font-size:.82rem';
+    tx.append(nm,st); row.append(rk,tx); c.append(row);
+  });
+  body.append(c);
+}
 function viewHome(body){
   var amEl=null, abEl=null;
   if(aprOk()){
@@ -1570,7 +1598,7 @@ function viewHome(body){
         var sr2=mk('div'); sr2.append(fld('Assign To',uu));
         var g4=mk('div'); g4.style.cssText='display:grid;grid-template-columns:1fr 1fr;gap:8px'; [go,cl,uv,ua,sev].forEach(function(x){ x.style.cssText+=';width:100%;min-width:0;min-height:42px;box-sizing:border-box;display:flex;align-items:center;justify-content:center;margin:0;padding:6px 8px;font-size:.9rem;white-space:normal;text-align:center'; g4.append(x); });
         ab.append(sr2,inf,g4); abEl=ab; }
-      } var q=document.createElement('input'); q.type='search'; q.placeholder='Search name, phone, chapter, category or place'; q.value=homeQ; q.autocomplete='off'; q.setAttribute('aria-label','Search contacts'); var srow=mk('div'); srow.style.cssText='display:flex;flex-direction:column;align-items:stretch;gap:1px'; srow.append(clearable(q)); var fz=mk('div'); fz.style.cssText='position:sticky;top:calc(19px + env(safe-area-inset-top,0px));z-index:40;background:var(--bg)'; body.append(fz); window.__fzEl=fz; if(!window.__fzOn){ window.__fzOn=1; var fzh=function(){ var e=window.__fzEl; if(!e||!e.isConnected) return; var st=e.getBoundingClientRect().top<=(19+(parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--sat'))||0)+1); e.style.boxShadow=st?'0 -19px 0 var(--bg),0 10px 0 var(--bg)':'none'; }; window.__fzH=fzh; window.addEventListener('scroll',fzh,{passive:true}); window.addEventListener('resize',fzh); } setTimeout(function(){ if(window.__fzH) window.__fzH(); },0); pdfPicker(fz); var bx0=mk('div'), hasTabs=!isOwner&&ctsOk(); if(hasTabs||amEl){ bx0.style.cssText='display:flex;flex-direction:column;gap:8px;border:2px solid #6fa8dc;border-radius:14px;padding:8px;margin-bottom:8px;background:#bfdcf7;color:#0b2540'; bx0.className='ctbox'; }
+      } var q=document.createElement('input'); q.type='search'; q.placeholder='Search name, phone, chapter, category or place'; q.value=homeQ; q.autocomplete='off'; q.setAttribute('aria-label','Search contacts'); var srow=mk('div'); srow.style.cssText='display:flex;flex-direction:column;align-items:stretch;gap:1px'; srow.append(clearable(q)); try{ recogCard(body); }catch(er){} var fz=mk('div'); fz.style.cssText='position:sticky;top:calc(19px + env(safe-area-inset-top,0px));z-index:40;background:var(--bg)'; body.append(fz); window.__fzEl=fz; if(!window.__fzOn){ window.__fzOn=1; var fzh=function(){ var e=window.__fzEl; if(!e||!e.isConnected) return; var st=e.getBoundingClientRect().top<=(19+(parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--sat'))||0)+1); e.style.boxShadow=st?'0 -19px 0 var(--bg),0 10px 0 var(--bg)':'none'; }; window.__fzH=fzh; window.addEventListener('scroll',fzh,{passive:true}); window.addEventListener('resize',fzh); } setTimeout(function(){ if(window.__fzH) window.__fzH(); },0); pdfPicker(fz); var bx0=mk('div'), hasTabs=!isOwner&&ctsOk(); if(hasTabs||amEl){ bx0.style.cssText='display:flex;flex-direction:column;gap:8px;border:2px solid #6fa8dc;border-radius:14px;padding:8px;margin-bottom:8px;background:#bfdcf7;color:#0b2540'; bx0.className='ctbox'; }
   ctTabs(bx0); if(bx0.firstChild) bx0.firstChild.style.marginBottom='0'; bx0.append(srow); if(amEl){ amEl.style.margin='0'; bx0.append(amEl); } if(abEl) bx0.append(abEl); fz.append(bx0);
   var rowCnt=mk('div','pmeta'); rowCnt.style.cssText='font-size:.78rem;line-height:1.1;text-align:right;margin:7px 4px 4px 0;white-space:nowrap'; srow.append(rowCnt);
   var cr=mk('div'); cr.style.cssText='display:flex;align-items:center;justify-content:space-between;gap:10px;margin:2px 0 6px';
