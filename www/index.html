@@ -237,7 +237,7 @@ html,body{max-width:100%; overflow-x:hidden; overflow-x:clip}
   <div class="card" id="dateCard" hidden><label class="f"><span>Date of call</span><span id="dateWrap"><span id="dateShow"></span><input type="date" id="logDate" aria-label="Choose date"></span></label><button class="btn primary small" id="addLog" type="button">Add Log Entry</button></div>
   <div id="body" style="display:flex; flex-direction:column; gap:10px"></div>
   <div class="bot"></div>
-  <div id="acctHold" hidden><span class="pmeta" id="appVer">App version 30 Nov 2026, 11:55 AM</span><button class="btn small" id="refreshApp" type="button">Refresh App</button><button class="btn small" id="signOut" type="button">Sign Out</button></div>
+  <div id="acctHold" hidden><span class="pmeta" id="appVer">App version 30 Nov 2026, 12:10 PM</span><button class="btn small" id="refreshApp" type="button">Refresh App</button><button class="btn small" id="signOut" type="button">Sign Out</button></div>
 </div>
 <dialog id="dlgPick" class="pickdlg"><div class="dbody"><h2 id="pickHead">Choose</h2><input type="search" id="pickSearch" placeholder="Search" aria-label="Search" autocomplete="off" hidden><div id="pickList"></div><button type="button" class="btn" id="pickCancel">Cancel</button></div></dialog>
 <div id="toast" role="status" aria-live="polite" hidden></div>
@@ -1595,59 +1595,56 @@ function recogMile(e){
 }
 function recogBar(v,mx,col){ var t=mk('div'); t.style.cssText='height:10px;border-radius:6px;background:var(--line);overflow:hidden'; var f=mk('div'); f.style.cssText='height:100%;border-radius:6px;background:'+(col||'var(--accent)')+';width:'+Math.min(100,mx>0?Math.round(v*100/mx):0)+'%'; t.append(f); return t; }
 function recogStarEl(n,size){ var el=mk('span'); el.style.cssText='white-space:nowrap;letter-spacing:3px;font-size:'+size+';line-height:1'; el.setAttribute('aria-label',n+' of 5 gold stars'); for(var q=0;q<5;q++){ var sp=mk('span',null,q<n?'★':'☆'); sp.style.color=q<n?'#f5b301':'var(--muted)'; el.append(sp); } return el; }
+function rcBox(body,title){
+  var el=mk('div','card'); el.style.cssText='padding:0;margin:0 0 14px;overflow:hidden;display:flex;flex-direction:column';
+  var h=mk('div',null,title); h.style.cssText='background:var(--accent);color:#fff;font-weight:700;padding:10px 14px;font-size:1rem';
+  var bd=mk('div'); bd.style.cssText='display:flex;flex-direction:column;gap:8px;padding:12px 14px';
+  el.append(h,bd); body.append(el); return bd;
+}
+function rcNote(t){ var d=mk('div','pmeta',t); d.style.cssText+=';font-size:.78rem;text-transform:none'; return d; }
+function rcLine(l,v,dim){ var d=mk('div'); d.style.cssText='display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap'; var b=mk('b',null,l), x=mk('span',dim?'pmeta':null,v); x.style.cssText='overflow-wrap:anywhere;text-align:right'; d.append(b,x); return d; }
 function recogCard(body){
   if(!recogVis()) return;
   if((!recog.data||recog.key!==todayKey()||Date.now()-recog.at>120000)&&!recog.busy) recogLoad();
-  var c=mk('div','card'); c.style.cssText='display:flex;flex-direction:column;gap:8px;padding:12px 14px;margin:6px 0 10px';
-  c.append(mk('b',null,'Visibility And Recognition'));
-  function note(t){ var d=mk('div','pmeta',t); d.style.cssText+=';font-size:.78rem;text-transform:none'; return d; }
-  var canPost=accountOwner||isOwner||isSuUser();
-  var sh=sentLog&&sentLog['_shout'];
-  if(sh&&sh.t){ var sb=mk('div'); sb.style.cssText='padding:8px 10px;border-radius:9px;border:1px solid #f5b301;display:flex;flex-direction:column;gap:2px'; var st0=mk('div',null,sh.t); st0.style.cssText='font-weight:700;overflow-wrap:anywhere'; var sm=mk('div','pmeta',(sh.by||'Owner')+' · '+(sh.at?fmtIso(dayKey(sh.at)):'')); sm.style.cssText+=';font-size:.76rem'; sb.append(mk('div','pmeta','Shout Out'),st0,sm); c.append(sb); }
-  if(!recog.data){ c.append(mk('div','pmeta','Loading...')); body.append(c); return; }
+  var canPost=accountOwner||isOwner||isSuUser(), sh=sentLog&&sentLog['_shout'];
+  var wrap=mk('div'); wrap.style.cssText='margin:6px 0 4px'; body.append(wrap);
+  if(!recog.data){ rcBox(wrap,'Visibility And Recognition').append(mk('div','pmeta','Loading...')); return; }
   var list=recogAll();
+  if(sh&&sh.t){ var b0=rcBox(wrap,'Shout Out'); var st0=mk('div',null,sh.t); st0.style.cssText='font-weight:700;overflow-wrap:anywhere;font-size:1.02rem'; b0.append(st0,rcNote((sh.by||'Owner')+(sh.at?' · '+fmtIso(dayKey(sh.at)):''))); }
   if(!accountOwner){
-    var me=recogInfo(uid), T=recogTg(me), td=(me.d[todayKey()]||[0])[0], sk=recogStreak(me), pb=mk('div'); pb.style.cssText='display:flex;flex-direction:column;gap:5px;padding:8px 0;border-top:1px solid var(--line)';
-    pb.append(mk('b',null,'Your Day'));
-    var l1=mk('div','pmeta',T>0?'Daily Target (Your Assigned Contacts): '+td+' Of '+T+' Calls'+(td>=T?' · Reached':''):'Daily Target: No contacts are assigned to you yet'); l1.style.textTransform='none'; pb.append(l1); if(T>0) pb.append(recogBar(td,T,td>=T?'#2e9e5b':'#f5b301'));
-    var l2=mk('div','pmeta','Daily Streak: '+sk+' Day'+(sk===1?'':'s')+' (Each Day You Call All Your Assigned Contacts)'); l2.style.textTransform='none'; pb.append(l2);
-    if(me.tot>0){ var l3=mk('div','pmeta','Set '+(me.r+1)+': '+me.dn+' Of '+me.tot+' Assigned Contacts Called'+(me.r?' · Stars '+Math.min(5,me.r):'')); l3.style.textTransform='none'; pb.append(l3,recogBar(me.dn,me.tot)); }
-    c.append(pb);
+    var me=recogInfo(uid), T=recogTg(me), td=(me.d[todayKey()]||[0])[0], sk=recogStreak(me), b1=rcBox(wrap,'Your Day');
+    b1.append(rcLine('Daily Target',T>0?td+' Of '+T+' Calls'+(td>=T?' · Reached':''):'No contacts assigned yet'));
+    if(T>0) b1.append(recogBar(td,T,td>=T?'#2e9e5b':'#f5b301'));
+    b1.append(rcLine('Daily Streak',sk+' Day'+(sk===1?'':'s')));
+    if(me.tot>0){ b1.append(rcLine('Set '+(me.r+1),me.dn+' Of '+me.tot+' Contacts Called'),recogBar(me.dn,me.tot)); }
+    b1.append(rcNote('Daily Target Is The Number Of Contacts Assigned To You. A Streak Day Is A Day You Reach It.'));
   }
   var wk=recogBest(list,recogKeys(0,(new Date().getDay()+6)%7+1)), mo=recogBest(list,recogKeys(0,new Date().getDate()));
   var imp=null; list.forEach(function(r){ var cur=recogScore(recogRange(r.i,recogKeys(0,7))), prv=recogScore(recogRange(r.i,recogKeys(7,14))), g=cur-prv; if(cur>0&&g>0&&(!imp||g>imp.g)) imp={r:r,g:g}; });
-  var hb=mk('div'); hb.style.cssText='display:flex;flex-direction:column;gap:3px;padding:8px 0;border-top:1px solid var(--line)';
-  [['Captain Of The Week',wk&&(wk.r.n+' · '+wk.sc+' Points')],['Captain Of The Month',mo&&(mo.r.n+' · '+mo.sc+' Points')],['Most Improved',imp&&(imp.r.n+' · +'+imp.g+' Points Vs Previous 7 Days')]].forEach(function(x){ var d=mk('div'); d.style.cssText='display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap'; var b=mk('b',null,x[0]), v=mk('span',null,x[1]||'No calls yet'); if(!x[1]) v.className='pmeta'; v.style.overflowWrap='anywhere'; d.append(b,v); hb.append(d); });
-  c.append(hb);
+  var b2=rcBox(wrap,'Captain Of The Week And Month');
+  b2.append(rcLine('This Week',wk?wk.r.n+' · '+wk.sc+' Points':'No calls yet',!wk),rcLine('This Month',mo?mo.r.n+' · '+mo.sc+' Points':'No calls yet',!mo),rcLine('Most Improved',imp?imp.r.n+' · +'+imp.g+' Points':'No calls yet',!imp));
+  b2.append(rcNote('Most Improved Compares The Last 7 Days With The 7 Days Before'),rcNote('Score: Each Call '+RC_W[0]+', Each Outcome '+RC_W[1]+', Each Conversation '+RC_W[2]+' Points'));
   var top=list.map(function(r){ r.sc=recogScore(r.i.t); return r; }).filter(function(r){ return r.i.t[0]>0; }).sort(function(a,b){ return b.sc-a.sc||b.i.t[2]-a.i.t[2]||b.i.t[1]-a.i.t[1]||b.i.t[0]-a.i.t[0]||a.n.localeCompare(b.n); }).slice(0,3);
-  var sub=note('Top 3 Captains With Their Respective Calls, Outcomes, And Conversations'); sub.style.fontSize='.8rem'; c.append(sub);
-  if(!top.length) c.append(mk('div','pmeta','No calls have been recorded yet.'));
+  var b3=rcBox(wrap,'Top 3 Captains');
+  if(!top.length) b3.append(mk('div','pmeta','No calls have been recorded yet.'));
   top.forEach(function(r,i){
-    var row=mk('div'); row.style.cssText='display:flex;align-items:center;gap:12px;padding:8px 0;border-top:1px solid var(--line)';
+    var row=mk('div'); row.style.cssText='display:flex;align-items:center;gap:12px;padding:8px 0;'+(i?'border-top:1px solid var(--line)':'');
     var rk=mk('b',null,String(i+1)); rk.style.cssText='flex:0 0 30px;height:30px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:var(--accent);color:#fff';
     var tx=mk('div'); tx.style.cssText='flex:1 1 auto;min-width:0';
     var nm=mk('div'); nm.style.cssText='font-weight:700;overflow-wrap:anywhere'; nm.append(document.createTextNode(r.n+(r.su?' (SuperUser)':'')+' '),recogStarEl(Math.min(5,r.i.r),'1.7rem'));
     var st=mk('div','pmeta','Calls '+r.i.t[0]+' · Outcomes '+r.i.t[1]+' · Conversations '+r.i.t[2]); st.style.cssText+=';text-transform:none;font-size:.82rem';
     var ex=[]; if(r.i.tot>0) ex.push('Set '+(r.i.r+1)+': '+r.i.dn+' Of '+r.i.tot); var sk2=recogStreak(r.i); if(sk2>0) ex.push('Streak '+sk2+' Day'+(sk2===1?'':'s'));
     tx.append(nm,st); if(ex.length){ var e2=mk('div','pmeta',ex.join(' · ')); e2.style.cssText+=';text-transform:none;font-size:.8rem'; tx.append(e2); }
-    row.append(rk,tx); c.append(row);
+    row.append(rk,tx); b3.append(row);
   });
-  c.append(note('Achieve One Gold Star By Calling One Set Of Your Assigned Contacts'));
-  c.append(note('Score: Each Call '+RC_W[0]+', Each Outcome '+RC_W[1]+', Each Conversation '+RC_W[2]+' Points'));
-  c.append(note(settings&&settings.rcv===true?'Top 3 Captains Card Is Visible To Everyone Who Has This App':'This Card Is Visible To The Owner And SuperUsers For Now'));
+  b3.append(rcNote('Top 3 Captains With Their Respective Calls, Outcomes, And Conversations'),rcNote('Achieve One Gold Star By Calling One Set Of Your Assigned Contacts'),rcNote(settings&&settings.rcv===true?'Top 3 Captains Card Is Visible To Everyone Who Has This App':'This Card Is Visible To The Owner And SuperUsers For Now'));
   if(canPost){
-    var ct=mk('div'); ct.style.cssText='display:flex;flex-direction:column;gap:8px;padding-top:8px;border-top:1px solid var(--line)';
-    var sin=document.createElement('input'); sin.type='text'; sin.maxLength=140; sin.placeholder='Write A Shout Out For All Captains'; sin.autocomplete='off'; var sr=mk('div','sline');
+    var b4=rcBox(wrap,'Shout Out And Visibility'), sin=document.createElement('input'); sin.type='text'; sin.maxLength=140; sin.placeholder='Write A Shout Out For All Captains'; sin.autocomplete='off'; var sr=mk('div','sline');
     sr.append(btn('Post Shout Out',async function(){ var t=cleanName(sin.value).slice(0,140); if(!t){ toast('Write the shout out first'); return; } if(await putDoc('cr/sent/_shout',{t:t,by:callerName(),at:Date.now()})){ sin.value=''; toast('Shout out posted'); } },'primary'));
     if(sh&&sh.t) sr.append(btn('Clear Shout Out',async function(){ if(await putDoc('cr/sent/_shout',{t:'',by:callerName(),at:Date.now()})) toast('Shout out cleared'); },''));
-    ct.append(sin,sr);
-    if(accountOwner||isOwner){
-      var on=settings&&settings.rcv===true, vr=mk('div','sline'); vr.append(btn(on?'Show To Owner And SuperUsers Only':'Show To All Users',async function(){ if(await putDoc('cr/settings',{rcv:!on})) toast(on?'Card hidden from users':'Card visible to all users'); },on?'':'primary'));
-      ct.append(vr);
-    }
-    c.append(ct);
+    b4.append(sin,sr);
+    if(accountOwner||isOwner){ var on=settings&&settings.rcv===true, vr=mk('div','sline'); vr.append(btn(on?'Show To Owner And SuperUsers Only':'Show To All Users',async function(){ if(await putDoc('cr/settings',{rcv:!on})) toast(on?'Card hidden from users':'Card visible to all users'); },on?'':'primary')); b4.append(vr); }
   }
-  body.append(c);
 }
 function viewHome(body){
   var amEl=null, abEl=null;
