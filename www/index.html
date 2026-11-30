@@ -237,7 +237,7 @@ html,body{max-width:100%; overflow-x:hidden; overflow-x:clip}
   <div class="card" id="dateCard" hidden><label class="f"><span>Date of call</span><span id="dateWrap"><span id="dateShow"></span><input type="date" id="logDate" aria-label="Choose date"></span></label><button class="btn primary small" id="addLog" type="button">Add Log Entry</button></div>
   <div id="body" style="display:flex; flex-direction:column; gap:10px"></div>
   <div class="bot"></div>
-  <div id="acctHold" hidden><span class="pmeta" id="appVer">App version 30 Nov 2026, 12:35 PM</span><button class="btn small" id="refreshApp" type="button">Refresh App</button><button class="btn small" id="signOut" type="button">Sign Out</button></div>
+  <div id="acctHold" hidden><span class="pmeta" id="appVer">App version 30 Nov 2026, 12:45 PM</span><button class="btn small" id="refreshApp" type="button">Refresh App</button><button class="btn small" id="signOut" type="button">Sign Out</button></div>
 </div>
 <dialog id="dlgPick" class="pickdlg"><div class="dbody"><h2 id="pickHead">Choose</h2><input type="search" id="pickSearch" placeholder="Search" aria-label="Search" autocomplete="off" hidden><div id="pickList"></div><button type="button" class="btn" id="pickCancel">Cancel</button></div></dialog>
 <div id="toast" role="status" aria-live="polite" hidden></div>
@@ -1619,27 +1619,24 @@ function recogCard(body){
     if(T>0) b1.append(recogBar(td,T,td>=T?'#2e9e5b':'#f5b301'));
     b1.append(rcLine('Daily Streak',sk+' Day'+(sk===1?'':'s')));
     if(me.tot>0){ b1.append(rcLine('Set '+(me.r+1),me.dn+' Of '+me.tot+' Contacts Called'),recogBar(me.dn,me.tot)); }
-    b1.append(rcNote('Daily Target Is The Number Of Contacts Assigned To You. A Streak Day Is A Day You Reach It.'));
   }
   var wk=recogBest(list,recogKeys(0,(new Date().getDay()+6)%7+1)), mo=recogBest(list,recogKeys(0,new Date().getDate()));
   var imp=null; list.forEach(function(r){ var cur=recogScore(recogRange(r.i,recogKeys(0,7))), prv=recogScore(recogRange(r.i,recogKeys(7,14))), g=cur-prv; if(cur>0&&g>0&&(!imp||g>imp.g)) imp={r:r,g:g}; });
   var b2=rcBox(wrap,'Captain Of The Week And Month',['This Week runs from Monday. This Month runs from the 1st of the month. The captain with the most points wins.','Most Improved is the captain whose points in the last 7 days rose the most compared with the 7 days before.','Points: each call 1, each outcome 2, each conversation (outcome Spoke) 5.']);
   b2.append(rcLine('This Week',wk?wk.r.n+' · '+wk.sc+' Points':'No calls yet',!wk),rcLine('This Month',mo?mo.r.n+' · '+mo.sc+' Points':'No calls yet',!mo),rcLine('Most Improved',imp?imp.r.n+' · +'+imp.g+' Points':'No calls yet',!imp));
-  b2.append(rcNote('Most Improved Compares The Last 7 Days With The 7 Days Before'),rcNote('Score: Each Call '+RC_W[0]+', Each Outcome '+RC_W[1]+', Each Conversation '+RC_W[2]+' Points'));
   var top=list.map(function(r){ r.sc=recogScore(r.i.t); return r; }).filter(function(r){ return r.i.t[0]>0; }).sort(function(a,b){ return b.sc-a.sc||b.i.t[2]-a.i.t[2]||b.i.t[1]-a.i.t[1]||b.i.t[0]-a.i.t[0]||a.n.localeCompare(b.n); }).slice(0,3);
-  var b3=rcBox(wrap,'Top 3 Captains',['The three captains with the highest points across all time calls, with their calls, outcomes and conversations.','Achieve one gold star by calling one set of your assigned contacts. A set means every assigned contact called at least once, whatever the outcome. Each further full set adds another star, up to five.','Points: each call 1, each outcome 2, each conversation 5.']);
+  var b3=rcBox(wrap,'Top 3 Captains',['The three captains with the highest points across all time calls, with their calls, outcomes and conversations.','Achieve one gold star by calling one set of your assigned contacts. A set means every assigned contact called at least once, whatever the outcome. Each further full set adds another star, up to five.','Points: each call 1, each outcome 2, each conversation 5.','Visibility: this card shows to the Owner and SuperUsers first, and to every user once the Owner switches it on.']);
   if(!top.length) b3.append(mk('div','pmeta','No calls have been recorded yet.'));
   top.forEach(function(r,i){
     var row=mk('div'); row.style.cssText='display:flex;align-items:center;gap:12px;padding:8px 0;'+(i?'border-top:1px solid var(--line)':'');
     var rk=mk('b',null,String(i+1)); rk.style.cssText='flex:0 0 30px;height:30px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:var(--accent);color:#fff';
     var tx=mk('div'); tx.style.cssText='flex:1 1 auto;min-width:0';
-    var nm=mk('div'); nm.style.cssText='font-weight:700;overflow-wrap:anywhere'; nm.append(document.createTextNode(r.n+(r.su?' (SuperUser)':'')+' '),recogStarEl(Math.min(5,r.i.r),'1.7rem'));
+    var nm=mk('div'); nm.style.cssText='font-weight:700;overflow-wrap:anywhere'; nm.append(document.createTextNode(r.n+(r.su?' (SuperUser)':'')),recogStarEl(Math.min(5,r.i.r),'1.7rem')); nm.lastChild.style.display='block'; nm.lastChild.style.margin='2px 0';
     var st=mk('div','pmeta','Calls '+r.i.t[0]+' · Outcomes '+r.i.t[1]+' · Conversations '+r.i.t[2]); st.style.cssText+=';text-transform:none;font-size:.82rem';
     var ex=[]; if(r.i.tot>0) ex.push('Set '+(r.i.r+1)+': '+r.i.dn+' Of '+r.i.tot); var sk2=recogStreak(r.i); if(sk2>0) ex.push('Streak '+sk2+' Day'+(sk2===1?'':'s'));
     tx.append(nm,st); if(ex.length){ var e2=mk('div','pmeta',ex.join(' · ')); e2.style.cssText+=';text-transform:none;font-size:.8rem'; tx.append(e2); }
     row.append(rk,tx); b3.append(row);
   });
-  b3.append(rcNote('Top 3 Captains With Their Respective Calls, Outcomes, And Conversations'),rcNote('Achieve One Gold Star By Calling One Set Of Your Assigned Contacts'),rcNote(settings&&settings.rcv===true?'Top 3 Captains Card Is Visible To Everyone Who Has This App':'This Card Is Visible To The Owner And SuperUsers For Now'));
   if(canPost){
     b4=rcBox(wrap,'Shout Out And Visibility',['Post or clear the shout out shown to all captains.','Show To All Users (Owner only) opens these cards to every user. Until then only the Owner and SuperUsers see them.']); var sin=document.createElement('input'); sin.type='text'; sin.maxLength=140; sin.placeholder='Write A Shout Out For All Captains'; sin.autocomplete='off'; var sr=mk('div','sline');
     sr.append(btn('Post Shout Out',async function(){ var t=cleanName(sin.value).slice(0,140); if(!t){ toast('Write the shout out first'); return; } if(await putDoc('cr/sent/_shout',{t:t,by:callerName(),at:Date.now()})){ sin.value=''; toast('Shout out posted'); } },'primary'));
