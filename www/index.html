@@ -237,7 +237,7 @@ html,body{max-width:100%; overflow-x:hidden; overflow-x:clip}
   <div class="card" id="dateCard" hidden><label class="f"><span>Date of call</span><span id="dateWrap"><span id="dateShow"></span><input type="date" id="logDate" aria-label="Choose date"></span></label><button class="btn primary small" id="addLog" type="button">Add Log Entry</button></div>
   <div id="body" style="display:flex; flex-direction:column; gap:10px"></div>
   <div class="bot"></div>
-  <div id="acctHold" hidden><span class="pmeta" id="appVer">App version 30 Nov 2026, 1:10 PM</span><button class="btn small" id="refreshApp" type="button">Refresh App</button><button class="btn small" id="signOut" type="button">Sign Out</button></div>
+  <div id="acctHold" hidden><span class="pmeta" id="appVer">App version 30 Nov 2026, 1:25 PM</span><button class="btn small" id="refreshApp" type="button">Refresh App</button><button class="btn small" id="signOut" type="button">Sign Out</button></div>
 </div>
 <dialog id="dlgPick" class="pickdlg"><div class="dbody"><h2 id="pickHead">Choose</h2><input type="search" id="pickSearch" placeholder="Search" aria-label="Search" autocomplete="off" hidden><div id="pickList"></div><button type="button" class="btn" id="pickCancel">Cancel</button></div></dialog>
 <div id="toast" role="status" aria-live="polite" hidden></div>
@@ -1614,11 +1614,22 @@ function recogCard(body){
   var list=recogAll(), b0, b1, b4;
   if(sh&&sh.t){ b0=rcBox(wrap,'Shout Out',['A short message from the Owner or a SuperUser to all captains.','It stays on Home until the Owner or a SuperUser posts a new one or clears it.']); var st0=mk('div',null,sh.t); st0.style.cssText='font-weight:700;overflow-wrap:anywhere;font-size:1.02rem'; b0.append(st0,rcNote((sh.by||'Owner')+(sh.at?' · '+fmtIso(dayKey(sh.at)):''))); }
   if(!accountOwner){
-    var me=recogInfo(uid), T=recogTg(me), td=(me.d[todayKey()]||[0])[0], sk=recogStreak(me); b1=rcBox(wrap,'Your Day',['Daily Target is the number of contacts assigned to you. Each call you make today counts towards it, whatever the outcome.','Daily Streak is the number of days in a row you reached your target.','The Set bar shows how many of your assigned contacts you have called in your current set. A full set earns a gold star.']);
+    var me=recogInfo(uid), T=recogTg(me), td=(me.d[todayKey()]||[0])[0], sk=recogStreak(me), mine=recogScore(recogRange(me,recogKeys(0,(new Date().getDay()+6)%7+1))), lead=recogBest(list,recogKeys(0,(new Date().getDay()+6)%7+1));
+    b1=rcBox(wrap,canPost?'Your Day':'Captains Today',['Daily Target is the number of contacts assigned to you. Each call you make today counts towards it, whatever the outcome.','Daily Streak is the number of days in a row you reached your target.','The Set bar shows how many of your assigned contacts you have called in your current set. A full set earns a gold star.','Points: each call 1, each outcome 2, each conversation 5.']);
     b1.append(rcLine('Daily Target',T>0?td+' Of '+T+' Calls'+(td>=T?' · Reached':''):'No contacts assigned yet'));
     if(T>0) b1.append(recogBar(td,T,td>=T?'#2e9e5b':'#f5b301'));
     b1.append(rcLine('Daily Streak',sk+' Day'+(sk===1?'':'s')));
     if(me.tot>0){ b1.append(rcLine('Set '+(me.r+1),me.dn+' Of '+me.tot+' Contacts Called'),recogBar(me.dn,me.tot)); }
+    var g=[];
+    if(T<=0) g.push('Ask the Owner to assign contacts to you. Your target, streak and stars start once you have contacts.');
+    else{
+      if(td<T) g.push('Today: call '+(T-td)+' more contact'+(T-td===1?'':'s')+' to reach your daily target of '+T+'. Any outcome counts, so even a no answer or busy call moves you forward.'); else g.push('Today: target reached. Every extra call still adds points.');
+      g.push(td>=T?'Streak: you are on '+sk+' day'+(sk===1?'':'s')+'. Reach your target again tomorrow to make it '+(sk+(sk===0?1:1))+'.':'Streak: reach your target today to '+(sk>0?'extend your streak to '+(sk+1)+' days.':'start your streak.'));
+      if(me.r>=5) g.push('Stars: you have all five gold stars. Keep calling to hold your place.'); else g.push('Next star: call '+(me.tot-me.dn)+' more contact'+(me.tot-me.dn===1?'':'s')+' you have not yet called in Set '+(me.r+1)+' to earn gold star '+(me.r+1)+'. Contacts not yet called in this set are shown first in your Contacts list.');
+      var nx=[5,10,25,50,75,100,150,200].filter(function(m){ return m>td; })[0]; if(nx) g.push('Milestone: '+(nx-td)+' more call'+(nx-td===1?'':'s')+' today takes you to '+nx+' calls and shows a milestone message.');
+      if(lead&&lead.r.id!==uid) g.push('Captain Of The Week: you need '+(lead.sc-mine+1)+' more points this week to lead. Conversations score the most, 5 points each.'); else if(lead) g.push('Captain Of The Week: you are leading this week. Keep your lead with more calls and conversations.');
+    }
+    var gb=mk('div'); gb.style.cssText='display:flex;flex-direction:column;gap:6px;padding:10px 12px;border-radius:10px;border:1px solid var(--line)'; gb.append(mk('b',null,'How To Reach Your Next Milestone')); g.forEach(function(t){ var d=mk('div',null,t); d.style.cssText='font-size:.9rem;text-transform:none'; gb.append(d); }); b1.append(gb);
   }
   var wk=recogBest(list,recogKeys(0,(new Date().getDay()+6)%7+1)), mo=recogBest(list,recogKeys(0,new Date().getDate()));
   var imp=null; list.forEach(function(r){ var cur=recogScore(recogRange(r.i,recogKeys(0,7))), prv=recogScore(recogRange(r.i,recogKeys(7,14))), g=cur-prv; if(cur>0&&g>0&&(!imp||g>imp.g)) imp={r:r,g:g}; });
@@ -1658,7 +1669,7 @@ function recogCard(body){
     b4.append(sin,sr);
     if(accountOwner||isOwner){ var on=settings&&settings.rcv===true, vr=mk('div','sline'); vr.append(btn(on?'Show To Owner And SuperUsers Only':'Show To All Users',async function(){ if(await putDoc('cr/settings',{rcv:!on})) toast(on?'Card hidden from users':'Card visible to all users'); },on?'':'primary')); b4.append(vr); }
   }
-  [b3,b2,b5,b0,b1,b4].forEach(function(x){ if(x) wrap.append(x.parentNode); });
+  [b3,b1&&!canPost?b1:null,b2,b5,b0,canPost?b1:null,b4].forEach(function(x){ if(x) wrap.append(x.parentNode); });
 }
 function viewHome(body){
   var amEl=null, abEl=null;
