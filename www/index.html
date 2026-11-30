@@ -237,7 +237,7 @@ html,body{max-width:100%; overflow-x:hidden; overflow-x:clip}
   <div class="card" id="dateCard" hidden><label class="f"><span>Date of call</span><span id="dateWrap"><span id="dateShow"></span><input type="date" id="logDate" aria-label="Choose date"></span></label><button class="btn primary small" id="addLog" type="button">Add Log Entry</button></div>
   <div id="body" style="display:flex; flex-direction:column; gap:10px"></div>
   <div class="bot"></div>
-  <div id="acctHold" hidden><span class="pmeta" id="appVer">App version 30 Nov 2026, 2:15 PM</span><button class="btn small" id="refreshApp" type="button">Refresh App</button><button class="btn small" id="signOut" type="button">Sign Out</button></div>
+  <div id="acctHold" hidden><span class="pmeta" id="appVer">App version 30 Nov 2026, 2:25 PM</span><button class="btn small" id="refreshApp" type="button">Refresh App</button><button class="btn small" id="signOut" type="button">Sign Out</button></div>
 </div>
 <dialog id="dlgPick" class="pickdlg"><div class="dbody"><h2 id="pickHead">Choose</h2><input type="search" id="pickSearch" placeholder="Search" aria-label="Search" autocomplete="off" hidden><div id="pickList"></div><button type="button" class="btn" id="pickCancel">Cancel</button></div></dialog>
 <div id="toast" role="status" aria-live="polite" hidden></div>
@@ -1606,12 +1606,23 @@ function rcBox(body,title,help){
 function rcNote(t){ var d=mk('div','pmeta',t); d.style.cssText+=';font-size:.78rem;text-transform:none'; return d; }
 function rcLine(l,v,dim){ var d=mk('div'); d.style.cssText='display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap'; var b=mk('b',null,l), x=mk('span',dim?'pmeta':null,v); x.style.cssText='overflow-wrap:anywhere;text-align:right'; d.append(b,x); return d; }
 var lgc={day:'',rows:null,hist:null,busy:false,key:'',at:0};
-async function lgLoad(day){
+async function lgLoad(day,light){
   if(lgc.busy) return; lgc.busy=true;
   try{ var a=await db.list('cr/log/'+day+'/','lg'), m={}; (a||[]).forEach(function(x){ var sid=String(x.path).split('/')[3], g=x.data&&x.data.lg; if(sid&&g&&g.f) m[sid]=g; }); lgc.rows=m;
-    var h=await db.list('cr/log/','lg'), cut=dayKey(Date.now()-29*DAY), hm={}; (h||[]).forEach(function(x){ var q=String(x.path).split('/'), g=x.data&&x.data.lg; if(!g||!g.f||q[2]<cut) return; var o=hm[q[3]]=hm[q[3]]||{n:0,m:0}; o.n++; o.m+=Number(g.m)||0; }); lgc.hist=hm; }
+    if(!light||!lgc.hist||Date.now()-(lgc.hat||0)>60000){ lgc.hat=Date.now(); var h=await db.list('cr/log/','lg'), cut=dayKey(Date.now()-29*DAY), hm={}; (h||[]).forEach(function(x){ var q=String(x.path).split('/'), g=x.data&&x.data.lg; if(!g||!g.f||q[2]<cut) return; var o=hm[q[3]]=hm[q[3]]||{n:0,m:0}; o.n++; o.m+=Number(g.m)||0; }); lgc.hist=hm; } }
   catch(e){ lgc.rows=lgc.rows||{}; lgc.hist=lgc.hist||{}; }
-  lgc.key=day; lgc.busy=false; sig=''; render();
+  lgc.key=day; lgc.busy=false;
+  var ae=document.activeElement; if(light&&ae&&/^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName)) return;
+  sig=''; render();
+}
+var lgTimer=0;
+function lgLive(el){
+  lgc.el=el; if(lgTimer) return;
+  lgTimer=setInterval(async function(){
+    if(!lgc.el||!document.body.contains(lgc.el)||document.hidden){ if(!lgc.el||!document.body.contains(lgc.el)){ clearInterval(lgTimer); lgTimer=0; } return; }
+    try{ var l=await db.list('cr/online/'); onlineData=listToMap(l,'cr/online/'); }catch(e){}
+    lgLoad(lgc.day||todayKey(),true);
+  },5000);
 }
 function loginCard(body){
   if(!accountOwner) return;
@@ -1632,7 +1643,7 @@ function onlineCard(body){
   if(!accountOwner) return;
   var day=lgc.day||todayKey(); if((lgc.key!==day||Date.now()-lgc.at>60000)&&!lgc.busy){ lgc.at=Date.now(); lgLoad(day); }
   var bd=rcBox(body,'Captains Online',['Shows which captains had their app open and active on the chosen day, when they were first online, when they were last online and how long they were online in total.','Time online counts only while the app is open on the screen. Records are saved day by day for future reference.','Last 30 Days shows the days online and the total time online for each captain. Records start from the day this feature was added.']);
-  var di=document.createElement('input'); di.type='date'; di.value=day; di.max=todayKey(); di.setAttribute('aria-label','Online date'); di.addEventListener('change',function(){ if(!di.value) return; lgc.day=di.value; lgc.key=''; lgc.at=0; sig=''; render(); }); bd.append(di);
+  lgLive(bd); var di=document.createElement('input'); di.type='date'; di.value=day; di.max=todayKey(); di.setAttribute('aria-label','Online date'); di.addEventListener('change',function(){ if(!di.value) return; lgc.day=di.value; lgc.key=''; lgc.at=0; sig=''; render(); }); bd.append(di);
   if(!lgc.rows){ bd.append(mk('div','pmeta','Loading...')); return; }
   function nowOn(id){ var t=Number((onlineData[id]||{}).t)||0; return day===todayKey()&&t>0&&Date.now()-t<80000; }
   var caps=okUsers(), has=function(id){ return lgc.rows[id]||nowOn(id); }, inn=caps.filter(function(it){ return has(it[0]); }).sort(function(a,b){ return (nowOn(b[0])?1:0)-(nowOn(a[0])?1:0)||(Number((lgc.rows[b[0]]||{}).m)||0)-(Number((lgc.rows[a[0]]||{}).m)||0); }), out=caps.filter(function(it){ return !has(it[0]); });
