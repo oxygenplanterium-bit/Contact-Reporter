@@ -824,7 +824,10 @@ function ctEdit(id){
   var nm=mkIn('text','Name',c.n), ph=mkIn('tel','Phone number',c.p), gs=groupSel(c.g,false), nt=mkIn('text','Note (optional)',c.nt||''), bc=mkIn('text','BNI chapter (optional)',c.bc||''), bk=mkIn('text','Category in BNI (optional)',c.bk||''), pl=mkIn('text','Place (optional)',c.pl||''), tg=mkIn('text','Tags, separated by commas (optional)',c.tg||''), er=mk('p','pmeta');
   bc.maxLength=60; bk.maxLength=60; pl.maxLength=60; tg.maxLength=120; nm.maxLength=60; ph.maxLength=16; ph.inputMode='numeric'; ph.addEventListener('input',function(){ var d=phone10(ph.value); if(d.length>10) d=d.slice(0,10); if(ph.value!==d) ph.value=d; }); nt.maxLength=120; er.style.color='var(--warn)';
   var row=mk('div','two'), sv=mk('button','btn primary','Save'), cn=mk('button','btn','Cancel'); sv.type=cn.type='button'; row.append(sv,cn);
-  b.append(fld('Name',nm),fld('Phone number',ph),fld('BNI Chapter',bc),fld('Category In BNI',bk),fld('Place',pl),fld('Tags',tg),fld('Note',nt));
+  var pf=fld('Phone number',ph), dupEl=mk('p','pmeta'); dupEl.style.cssText='color:#d12f2f;font-size:.78rem;font-weight:600;margin:3px 0 0;text-transform:none'; dupEl.hidden=true; pf.append(dupEl);
+  function dupChk(){ var q=phone10(ph.value), hit=null; if(q.length===10) hit=ctAll(true).filter(function(it){ return it[0]!==id && phone10(it[1].p)===q; })[0]; dupEl.textContent=hit?'The Contact Number Already Exists':''; dupEl.hidden=!hit; return !!hit; }
+  ph.addEventListener('input',dupChk); dupChk();
+  b.append(fld('Name',nm),pf,fld('BNI Chapter',bc),fld('Category In BNI',bk),fld('Place',pl),fld('Tags',tg),fld('Note',nt));
   var cfBox=mk('div'); cfBox.style.cssText='display:flex;flex-direction:column;gap:8px'; b.append(cfBox); var cfRows=[], cfGone={};
   function addCf(key,l,v){ var vi=mkIn('text','Enter '+(l||'value'),v||''); vi.maxLength=120; var fl=fld(l||'Field',vi); fl.style.flex='1 1 0'; fl.style.minWidth='0';
     var rw=mk('div'); rw.style.cssText='display:flex;gap:6px;align-items:flex-end'; var o={key:key,l:l||'Field',vi:vi,rw:rw}; var rm=iconBtn('Remove field','<path d="M18 6 6 18"/><path d="M6 6l12 12"/>',function(){ if(o.key) cfGone[o.key]=1; cfRows.splice(cfRows.indexOf(o),1); rw.remove(); },'var(--loss)'); rm.style.marginBottom='6px';
@@ -844,7 +847,7 @@ function ctEdit(id){
     var n=cleanName(nm.value), p=ph.value.trim();
     if(!n){ er.textContent='Enter a name.'; return; }
     p=phone10(p); if(p.length!==10){ er.textContent='The phone number must be exactly 10 digits.'; return; }
-    var dp=ctAll().filter(function(it){ return it[0]!==id && phone10(it[1].p)===p; })[0]; if(dp){ er.textContent='This phone number is already saved for '+dp[1].n+'.'; return; }
+    if(dupChk()){ er.textContent='The contact number already exists. The contact was not saved.'; return; }
     var dn=ctAll().filter(function(it){ return it[0]!==id && nameKey(it[1].n)===nameKey(n); })[0]; if(dn){ er.textContent='A contact named '+dn[1].n+' already exists. Use a different name.'; return; }
     var k=id||callId(), ng=id?(c.g||'none'):'none', og=ng, pt={ct:{}}; pt.ct[k]={n:n,p:p,nt:cleanName(nt.value),bc:cleanName(bc.value),bk:cleanName(bk.value),pl:cleanName(pl.value),tg:tagsClean(tg.value),cf:{}};
     Object.keys(cfGone).forEach(function(x){ pt.ct[k].cf[x]=null; });
