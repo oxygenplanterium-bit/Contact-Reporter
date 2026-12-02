@@ -250,7 +250,7 @@ html,body{max-width:100%; overflow-x:hidden; overflow-x:clip}
   <div class="card" id="dateCard" hidden><label class="f"><span>Date of call</span><span id="dateWrap"><span id="dateShow"></span><input type="date" id="logDate" aria-label="Choose date"></span></label><button class="btn primary small" id="addLog" type="button">Add Log Entry</button></div>
   <div id="body" style="display:flex; flex-direction:column; gap:10px"></div>
   <div class="bot"></div>
-  <div id="acctHold" hidden><span class="pmeta" id="appVer">App version 3 Dec 2026, 4:10 AM</span><button class="btn small" id="refreshApp" type="button">Refresh App</button><button class="btn small" id="signOut" type="button">Sign Out</button><span class="pmeta" id="ownNote" style="grid-row:4;grid-column:1 / 4;font-size:.68rem;line-height:1.3;text-align:center;text-transform:none">© 2026 Oxygen Planterium. All Rights Reserved. Copying, Sharing Or Reselling This Software Without Written Permission Is Not Allowed.</span></div>
+  <div id="acctHold" hidden><span class="pmeta" id="appVer">App version 3 Dec 2026, 4:30 AM</span><button class="btn small" id="refreshApp" type="button">Refresh App</button><button class="btn small" id="signOut" type="button">Sign Out</button><span class="pmeta" id="ownNote" style="grid-row:4;grid-column:1 / 4;font-size:.68rem;line-height:1.3;text-align:center;text-transform:none">© 2026 Oxygen Planterium. All Rights Reserved. Copying, Sharing Or Reselling This Software Without Written Permission Is Not Allowed.</span></div>
 </div>
 <dialog id="dlgPick" class="pickdlg"><div class="dbody"><h2 id="pickHead">Choose</h2><input type="search" id="pickSearch" placeholder="Search" aria-label="Search" autocomplete="off" hidden><div id="pickList"></div><button type="button" class="btn" id="pickCancel">Cancel</button></div></dialog>
 <div id="toast" role="status" aria-live="polite" hidden></div>
@@ -816,6 +816,34 @@ function ctAssignDlg(id,c){
   sv.addEventListener('click',async function(){ var u=ck.get(); if(!u.length){ er.textContent='Tick at least one user.'; return; } if(await assignMulti(u,[id])){ d.close(); toast('Assigned'); } });
   ua.addEventListener('click',async function(){ if(await assignContacts('-',[id])){ d.close(); toast('Unassigned'); } });
   openDlg(d);
+}
+function dupFind(){
+  var m={}; ctAll(true).forEach(function(it){ var q=phone10(it[1].p); if(!q) return; (m[q]=m[q]||[]).push(it); });
+  return Object.keys(m).filter(function(k){ return m[k].length>1; }).sort().map(function(k){ return [k,m[k]]; });
+}
+function dupDlg(){
+  var r=dlg('dlgDup'), d=r[0], b=r[1];
+  function draw(){
+    b.textContent=''; b.append(mk('h2',null,'Duplicate Numbers'));
+    var l=dupFind();
+    if(!l.length){ b.append(mk('p','pmeta','No duplicate phone numbers found in the contact list.')); }
+    else{
+      b.append(mk('p','pmeta',l.length+' phone number'+(l.length===1?' is':'s are')+' saved more than once. Delete the extra contacts you do not need.'));
+      l.forEach(function(x){
+        var card=mk('div','card'); card.style.cssText='display:flex;flex-direction:column;gap:6px;padding:10px 12px;margin-bottom:8px';
+        var hd=mk('b',null,fmtPhone(x[0])); hd.style.color='#d12f2f'; card.append(hd);
+        x[1].forEach(function(it){
+          var c=it[1], id=it[0], row=mk('div'); row.style.cssText='display:flex;align-items:center;justify-content:space-between;gap:8px;border-top:1px solid var(--line);padding-top:6px';
+          var tx=mk('div'); tx.style.cssText='min-width:0;flex:1 1 auto'; tx.append(mk('div',null,c.n)); var gn=c.g&&groups[c.g]?groups[c.g].n:''; var mt=mk('div','pmeta',gn||'Not in any group'); mt.style.fontSize='.8rem'; tx.append(mt);
+          var dl=btn('Delete',function(){},'danger'); dl.addEventListener('click',function(){ arm(dl,'dupd'+id,'Delete',async function(){ var pt={ct:{}}; pt.ct[id]=null; if(await grPut(c.g||'none',pt)){ toast('Contact deleted'); setTimeout(draw,300); } }); });
+          row.append(tx,dl); card.append(row);
+        });
+        b.append(card);
+      });
+    }
+    var cl=mk('button','btn','Close'); cl.type='button'; cl.addEventListener('click',function(){ d.close(); }); b.append(cl);
+  }
+  draw(); openDlg(d);
 }
 function ctEdit(id){
   var c=id?ctGet(id):{n:'',p:'',g:'',nt:''}; if(id&&!c) return;
@@ -1930,7 +1958,7 @@ function viewHome(body){
   var shb=btn(ctHide?'Show Contacts':'Hide Contacts',function(){ ctHide=!ctHide; try{ localStorage.setItem('crCtHide',ctHide?'1':'0'); }catch(e){} sig=''; render(); },'primary'); shb.style.cssText+=';min-height:34px;font-weight:700;flex:0 0 auto';
   var swl=mk('label','sw'), swi=document.createElement('input'); swi.type='checkbox'; swi.checked=ctDetAll; swi.setAttribute('role','switch'); swi.setAttribute('aria-label','Show full contact details'); swl.style.cssText+=';flex:1 1 auto;justify-content:flex-end;margin:0;gap:8px'; swl.append(mk('span',null,'Full Details'),swi,document.createElement('i'));
   swi.addEventListener('change',function(){ ctDetAll=swi.checked; try{ localStorage.setItem('crCtDet',ctDetAll?'full':'col'); }catch(e){} ctInit=true; ctOpen={}; if(ctDetAll) ctAll().forEach(function(it){ ctOpen[it[0]]=true; }); sig=''; try{ swi.blur(); }catch(e){} render(); });
-  cr.append(shb,swl); body.append(cr);
+  cr.append(shb,swl); body.append(cr); if(isOwner){ var dpb=btn('Find Duplicate Numbers',dupDlg,''); dpb.style.cssText+=';width:100%;min-height:40px;font-weight:700;margin:0 0 8px;display:flex;align-items:center;justify-content:center;box-sizing:border-box'; body.append(dpb); }
   if(isOwner){ var sv=btn('Save Contacts To Phone',async function(){ var qq=homeQ.trim().toLowerCase(), l=ctAll().filter(function(it){ return !qq||ctText(it[1]).indexOf(qq)>=0; }).filter(function(it){ return vcfTel(it[1].p); }); if(!l.length){ toast('No contacts with a phone number to save'); return; }
       try{ sv.disabled=true; if(await vcfSave(vcfBuild(l),'Contact-Reporter-Contacts-'+todayKey()+'.vcf')) toast(l.length+' contact'+(l.length===1?'':'s')+' ready. Open the file and choose Add To Contacts.',6000); }catch(e){ toast('Could not create the contacts file'); } sv.disabled=false; },'primary');
     sv.style.cssText+=';width:100%;min-height:40px;font-weight:700;margin:0 0 8px;box-sizing:border-box'; body.append(sv); }
