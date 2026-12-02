@@ -17,6 +17,10 @@ input,textarea{text-transform:none}
 html{-webkit-text-size-adjust:100%; font-size:14px}
 .wrap{max-width:760px; margin:0 auto; display:flex; flex-direction:column; gap:12px}
 .brand{display:flex; align-items:center; gap:12px}
+.whorow{display:flex; align-items:center; justify-content:space-between; gap:8px; margin-top:2px}
+.whorow #who{margin:0; flex:1 1 auto; min-width:0}
+.whorow #themeBtn{flex:0 0 auto}
+#brandTag{white-space:nowrap; overflow:hidden; text-overflow:ellipsis; margin:0}
 .brand img{width:64px; height:64px; border-radius:16px; object-fit:cover; flex:0 0 auto}
 h1{margin:0; font-size:1.25rem; line-height:1.15; white-space:nowrap}
 h2{margin:0 0 8px; font-size:1.15rem}
@@ -231,7 +235,7 @@ html,body{max-width:100%; overflow-x:hidden; overflow-x:clip}
 #vzTip{position:fixed;z-index:4000;pointer-events:none;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:6px 9px;font-size:.8rem;box-shadow:0 4px 14px rgba(0,0,0,.3);max-width:70vw}
 </style></head><body>
 <div class="wrap">
-  <div class="hdrbox"><div class="brand"><img src="icon-192.png" alt="" id="brandLogo"><div style="flex:1 1 auto;min-width:0"><h1 id="brandTitle">Contact Reporter</h1><p class="pmeta" id="brandTag" hidden></p><p class="pmeta" id="who"></p></div><button class="btn small" id="themeBtn" type="button" aria-label="Switch dark or light mode" style="flex:0 0 auto"></button></div>
+  <div class="hdrbox"><div class="brand"><img src="icon-192.png" alt="" id="brandLogo"><div style="flex:1 1 auto;min-width:0"><h1 id="brandTitle">Contact Reporter</h1><p class="pmeta" id="brandTag" hidden></p><div class="whorow"><p class="pmeta" id="who"></p><button class="btn small" id="themeBtn" type="button" aria-label="Switch dark or light mode"></button></div></div></div>
     <nav class="modes" aria-label="Mode" id="modes"><button class="btn" id="modeOwner" type="button" aria-pressed="false">Owner Mode</button><div id="modes2"><button class="btn" id="modeSu" type="button" aria-pressed="false">SuperUser Mode</button><button class="btn" id="modeSup" type="button" aria-pressed="false">User Mode</button></div></nav>
   <div class="aseg gap" id="seg"></div></div>
   <div class="card" id="vwCard" hidden style="padding:10px 12px"></div>
@@ -239,7 +243,7 @@ html,body{max-width:100%; overflow-x:hidden; overflow-x:clip}
   <div class="card" id="dateCard" hidden><label class="f"><span>Date of call</span><span id="dateWrap"><span id="dateShow"></span><input type="date" id="logDate" aria-label="Choose date"></span></label><button class="btn primary small" id="addLog" type="button">Add Log Entry</button></div>
   <div id="body" style="display:flex; flex-direction:column; gap:10px"></div>
   <div class="bot"></div>
-  <div id="acctHold" hidden><span class="pmeta" id="appVer">App version 2 Dec 2026, 2:20 PM</span><button class="btn small" id="refreshApp" type="button">Refresh App</button><button class="btn small" id="signOut" type="button">Sign Out</button><span class="pmeta" id="ownNote" style="grid-row:4;grid-column:1 / 4;font-size:.68rem;line-height:1.3;text-align:center;text-transform:none">© 2026 Oxygen Planterium. All Rights Reserved. Copying, Sharing Or Reselling This Software Without Written Permission Is Not Allowed.</span></div>
+  <div id="acctHold" hidden><span class="pmeta" id="appVer">App version 2 Dec 2026, 3:05 PM</span><button class="btn small" id="refreshApp" type="button">Refresh App</button><button class="btn small" id="signOut" type="button">Sign Out</button><span class="pmeta" id="ownNote" style="grid-row:4;grid-column:1 / 4;font-size:.68rem;line-height:1.3;text-align:center;text-transform:none">© 2026 Oxygen Planterium. All Rights Reserved. Copying, Sharing Or Reselling This Software Without Written Permission Is Not Allowed.</span></div>
 </div>
 <dialog id="dlgPick" class="pickdlg"><div class="dbody"><h2 id="pickHead">Choose</h2><input type="search" id="pickSearch" placeholder="Search" aria-label="Search" autocomplete="off" hidden><div id="pickList"></div><button type="button" class="btn" id="pickCancel">Cancel</button></div></dialog>
 <div id="toast" role="status" aria-live="polite" hidden></div>
@@ -1057,12 +1061,16 @@ function brandFit(){
   try{
     var h=document.getElementById('brandTitle'), tg=document.getElementById('brandTag'); if(!h) return;
     var key=h.textContent+'|'+(tg?tg.textContent:'')+'|'+window.innerWidth; if(key===brandFitKey) return; brandFitKey=key;
-    h.style.fontSize=''; if(!tg||tg.hidden||!tg.textContent) return;
+    h.style.fontSize=''; if(tg) tg.style.fontSize='';
     var avail=h.parentElement.clientWidth, od=h.style.display, ow=h.style.whiteSpace; h.style.display='inline-block'; h.style.whiteSpace='nowrap';
-    var tw0=tg.style.display, tws=tg.style.whiteSpace; tg.style.display='inline-block'; tg.style.whiteSpace='nowrap';
-    var w=h.getBoundingClientRect().width, tgw=tg.getBoundingClientRect().width, base=parseFloat(getComputedStyle(h).fontSize)||20;
-    h.style.display=od; h.style.whiteSpace=ow; tg.style.display=tw0; tg.style.whiteSpace=tws;
-    var target=Math.min(tgw,avail); if(w>0&&target>w*1.04){ var k=Math.min(1.9,target/w); h.style.fontSize=(base*k).toFixed(1)+'px'; }
+    var w=h.getBoundingClientRect().width, base=parseFloat(getComputedStyle(h).fontSize)||20;
+    h.style.display=od; h.style.whiteSpace=ow;
+    var hasTag=tg&&!tg.hidden&&tg.textContent, tgw=0, tbase=12;
+    if(hasTag){ var td=tg.style.display; tg.style.display='inline-block'; tgw=Math.max(tg.getBoundingClientRect().width,tg.scrollWidth); tbase=parseFloat(getComputedStyle(tg).fontSize)||12; tg.style.display=td; }
+    if(hasTag&&tgw>avail&&avail>40){ tg.style.fontSize=Math.max(9,tbase*avail/tgw*0.98).toFixed(1)+'px'; tgw=Math.min(tgw,avail); }
+    var target=hasTag?Math.min(tgw,avail):0;
+    if(hasTag&&w>0&&target>w*1.04){ var k=Math.min(1.9,target/w); h.style.fontSize=(base*k).toFixed(1)+'px'; }
+    else if(w>avail&&avail>40){ h.style.fontSize=Math.max(13,base*avail/w*0.98).toFixed(1)+'px'; }
   }catch(e){}
 }
 window.addEventListener('resize',function(){ brandFitKey=''; brandFit(); });
