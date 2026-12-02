@@ -16,9 +16,13 @@ body{background:var(--bg); color:var(--ink); font-family:var(--f); font-size:1re
 input,textarea{text-transform:none} 
 html{-webkit-text-size-adjust:100%; font-size:14px}
 .wrap{max-width:760px; margin:0 auto; display:flex; flex-direction:column; gap:12px}
-.brand{display:flex; align-items:center; gap:12px}
-.whorow{display:flex; align-items:center; justify-content:space-between; gap:8px; margin-top:2px}
-.whorow #who{margin:0; flex:1 1 auto; min-width:0}
+.brand{display:flex; align-items:center; flex-wrap:wrap; gap:8px 14px}
+.btxt{display:flex; flex-direction:column; justify-content:center; flex:1 1 0; min-width:0; min-height:64px}
+.btxt h1{letter-spacing:.01em}
+#brandTag{margin-top:3px!important; font-size:.9rem; letter-spacing:.02em}
+.hdivider{flex:0 0 50%; height:2px; margin:2px auto 0; border-radius:2px; background:var(--hbd,#6fa8dc); opacity:.75}
+.whorow{display:flex; flex:0 0 100%; align-items:center; justify-content:space-between; gap:8px}
+.whorow #who{margin:0; flex:1 1 auto; min-width:0; text-align:left; font-weight:700; font-size:1rem; color:#0b2540}
 .whorow #themeBtn{flex:0 0 auto}
 #brandTag{white-space:nowrap; overflow:hidden; text-overflow:ellipsis; margin:0}
 .brand img{width:64px; height:64px; border-radius:16px; object-fit:cover; flex:0 0 auto}
@@ -183,8 +187,11 @@ html,body{max-width:100%; overflow-x:hidden; overflow-x:clip}
   .wrap{max-width:1000px; padding-top:28px; position:static}
   .brand{position:fixed; left:0; top:0; width:var(--sw); z-index:2; padding:18px 16px 14px; border-bottom:1px solid var(--line); flex-wrap:wrap}
   .brand>div{flex:1 1 auto; min-width:0}
+  .brand>.whorow{flex:0 0 100%}
   .brand h1{font-size:1.1rem; white-space:normal}
-  .brand{flex-wrap:nowrap}
+  .brand{flex-wrap:wrap}
+  .brand>.hdivider{display:none}
+  .brand>.btxt{flex:1 1 0; min-height:0}
   #themeBtn{position:fixed; left:12px; bottom:14px; width:calc(var(--sw) - 24px); z-index:3}
   #modes{position:fixed; left:12px; width:calc(var(--sw) - 24px); top:88px; z-index:2; display:flex!important; flex-direction:column; gap:4px; border:0!important; background:none!important; padding:0!important}
   #modes2{display:flex!important; flex-direction:column; gap:4px; overflow:visible!important}
@@ -235,7 +242,7 @@ html,body{max-width:100%; overflow-x:hidden; overflow-x:clip}
 #vzTip{position:fixed;z-index:4000;pointer-events:none;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:6px 9px;font-size:.8rem;box-shadow:0 4px 14px rgba(0,0,0,.3);max-width:70vw}
 </style></head><body>
 <div class="wrap">
-  <div class="hdrbox"><div class="brand"><img src="icon-192.png" alt="" id="brandLogo"><div style="flex:1 1 auto;min-width:0"><h1 id="brandTitle">Contact Reporter</h1><p class="pmeta" id="brandTag" hidden></p><div class="whorow"><p class="pmeta" id="who"></p><button class="btn small" id="themeBtn" type="button" aria-label="Switch dark or light mode"></button></div></div></div>
+  <div class="hdrbox"><div class="brand"><img src="icon-192.png" alt="" id="brandLogo"><div class="btxt"><h1 id="brandTitle">Contact Reporter</h1><p class="pmeta" id="brandTag" hidden></p></div><div class="hdivider" aria-hidden="true"></div><div class="whorow"><p class="pmeta" id="who"></p><button class="btn small" id="themeBtn" type="button" aria-label="Switch dark or light mode"></button></div></div>
     <nav class="modes" aria-label="Mode" id="modes"><button class="btn" id="modeOwner" type="button" aria-pressed="false">Owner Mode</button><div id="modes2"><button class="btn" id="modeSu" type="button" aria-pressed="false">SuperUser Mode</button><button class="btn" id="modeSup" type="button" aria-pressed="false">User Mode</button></div></nav>
   <div class="aseg gap" id="seg"></div></div>
   <div class="card" id="vwCard" hidden style="padding:10px 12px"></div>
@@ -243,7 +250,7 @@ html,body{max-width:100%; overflow-x:hidden; overflow-x:clip}
   <div class="card" id="dateCard" hidden><label class="f"><span>Date of call</span><span id="dateWrap"><span id="dateShow"></span><input type="date" id="logDate" aria-label="Choose date"></span></label><button class="btn primary small" id="addLog" type="button">Add Log Entry</button></div>
   <div id="body" style="display:flex; flex-direction:column; gap:10px"></div>
   <div class="bot"></div>
-  <div id="acctHold" hidden><span class="pmeta" id="appVer">App version 2 Dec 2026, 3:05 PM</span><button class="btn small" id="refreshApp" type="button">Refresh App</button><button class="btn small" id="signOut" type="button">Sign Out</button><span class="pmeta" id="ownNote" style="grid-row:4;grid-column:1 / 4;font-size:.68rem;line-height:1.3;text-align:center;text-transform:none">© 2026 Oxygen Planterium. All Rights Reserved. Copying, Sharing Or Reselling This Software Without Written Permission Is Not Allowed.</span></div>
+  <div id="acctHold" hidden><span class="pmeta" id="appVer">App version 2 Dec 2026, 3:40 PM</span><button class="btn small" id="refreshApp" type="button">Refresh App</button><button class="btn small" id="signOut" type="button">Sign Out</button><span class="pmeta" id="ownNote" style="grid-row:4;grid-column:1 / 4;font-size:.68rem;line-height:1.3;text-align:center;text-transform:none">© 2026 Oxygen Planterium. All Rights Reserved. Copying, Sharing Or Reselling This Software Without Written Permission Is Not Allowed.</span></div>
 </div>
 <dialog id="dlgPick" class="pickdlg"><div class="dbody"><h2 id="pickHead">Choose</h2><input type="search" id="pickSearch" placeholder="Search" aria-label="Search" autocomplete="off" hidden><div id="pickList"></div><button type="button" class="btn" id="pickCancel">Cancel</button></div></dialog>
 <div id="toast" role="status" aria-live="polite" hidden></div>
