@@ -91,10 +91,10 @@ dialog.pickdlg .dbody{max-height:none; overflow:visible}
 #toast{position:fixed; left:50%; transform:translateX(-50%); bottom:calc(16px + env(safe-area-inset-bottom, 0px)); background:var(--ink); color:var(--bg); padding:10px 14px; border-radius:12px; max-width:calc(100vw - 32px); z-index:50}
 #toast[hidden]{display:none}
 @media (max-width:999.98px){
-.hdrbox{display:flex; flex-direction:column; gap:10px; padding:10px; border:1px solid #6fa8dc; border-radius:14px; background:#bfdcf7; margin-bottom:10px}
+.hdrbox{display:flex; flex-direction:column; gap:10px; padding:10px; border:1px solid var(--hbd,#6fa8dc); border-radius:14px; background:var(--hbg,#bfdcf7); margin-bottom:10px}
 .hdrbox h1,.hdrbox #who{color:#0b2540}
 .hdrbox .modes{border:0; padding:0; background:transparent}
-.hdrbox .aseg{border-color:#6fa8dc}
+.hdrbox .aseg{border-color:var(--hbd,#6fa8dc)}
 .hdrbox .modes .btn:not([aria-pressed="true"]){color:#0b2540}
 }
 @media (min-width:1000px){ .hdrbox{display:contents} }
@@ -239,7 +239,7 @@ html,body{max-width:100%; overflow-x:hidden; overflow-x:clip}
   <div class="card" id="dateCard" hidden><label class="f"><span>Date of call</span><span id="dateWrap"><span id="dateShow"></span><input type="date" id="logDate" aria-label="Choose date"></span></label><button class="btn primary small" id="addLog" type="button">Add Log Entry</button></div>
   <div id="body" style="display:flex; flex-direction:column; gap:10px"></div>
   <div class="bot"></div>
-  <div id="acctHold" hidden><span class="pmeta" id="appVer">App version 2 Dec 2026, 1:05 PM</span><button class="btn small" id="refreshApp" type="button">Refresh App</button><button class="btn small" id="signOut" type="button">Sign Out</button><span class="pmeta" id="ownNote" style="grid-row:4;grid-column:1 / 4;font-size:.68rem;line-height:1.3;text-align:center;text-transform:none">© 2026 Oxygen Planterium. All Rights Reserved. Copying, Sharing Or Reselling This Software Without Written Permission Is Not Allowed.</span></div>
+  <div id="acctHold" hidden><span class="pmeta" id="appVer">App version 2 Dec 2026, 1:35 PM</span><button class="btn small" id="refreshApp" type="button">Refresh App</button><button class="btn small" id="signOut" type="button">Sign Out</button><span class="pmeta" id="ownNote" style="grid-row:4;grid-column:1 / 4;font-size:.68rem;line-height:1.3;text-align:center;text-transform:none">© 2026 Oxygen Planterium. All Rights Reserved. Copying, Sharing Or Reselling This Software Without Written Permission Is Not Allowed.</span></div>
 </div>
 <dialog id="dlgPick" class="pickdlg"><div class="dbody"><h2 id="pickHead">Choose</h2><input type="search" id="pickSearch" placeholder="Search" aria-label="Search" autocomplete="off" hidden><div id="pickList"></div><button type="button" class="btn" id="pickCancel">Cancel</button></div></dialog>
 <div id="toast" role="status" aria-live="polite" hidden></div>
@@ -1038,6 +1038,35 @@ function brandHome(t,l,on){
   }catch(e){}
 }
 var brandPdf=null, brandPdfSig='';
+var brandTintKey='', brandFitKey='';
+function brandTint(src){
+  var root=document.documentElement;
+  if(!src){ if(brandTintKey){ brandTintKey=''; root.style.removeProperty('--hbg'); root.style.removeProperty('--hbd'); } return; }
+  var key=src.length+'|'+src.slice(-40); if(key===brandTintKey) return; brandTintKey=key;
+  var im=new Image(); im.onload=function(){ try{
+    var S=40, c=document.createElement('canvas'); c.width=S; c.height=S; var x=c.getContext('2d'); x.drawImage(im,0,0,S,S); var d=x.getImageData(0,0,S,S).data, R=0,G=0,B=0,W=0,i;
+    for(i=0;i<d.length;i+=4){ var a=d[i+3]/255, r=d[i], g=d[i+1], b=d[i+2], mx=Math.max(r,g,b), mn=Math.min(r,g,b), sat=mx?(mx-mn)/mx:0; if(a<0.5||mn>235||mx<30) continue; var w=a*(0.15+sat*sat); R+=r*w; G+=g*w; B+=b*w; W+=w; }
+    if(!W){ root.style.removeProperty('--hbg'); root.style.removeProperty('--hbd'); return; }
+    R/=W; G/=W; B/=W; var mx2=Math.max(R,G,B)/255, mn2=Math.min(R,G,B)/255, l=(mx2+mn2)/2, h=0, sa=0, dd=mx2-mn2;
+    if(dd){ sa=dd/(1-Math.abs(2*l-1)); if(mx2===R/255) h=((G-B)/255/dd+(G<B?6:0)); else if(mx2===G/255) h=(B-R)/255/dd+2; else h=(R-G)/255/dd+4; h*=60; }
+    var S1=Math.round(Math.min(70,Math.max(25,sa*100)));
+    root.style.setProperty('--hbg','hsl('+Math.round(h)+','+S1+'%,88%)'); root.style.setProperty('--hbd','hsl('+Math.round(h)+','+Math.min(80,S1+10)+'%,62%)');
+  }catch(e){} }; im.src=src;
+}
+function brandFit(){
+  try{
+    var h=document.getElementById('brandTitle'), tg=document.getElementById('brandTag'); if(!h) return;
+    var key=h.textContent+'|'+(tg?tg.textContent:'')+'|'+window.innerWidth; if(key===brandFitKey) return; brandFitKey=key;
+    h.style.fontSize=''; if(!tg||tg.hidden||!tg.textContent) return;
+    var avail=h.parentElement.clientWidth, od=h.style.display, ow=h.style.whiteSpace; h.style.display='inline-block'; h.style.whiteSpace='nowrap';
+    var tw0=tg.style.display, tws=tg.style.whiteSpace; tg.style.display='inline-block'; tg.style.whiteSpace='nowrap';
+    var w=h.getBoundingClientRect().width, tgw=tg.getBoundingClientRect().width, base=parseFloat(getComputedStyle(h).fontSize)||20;
+    h.style.display=od; h.style.whiteSpace=ow; tg.style.display=tw0; tg.style.whiteSpace=tws;
+    var target=Math.min(tgw,avail); if(w>0&&target>w*1.04){ var k=Math.min(1.9,target/w); h.style.fontSize=(base*k).toFixed(1)+'px'; }
+  }catch(e){}
+}
+window.addEventListener('resize',function(){ brandFitKey=''; brandFit(); });
+try{ if(document.fonts&&document.fonts.ready) document.fonts.ready.then(function(){ brandFitKey=''; brandFit(); }); }catch(e){}
 function brandPdfPrep(){
   try{
     var b=brandOn()?settings.brand:null, sg=b?((b.l||'').length+'|'+(b.l||'').slice(-30)+'|'+(b.g||'')):'';
@@ -1056,6 +1085,7 @@ function brandApply(){
     var h=document.getElementById('brandTitle'), tg=document.getElementById('brandTag'), im=document.getElementById('brandLogo');
     if(h&&h.textContent!==t) h.textContent=t; if(tg){ if(tg.textContent!==g) tg.textContent=g; tg.hidden=!g; }
     if(im&&im.getAttribute('src')!==l) im.setAttribute('src',l); if(document.title!==t) document.title=t;
+    brandFit(); brandTint(b&&b.l?b.l:'');
     if(settingsLoaded){ brandHome(t,l,!!b); brandPdfPrep(); }
     try{ hdrSync(); }catch(e){}
   }catch(e){}
