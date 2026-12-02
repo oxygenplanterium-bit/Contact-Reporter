@@ -249,7 +249,7 @@ html,body{max-width:100%; overflow-x:hidden; overflow-x:clip}
   <div class="card" id="dateCard" hidden><label class="f"><span>Date of call</span><span id="dateWrap"><span id="dateShow"></span><input type="date" id="logDate" aria-label="Choose date"></span></label><button class="btn primary small" id="addLog" type="button">Add Log Entry</button></div>
   <div id="body" style="display:flex; flex-direction:column; gap:10px"></div>
   <div class="bot"></div>
-  <div id="acctHold" hidden><span class="pmeta" id="appVer">App version 2 Dec 2026, 3:05 PM</span><button class="btn small" id="refreshApp" type="button">Refresh App</button><button class="btn small" id="signOut" type="button">Sign Out</button><span class="pmeta" id="ownNote" style="grid-row:4;grid-column:1 / 4;font-size:.68rem;line-height:1.3;text-align:center;text-transform:none">© 2026 Oxygen Planterium. All Rights Reserved. Copying, Sharing Or Reselling This Software Without Written Permission Is Not Allowed.</span></div>
+  <div id="acctHold" hidden><span class="pmeta" id="appVer">App version 2 Dec 2026, 6:55 PM</span><button class="btn small" id="refreshApp" type="button">Refresh App</button><button class="btn small" id="signOut" type="button">Sign Out</button><span class="pmeta" id="ownNote" style="grid-row:4;grid-column:1 / 4;font-size:.68rem;line-height:1.3;text-align:center;text-transform:none">© 2026 Oxygen Planterium. All Rights Reserved. Copying, Sharing Or Reselling This Software Without Written Permission Is Not Allowed.</span></div>
 </div>
 <dialog id="dlgPick" class="pickdlg"><div class="dbody"><h2 id="pickHead">Choose</h2><input type="search" id="pickSearch" placeholder="Search" aria-label="Search" autocomplete="off" hidden><div id="pickList"></div><button type="button" class="btn" id="pickCancel">Cancel</button></div></dialog>
 <div id="toast" role="status" aria-live="polite" hidden></div>
@@ -1816,6 +1816,12 @@ function recogCard(body){
       var nx=[5,10,25,50,75,100,150,200].filter(function(m){ return m>td; })[0]; if(nx) g.push('Milestone: '+(nx-td)+' more call'+(nx-td===1?'':'s')+' today takes you to '+nx+' calls and shows a milestone message.');
       if(lead&&lead.r.id!==uid) g.push('Captain Of The Week: you need '+(lead.sc-mine+1)+' more points this week to lead. Conversations score the most, 5 points each.'); else if(lead) g.push('Captain Of The Week: you are leading this week. Keep your lead with more calls and conversations.');
     }
+    try{ var rkL=list.map(function(r){ return {r:r,sc:recogScore(r.i.t)}; }).filter(function(x){ return x.r.i.t[0]>0; }).sort(function(a,b){ return b.sc-a.sc||b.r.i.t[2]-a.r.i.t[2]||b.r.i.t[1]-a.r.i.t[1]||b.r.i.t[0]-a.r.i.t[0]||a.r.n.localeCompare(b.r.n); });
+      var mi=-1; rkL.forEach(function(x,k){ if(x.r.id===uid) mi=k; });
+      if(mi<0) g.push('Top 3 Captains: make your first call to enter the ranking.');
+      else if(mi<3){ var ln='Top 3 Captains: you are number '+(mi+1)+' with '+rkL[mi].sc+' points.'; if(mi>0){ var ab1=rkL[mi-1].sc-rkL[mi].sc+1; ln+=' '+ab1+' more point'+(ab1===1?'':'s')+' takes you above '+rkL[mi-1].r.n+'.'; } else ln+=' Keep calling to hold your place.'; g.push(ln); }
+      else{ var nd=rkL[2].sc-rkL[mi].sc+1; g.push('Top 3 Captains: you are number '+(mi+1)+' with '+rkL[mi].sc+' points. '+nd+' more point'+(nd===1?'':'s')+' takes you into the Top 3, where the third captain has '+rkL[2].sc+'.'); }
+    }catch(e){}
     var gb=mk('div'); gb.style.cssText='display:flex;flex-direction:column;gap:6px;padding:10px 12px;border-radius:10px;border:1px solid var(--line)'; gb.append(mk('b',null,'How To Reach Your Next Milestone')); g.forEach(function(t){ var d=mk('div',null,t); d.style.cssText='font-size:.9rem;text-transform:none'; gb.append(d); }); b1.append(gb);
   }
   var wk=recogBest(list,recogKeys(0,(new Date().getDay()+6)%7+1)), mo=recogBest(list,recogKeys(0,new Date().getDate()));
