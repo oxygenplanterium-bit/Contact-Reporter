@@ -239,7 +239,7 @@ html,body{max-width:100%; overflow-x:hidden; overflow-x:clip}
   <div class="card" id="dateCard" hidden><label class="f"><span>Date of call</span><span id="dateWrap"><span id="dateShow"></span><input type="date" id="logDate" aria-label="Choose date"></span></label><button class="btn primary small" id="addLog" type="button">Add Log Entry</button></div>
   <div id="body" style="display:flex; flex-direction:column; gap:10px"></div>
   <div class="bot"></div>
-  <div id="acctHold" hidden><span class="pmeta" id="appVer">App version 2 Dec 2026, 12:40 PM</span><button class="btn small" id="refreshApp" type="button">Refresh App</button><button class="btn small" id="signOut" type="button">Sign Out</button><span class="pmeta" id="ownNote" style="grid-row:4;grid-column:1 / 4;font-size:.68rem;line-height:1.3;text-align:center;text-transform:none">© 2026 Oxygen Planterium. All Rights Reserved. Copying, Sharing Or Reselling This Software Without Written Permission Is Not Allowed.</span></div>
+  <div id="acctHold" hidden><span class="pmeta" id="appVer">App version 2 Dec 2026, 1:05 PM</span><button class="btn small" id="refreshApp" type="button">Refresh App</button><button class="btn small" id="signOut" type="button">Sign Out</button><span class="pmeta" id="ownNote" style="grid-row:4;grid-column:1 / 4;font-size:.68rem;line-height:1.3;text-align:center;text-transform:none">© 2026 Oxygen Planterium. All Rights Reserved. Copying, Sharing Or Reselling This Software Without Written Permission Is Not Allowed.</span></div>
 </div>
 <dialog id="dlgPick" class="pickdlg"><div class="dbody"><h2 id="pickHead">Choose</h2><input type="search" id="pickSearch" placeholder="Search" aria-label="Search" autocomplete="off" hidden><div id="pickList"></div><button type="button" class="btn" id="pickCancel">Cancel</button></div></dialog>
 <div id="toast" role="status" aria-live="polite" hidden></div>
@@ -1065,23 +1065,24 @@ function brandLogoMake(file){
     var S=192, c=document.createElement('canvas'); c.width=S; c.height=S; var x=c.getContext('2d'), m=Math.min(im.width,im.height), sx=(im.width-m)/2, sy=(im.height-m)/2; x.imageSmoothingQuality='high'; x.drawImage(im,sx,sy,m,m,0,0,S,S);
     var o=c.toDataURL('image/png'); if(o.length>150000) o=c.toDataURL('image/jpeg',0.88); res(o); }; im.src=fr.result; }; fr.readAsDataURL(file); });
 }
+var brandDraft=null;
 function brandCard(body){
-  var st=(settings&&settings.brand)||{}, c=mk('div','card'); c.style.cssText='display:flex;flex-direction:column;gap:8px;margin-top:10px';
+  var st=(settings&&settings.brand)||{}, c=mk('div','card'); if(!brandDraft) brandDraft={t:st.t||'',g:st.g||'',l:st.l||''}; c.style.cssText='display:flex;flex-direction:column;gap:8px;margin-top:10px';
   c.append(mk('h2',null,'App Title, Logo And Tag Line'));
   c.append(mk('p','pmeta','Change what the header of the app shows. You see your changes straight away. Other users see them only after you choose Show To All Users.'));
-  var ti=document.createElement('input'); ti.type='text'; ti.maxLength=30; ti.placeholder='App Title'; ti.value=st.t||''; ti.setAttribute('aria-label','App title');
-  var gi=document.createElement('input'); gi.type='text'; gi.maxLength=60; gi.placeholder='Tag Line'; gi.value=st.g||''; gi.setAttribute('aria-label','Tag line');
-  var logo=st.l||'', pv=document.createElement('img'); pv.alt='Logo preview'; pv.style.cssText='width:64px;height:64px;border-radius:14px;object-fit:cover;border:1px solid #6fa8dc;background:#fff'; pv.src=logo||'icon-192.png';
+  var ti=document.createElement('input'); ti.type='text'; ti.maxLength=30; ti.placeholder='App Title'; ti.value=brandDraft.t; ti.addEventListener('input',function(){ brandDraft.t=ti.value; }); ti.setAttribute('aria-label','App title');
+  var gi=document.createElement('input'); gi.type='text'; gi.maxLength=60; gi.placeholder='Tag Line'; gi.value=brandDraft.g; gi.addEventListener('input',function(){ brandDraft.g=gi.value; }); gi.setAttribute('aria-label','Tag line');
+  var logo=brandDraft.l, pv=document.createElement('img'); pv.alt='Logo preview'; pv.style.cssText='width:64px;height:64px;border-radius:14px;object-fit:cover;border:1px solid #6fa8dc;background:#fff'; pv.src=logo||'icon-192.png';
   var fi=document.createElement('input'); fi.type='file'; fi.accept='image/*'; fi.hidden=true;
   var lr=mk('div','sline'); lr.style.alignItems='center';
-  var pick=btn('Choose Logo',function(){ fi.click(); },''), rst=btn('Use Original Logo',function(){ logo=''; pv.src='icon-192.png'; },'');
-  fi.addEventListener('change',async function(){ var f=fi.files&&fi.files[0]; fi.value=''; if(!f) return; try{ logo=await brandLogoMake(f); pv.src=logo; }catch(e){ toast('Could not read that picture'); } });
+  var pick=btn('Choose Logo',function(){ fi.click(); },''), rst=btn('Use Original Logo',function(){ logo=''; brandDraft.l=''; pv.src='icon-192.png'; },'');
+  fi.addEventListener('change',async function(){ var f=fi.files&&fi.files[0]; fi.value=''; if(!f) return; try{ logo=await brandLogoMake(f); brandDraft.l=logo; pv.src=logo; }catch(e){ toast('Could not read that picture'); } });
   lr.append(pv,pick,rst);
-  var sv=btn('Save',async function(){ var t=cleanName(ti.value).slice(0,30), g=cleanName(gi.value).slice(0,60); var nb={t:t,g:g,l:logo,all:st.all===true}; if(await putDoc('cr/settings',{brand:nb})){ toast('Saved'); sig=''; render(); } },'primary');
+  var sv=btn('Save',async function(){ var t=cleanName(ti.value).slice(0,30), g=cleanName(gi.value).slice(0,60); var nb={t:t,g:g,l:logo,all:st.all===true}; if(await putDoc('cr/settings',{brand:nb})){ brandDraft=null; toast('Saved'); sig=''; render(); } },'primary');
   c.append(ti,gi,lr,fi,sv);
   var on=st.all===true;
   var vr=btn(on?'Show To Owner Only':'Show To All Users',async function(){ var nb=Object.assign({},(settings&&settings.brand)||{},{all:!on}); if(await putDoc('cr/settings',{brand:nb})) toast(on?'Only you see the changes':'All users now see the changes'); sig=''; render(); },on?'':'primary');
-  var cl=btn('Remove Changes',async function(){ if(await putDoc('cr/settings',{brand:null})) toast('Original title and logo restored'); sig=''; render(); },'danger');
+  var cl=btn('Remove Changes',async function(){ if(await putDoc('cr/settings',{brand:null})){ brandDraft=null; toast('Original title and logo restored'); } sig=''; render(); },'danger');
   var ar=mk('div','sline'); ar.append(vr,cl); c.append(mk('p','pmeta',on?'Now shown to all users.':'Now shown to the owner only.'),ar);
   body.append(c);
 }
