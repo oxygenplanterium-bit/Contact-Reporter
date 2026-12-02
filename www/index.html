@@ -230,7 +230,7 @@ html,body{max-width:100%; overflow-x:hidden; overflow-x:clip}
 #vzTip{position:fixed;z-index:4000;pointer-events:none;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:6px 9px;font-size:.8rem;box-shadow:0 4px 14px rgba(0,0,0,.3);max-width:70vw}
 </style></head><body>
 <div class="wrap">
-  <div class="hdrbox"><div class="brand"><img src="icon-192.png" alt=""><div style="flex:1 1 auto;min-width:0"><h1>Contact Reporter</h1><p class="pmeta" id="who"></p></div><button class="btn small" id="themeBtn" type="button" aria-label="Switch dark or light mode" style="flex:0 0 auto"></button></div>
+  <div class="hdrbox"><div class="brand"><img src="icon-192.png" alt="" id="brandLogo"><div style="flex:1 1 auto;min-width:0"><h1 id="brandTitle">Contact Reporter</h1><p class="pmeta" id="brandTag" hidden></p><p class="pmeta" id="who"></p></div><button class="btn small" id="themeBtn" type="button" aria-label="Switch dark or light mode" style="flex:0 0 auto"></button></div>
     <nav class="modes" aria-label="Mode" id="modes"><button class="btn" id="modeOwner" type="button" aria-pressed="false">Owner Mode</button><div id="modes2"><button class="btn" id="modeSu" type="button" aria-pressed="false">SuperUser Mode</button><button class="btn" id="modeSup" type="button" aria-pressed="false">User Mode</button></div></nav>
   <div class="aseg gap" id="seg"></div></div>
   <div class="card" id="vwCard" hidden style="padding:10px 12px"></div>
@@ -238,7 +238,7 @@ html,body{max-width:100%; overflow-x:hidden; overflow-x:clip}
   <div class="card" id="dateCard" hidden><label class="f"><span>Date of call</span><span id="dateWrap"><span id="dateShow"></span><input type="date" id="logDate" aria-label="Choose date"></span></label><button class="btn primary small" id="addLog" type="button">Add Log Entry</button></div>
   <div id="body" style="display:flex; flex-direction:column; gap:10px"></div>
   <div class="bot"></div>
-  <div id="acctHold" hidden><span class="pmeta" id="appVer">App version 30 Nov 2026, 3:40 PM</span><button class="btn small" id="refreshApp" type="button">Refresh App</button><button class="btn small" id="signOut" type="button">Sign Out</button></div>
+  <div id="acctHold" hidden><span class="pmeta" id="appVer">App version 2 Dec 2026, 10:40 AM</span><button class="btn small" id="refreshApp" type="button">Refresh App</button><button class="btn small" id="signOut" type="button">Sign Out</button></div>
 </div>
 <dialog id="dlgPick" class="pickdlg"><div class="dbody"><h2 id="pickHead">Choose</h2><input type="search" id="pickSearch" placeholder="Search" aria-label="Search" autocomplete="off" hidden><div id="pickList"></div><button type="button" class="btn" id="pickCancel">Cancel</button></div></dialog>
 <div id="toast" role="status" aria-live="polite" hidden></div>
@@ -1013,7 +1013,43 @@ window.__crBack=function(){
   if(!pgStack.length) return false;
   var q=pgStack.pop(); pgBack=true; sub=q.sub; capSel=q.cap; sig=''; try{ document.activeElement.blur(); }catch(e){} render(); try{ window.scrollTo(0,0); }catch(e){} return true;
 };
+function brandOn(){ var b=settings&&settings.brand; return !!(b&&(b.all===true||accountOwner||isOwner)); }
+function brandApply(){
+  try{
+    var b=brandOn()?settings.brand:null, t=(b&&b.t)||'Contact Reporter', g=(b&&b.g)||'', l=(b&&b.l)||'icon-192.png';
+    var h=document.getElementById('brandTitle'), tg=document.getElementById('brandTag'), im=document.getElementById('brandLogo');
+    if(h&&h.textContent!==t) h.textContent=t; if(tg){ if(tg.textContent!==g) tg.textContent=g; tg.hidden=!g; }
+    if(im&&im.getAttribute('src')!==l) im.setAttribute('src',l); if(document.title!==t) document.title=t;
+    try{ hdrSync(); }catch(e){}
+  }catch(e){}
+}
+function brandLogoMake(file){
+  return new Promise(function(res,rej){ var fr=new FileReader(); fr.onerror=function(){ rej(); }; fr.onload=function(){ var im=new Image(); im.onerror=function(){ rej(); }; im.onload=function(){
+    var S=192, c=document.createElement('canvas'); c.width=S; c.height=S; var x=c.getContext('2d'), m=Math.min(im.width,im.height), sx=(im.width-m)/2, sy=(im.height-m)/2; x.imageSmoothingQuality='high'; x.drawImage(im,sx,sy,m,m,0,0,S,S);
+    var o=c.toDataURL('image/png'); if(o.length>150000) o=c.toDataURL('image/jpeg',0.88); res(o); }; im.src=fr.result; }; fr.readAsDataURL(file); });
+}
+function brandCard(body){
+  var st=(settings&&settings.brand)||{}, c=mk('div','card'); c.style.cssText='display:flex;flex-direction:column;gap:8px;margin-top:10px';
+  c.append(mk('h2',null,'App Title, Logo And Tag Line'));
+  c.append(mk('p','pmeta','Change what the header of the app shows. You see your changes straight away. Other users see them only after you choose Show To All Users.'));
+  var ti=document.createElement('input'); ti.type='text'; ti.maxLength=30; ti.placeholder='App Title'; ti.value=st.t||''; ti.setAttribute('aria-label','App title');
+  var gi=document.createElement('input'); gi.type='text'; gi.maxLength=60; gi.placeholder='Tag Line'; gi.value=st.g||''; gi.setAttribute('aria-label','Tag line');
+  var logo=st.l||'', pv=document.createElement('img'); pv.alt='Logo preview'; pv.style.cssText='width:64px;height:64px;border-radius:14px;object-fit:cover;border:1px solid #6fa8dc;background:#fff'; pv.src=logo||'icon-192.png';
+  var fi=document.createElement('input'); fi.type='file'; fi.accept='image/*'; fi.hidden=true;
+  var lr=mk('div','sline'); lr.style.alignItems='center';
+  var pick=btn('Choose Logo',function(){ fi.click(); },''), rst=btn('Use Original Logo',function(){ logo=''; pv.src='icon-192.png'; },'');
+  fi.addEventListener('change',async function(){ var f=fi.files&&fi.files[0]; fi.value=''; if(!f) return; try{ logo=await brandLogoMake(f); pv.src=logo; }catch(e){ toast('Could not read that picture'); } });
+  lr.append(pv,pick,rst);
+  var sv=btn('Save',async function(){ var t=cleanName(ti.value).slice(0,30), g=cleanName(gi.value).slice(0,60); var nb={t:t,g:g,l:logo,all:st.all===true}; if(await putDoc('cr/settings',{brand:nb})){ toast('Saved'); sig=''; render(); } },'primary');
+  c.append(ti,gi,lr,fi,sv);
+  var on=st.all===true;
+  var vr=btn(on?'Show To Owner Only':'Show To All Users',async function(){ var nb=Object.assign({},(settings&&settings.brand)||{},{all:!on}); if(await putDoc('cr/settings',{brand:nb})) toast(on?'Only you see the changes':'All users now see the changes'); sig=''; render(); },on?'':'primary');
+  var cl=btn('Remove Changes',async function(){ if(await putDoc('cr/settings',{brand:null})) toast('Original title and logo restored'); sig=''; render(); },'danger');
+  var ar=mk('div','sline'); ar.append(vr,cl); c.append(mk('p','pmeta',on?'Now shown to all users.':'Now shown to the owner only.'),ar);
+  body.append(c);
+}
 function render(){
+  brandApply();
   try{ msBarSync(); }catch(e){}
   if(!started) return;
   if(policyGate()) return;
@@ -1518,6 +1554,7 @@ function viewSetOwner(body){
         if(on&&!(st.upi&&Number(st.amt)>0)){ sbi.checked=false; toast('Enter the UPI ID and amount, switch it on and Save',4000); subDlg(); return; }
         if(await putDoc('cr/settings',{on:on})) toast(on?'Subscription switched on':'Subscription switched off'); else sbi.checked=!on; });
       body.append(sbl,sset);
+  try{ brandCard(body); }catch(er){}
   alertCard(body); aplogCard(body); try{ loginCard(body); onlineCard(body); }catch(er){} sumCard(body); dashCard(body); catCard(body); pdfLibCard(body); sentLogCard(body);
   var xb=btn('Download All Contacts',exportDlg,''); xb.className+=' bigbtn'; xb.style.cssText+=';width:100%;min-height:42px;font-size:.9rem;font-weight:700;display:flex;align-items:center;justify-content:center;box-sizing:border-box;margin-top:10px'; body.append(xb);
   var dz=mk('div','card'); dz.style.cssText='display:flex;flex-direction:column;gap:8px;margin-top:10px'; dz.append(mk('b',null,'Delete Everything'),mk('p','pmeta','Remove call logs, contacts and groups from the database. Choose what to remove in the next window.')); var wb=btn('Delete Everything',function(){ wipeDlg(); },'danger'); wb.style.alignSelf='flex-end'; dz.append(wb); body.append(dz);
