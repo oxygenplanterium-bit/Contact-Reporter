@@ -250,7 +250,7 @@ html,body{max-width:100%; overflow-x:hidden; overflow-x:clip}
   <div class="card" id="dateCard" hidden><label class="f"><span>Date of call</span><span id="dateWrap"><span id="dateShow"></span><input type="date" id="logDate" aria-label="Choose date"></span></label><button class="btn primary small" id="addLog" type="button">Add Log Entry</button></div>
   <div id="body" style="display:flex; flex-direction:column; gap:10px"></div>
   <div class="bot"></div>
-  <div id="acctHold" hidden><span class="pmeta" id="appVer">App version 6 Dec 2026, 12:55 AM</span><button class="btn small" id="refreshApp" type="button">Refresh App</button><button class="btn small" id="signOut" type="button">Sign Out</button><span class="pmeta" id="ownNote" style="grid-row:4;grid-column:1 / 4;font-size:.68rem;line-height:1.3;text-align:center;text-transform:none">© 2026 Oxygen Planterium. All Rights Reserved. Copying, Sharing Or Reselling This Software Without Written Permission Is Not Allowed.</span></div>
+  <div id="acctHold" hidden><span class="pmeta" id="appVer">App version 6 Dec 2026, 1:05 AM</span><button class="btn small" id="refreshApp" type="button">Refresh App</button><button class="btn small" id="signOut" type="button">Sign Out</button><span class="pmeta" id="ownNote" style="grid-row:4;grid-column:1 / 4;font-size:.68rem;line-height:1.3;text-align:center;text-transform:none">© 2026 Oxygen Planterium. All Rights Reserved. Copying, Sharing Or Reselling This Software Without Written Permission Is Not Allowed.</span></div>
 </div>
 <dialog id="dlgPick" class="pickdlg"><div class="dbody"><h2 id="pickHead">Choose</h2><input type="search" id="pickSearch" placeholder="Search" aria-label="Search" autocomplete="off" hidden><div id="pickList"></div><button type="button" class="btn" id="pickCancel">Cancel</button></div></dialog>
 <div id="toast" role="status" aria-live="polite" hidden></div>
@@ -1378,7 +1378,7 @@ function usersBox(body,ul,title,key){
       var det=mk('div'); det.style.cssText='display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:4px'; det.hidden=!open; det.append(dt,ic);
       hd.addEventListener('click',function(){ usrOpen[id]=!usrOpen[id]; det.hidden=!usrOpen[id]; hd.setAttribute('aria-expanded',!!usrOpen[id]); ar.style.transform=usrOpen[id]?'rotate(180deg)':''; });
       r.style.display='block'; r.append(hd,det);
-      if(key==='u'){ if(pmIn[id]){ r.style.marginLeft='20px'; r.style.borderLeft='4px solid var(--accent)'; } else if(supU(u)){ r.style.borderLeft='4px solid #e0a82e'; } else if(u.mn===true){ r.style.borderLeft='4px solid var(--accent)'; }
+      if(key==='u'){ var rc=supU(u)?'#e0a82e':(u.mn===true?'#4a90d9':'#3fae5a'); r.style.background='color-mix(in srgb,'+rc+' 26%,var(--card))'; r.style.borderLeft='4px solid '+rc; if(pmIn[id]) r.style.marginLeft='20px';
         var mr=mk('div'); mr.style.cssText='display:flex;flex-wrap:wrap;gap:8px;margin-top:6px'; mr.hidden=!open;
         if(supU(u)){}
         else if(u.mn===true){ mr.append(btn('Remove Main User',async function(){ var ok3=await putDoc('cr/users/'+id,{mn:null}); ul.forEach(function(x){ if(x[1].pm===id) putDoc('cr/users/'+x[0],{pm:null}); }); if(ok3) toast(u.n+' is no longer a main user'); },'')); }
