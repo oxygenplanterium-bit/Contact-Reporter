@@ -154,6 +154,12 @@ button.btn.small{min-height:26px !important; padding:2px 8px !important; font-si
 button.btn.bigbtn{min-height:46px !important; font-size:.98rem !important; padding:6px 14px !important; border-radius:10px}
 button.btn.usersbtn{justify-content:space-between !important; padding:6px 18px !important}
 html,body{max-width:100%; overflow-x:hidden; overflow-x:clip}
+.hdrbox,.brand,.wrap,#body{min-width:0; max-width:100%; box-sizing:border-box}
+.hdrbox{overflow:hidden}
+img,video,canvas,svg{max-width:100%}
+.btxt h1,.btxt p{max-width:100%; overflow:hidden}
+@media (max-width:380px){ html{font-size:13px} .hdrbox{padding:8px; gap:8px} .modes .btn,#modes2>.btn{padding-left:6px; padding-right:6px} }
+@media (min-width:1600px){ html{font-size:16px} .wrap{max-width:1180px} }
 .modes .btn,#modes2>.btn,#modes2{min-width:0; overflow:hidden; text-overflow:ellipsis}
 #rngRow{display:flex; flex-direction:column; gap:10px; padding:10px 12px}
 #rngRow .rp{display:flex; align-items:center; gap:10px}
@@ -250,7 +256,7 @@ html,body{max-width:100%; overflow-x:hidden; overflow-x:clip}
   <div class="card" id="dateCard" hidden><label class="f"><span>Date of call</span><span id="dateWrap"><span id="dateShow"></span><input type="date" id="logDate" aria-label="Choose date"></span></label><button class="btn primary small" id="addLog" type="button">Add Log Entry</button></div>
   <div id="body" style="display:flex; flex-direction:column; gap:10px"></div>
   <div class="bot"></div>
-  <div id="acctHold" hidden><span class="pmeta" id="appVer">App version 6 Dec 2026, 10:15 AM</span><button class="btn small" id="refreshApp" type="button">Refresh App</button><button class="btn small" id="signOut" type="button">Sign Out</button><span class="pmeta" id="ownNote" style="grid-row:4;grid-column:1 / 4;font-size:.68rem;line-height:1.3;text-align:center;text-transform:none">© 2026 Oxygen Planterium. All Rights Reserved. Copying, Sharing Or Reselling This Software Without Written Permission Is Not Allowed.</span></div>
+  <div id="acctHold" hidden><span class="pmeta" id="appVer">App version 7 Dec 2026, 9:30 PM</span><button class="btn small" id="refreshApp" type="button">Refresh App</button><button class="btn small" id="signOut" type="button">Sign Out</button><span class="pmeta" id="ownNote" style="grid-row:4;grid-column:1 / 4;font-size:.68rem;line-height:1.3;text-align:center;text-transform:none">© 2026 Oxygen Planterium. All Rights Reserved. Copying, Sharing Or Reselling This Software Without Written Permission Is Not Allowed.</span></div>
 </div>
 <dialog id="dlgPick" class="pickdlg"><div class="dbody"><h2 id="pickHead">Choose</h2><input type="search" id="pickSearch" placeholder="Search" aria-label="Search" autocomplete="off" hidden><div id="pickList"></div><button type="button" class="btn" id="pickCancel">Cancel</button></div></dialog>
 <div id="toast" role="status" aria-live="polite" hidden></div>
@@ -1129,6 +1135,7 @@ function brandFit(pass){
     var fit=avail-1;
     if(hasTag&&tgw>0&&fit>40){ tg.style.fontSize=Math.max(9,Math.min(tbase*2.2,tbase*fit/tgw)).toFixed(2)+'px'; }
     if(w>0&&fit>40){ h.style.fontSize=Math.max(13,Math.min(base*5,base*fit/w)).toFixed(2)+'px'; }
+    (function(){ var els=[[h,13]]; if(hasTag) els.push([tg,9]); els.forEach(function(p){ var e=p[0], d0=e.style.display, w0=e.style.whiteSpace, x0=e.style.width, o0=e.style.overflow, g=0; e.style.display='inline-block'; e.style.whiteSpace='nowrap'; e.style.width='max-content'; e.style.overflow='visible'; while(g++<40&&e.getBoundingClientRect().width>fit&&(parseFloat(e.style.fontSize)||99)>p[1]){ e.style.fontSize=((parseFloat(e.style.fontSize)||base)*0.96).toFixed(2)+'px'; } e.style.display=d0; e.style.whiteSpace=w0; e.style.width=x0; e.style.overflow=o0; }); })();
     if(!pass&&window.innerWidth<1000){ var lg=document.getElementById('brandLogo'); if(lg){ var hh=h.getBoundingClientRect().height+(hasTag?tg.getBoundingClientRect().height+3:0), sz=Math.round(Math.min(120,Math.max(64,hh))); lg.style.width=sz+'px'; lg.style.height=sz+'px'; brandFit(1); brandFitKey=(h.dataset.t||h.textContent)+'|'+(tg?tg.textContent:'')+'|'+window.innerWidth+'|'+h.parentElement.clientWidth; } }
   }catch(e){}
 }
@@ -1141,6 +1148,9 @@ function brandFit(pass){
 function brandEarly(){ try{ var bc=JSON.parse(localStorage.getItem('crBrandC')||'null'); if(!bc||!bc.t) return; var h=document.getElementById('brandTitle'), tg=document.getElementById('brandTag'), im=document.getElementById('brandLogo'); if(!h) return; if(h.dataset.t!==bc.t) brandTitleSet(h,bc.t); if(tg){ tg.textContent=bc.g||''; tg.hidden=!bc.g; } if(im&&bc.l&&im.getAttribute('src')!==bc.l) im.setAttribute('src',bc.l); document.title=bc.t; brandFitKey=''; brandFit(); }catch(e){} }
 brandEarly(); document.addEventListener('DOMContentLoaded',brandEarly);
 window.addEventListener('resize',function(){ brandFitKey=''; brandFit(); });
+window.addEventListener('orientationchange',function(){ setTimeout(function(){ brandFitKey=''; brandFit(); },250); });
+try{ if(window.visualViewport) window.visualViewport.addEventListener('resize',function(){ brandFitKey=''; brandFit(); }); }catch(e){}
+setTimeout(function(){ try{ var bx=document.querySelector('.brand'); if(bx&&window.ResizeObserver){ var lw=0; new ResizeObserver(function(){ var w=bx.clientWidth; if(w===lw) return; lw=w; brandFitKey=''; brandFit(); }).observe(bx); } }catch(e){} },0);
 window.addEventListener('load',function(){ brandFitKey=''; brandFit(); setTimeout(function(){ brandFitKey=''; brandFit(); },400); });
 try{ if(document.fonts&&document.fonts.ready) document.fonts.ready.then(function(){ brandFitKey=''; brandFit(); }); }catch(e){}
 function brandPdfPrep(){
