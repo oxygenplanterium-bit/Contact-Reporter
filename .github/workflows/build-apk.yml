@@ -32,6 +32,8 @@ jobs:
               open(p,'w').write(s)
           print('queries' in s)
           PY
+      - name: Block adb and cloud backups of app data
+        run: sed -i 's/android:allowBackup="true"/android:allowBackup="false"/' android/app/src/main/AndroidManifest.xml
       - run: pip install pillow && python3 scripts/make-icons.py
       - run: npx cap sync android
       - name: Build APK
