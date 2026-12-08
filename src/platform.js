@@ -166,7 +166,7 @@ const ready = new Promise(resolve => {
       const nm = q('#loginName').value.trim().replace(/\s+/g, ' ');
       if (who.indexOf('@') >= 0) { msg('Use your phone number to create an account.'); return; }
       if (!nm) { msg('Enter your name.'); return; }
-      if (pass.length < 6) { msg('The password needs at least 6 characters.'); return; }
+      if (pass.length < 8) { msg('The password needs at least 8 characters.'); return; }
       if (pass !== q('#loginPass2').value) { msg('The two passwords do not match.'); return; }
       const r = await sb.auth.signUp({ email: loginName(who), password: pass, options: { data: { name: nm, phone: phoneDigits(who) } } });
       if (r.error) { msg(bad(r.error) || (/registered|exists/i.test(r.error.message) ? 'This phone number already has an account. Tap "I already have an account".' : 'Could not create the account. ' + r.error.message)); return; }

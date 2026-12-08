@@ -196,3 +196,12 @@ drop policy if exists pdfs_owner_delete on storage.objects;
 create policy pdfs_owner_insert on storage.objects for insert to authenticated with check (bucket_id = 'pdfs' and (public.is_owner() or public.has_ac('cats') or public.has_ac('pdf')));
 create policy pdfs_owner_update on storage.objects for update to authenticated using (bucket_id = 'pdfs' and (public.is_owner() or public.has_ac('cats') or public.has_ac('pdf')));
 create policy pdfs_owner_delete on storage.objects for delete to authenticated using (bucket_id = 'pdfs' and (public.is_owner() or public.has_ac('cats') or public.has_ac('pdf')));
+
+-- ===== Security hardening (safe to run again) =====
+-- Anyone, even without signing in, could call log_approval and write fake entries into the approval log. It is only used inside approve_user and reject_user.
+revoke execute on function public.log_approval(text, text) from public, anon, authenticated;
+-- Helper functions are for signed-in people only.
+revoke execute on function public.patch_doc(text, jsonb), public.is_owner(), public.is_ok(), public.has_ac(text), public.has_view(), public.has_cm(), public.is_captain(text), public.approve_user(text, bigint), public.reject_user(text) from public, anon;
+grant  execute on function public.patch_doc(text, jsonb), public.is_owner(), public.is_ok(), public.has_ac(text), public.has_view(), public.has_cm(), public.is_captain(text), public.approve_user(text, bigint), public.reject_user(text) to authenticated;
+-- The table itself is never open to people who are not signed in.
+revoke all on public.docs from anon;
