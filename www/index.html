@@ -1904,6 +1904,24 @@ async function loginMark(force){
     var m=loginMk.m0+Math.round(loginMk.act/1000); if(await putDoc(path,{lg:{f:loginMk.f,l:now,m:m}})){ loginMk.m0=m; loginMk.act=0; } }catch(e){}
 }
 function loginTick(){ var n=Date.now(); if(document.visibilityState==='visible'&&loginMk.t&&n-loginMk.t<65000) loginMk.act+=n-loginMk.t; loginMk.t=document.visibilityState==='visible'?n:0; }
+function focusFind(cid){ var out=null; Object.keys(groups).forEach(function(gid){ var g=groups[gid]; if(out||gid==='none'||!g||!g.ct||!g.ct[cid]) return; out=g.ct[cid]; }); return out; }
+function focusCard(wrap){
+  var pid=accountOwner?(viewAs||uid):uid; if(!pid||(accountOwner&&pid===uid)) return;
+  var set=recogSet(pid); if(!set||!set.tot||set.r>=5) return;
+  var pend=recogPending(pid)||{}, left=set.items.filter(function(x){ return pend[x.id]; });
+  var nm=(users[pid]&&users[pid].n)||'';
+  var bx=rcBox(wrap,'Focus',['These are the contacts of your current set that are still waiting for a call.','Call every one of them to complete the set and earn the next gold star.']);
+  bx.append(rcLine('Set '+(set.r+1),set.done+' Of '+set.tot+' Called'),recogBar(set.done,set.tot));
+  if(!left.length){ bx.append(rcNote('All contacts of this set are called. The star arrives with the next call.')); return; }
+  bx.append(rcNote(left.length+(left.length===1?' contact is':' contacts are')+' left'+(accountOwner&&nm?' for '+nm:'')+' to earn gold star '+(set.r+1)+'.'));
+  left.map(function(x){ var c=focusFind(x.id)||{}; return {id:x.id,n:c.n||'Contact',p:c.p||''}; }).sort(function(a,b){ return a.n.localeCompare(b.n); }).forEach(function(x,i){
+    var el=mk('div'); el.style.cssText='display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 10px;border:1px solid var(--line);border-radius:9px';
+    var l=mk('div'); l.style.cssText='min-width:0;line-height:1.2'; var b=mk('b',null,(i+1)+'. '+x.n); b.style.overflowWrap='anywhere'; l.append(b);
+    if(x.p){ var ph=mk('div','pmeta',x.p); ph.style.cssText='font-size:.82rem;text-transform:none'; l.append(ph); }
+    var cb=btn('Call',function(){ callStart(x.id); },'primary call'); cb.style.flex='0 0 auto'; cb.style.padding='2px 14px'; cb.style.minHeight='28px';
+    el.append(l,cb); bx.append(el);
+  });
+}
 function recogCard(body){
   if(!recogVis()) return;
   if((!recog.data||recog.key!==todayKey()||Date.now()-recog.at>120000)&&!recog.busy) recogLoad();
@@ -1955,6 +1973,7 @@ function recogCard(body){
     });
   }
   var top=list.map(function(r){ r.sc=recogScore(r.i.t); return r; }).filter(function(r){ return r.i.t[0]>0; }).sort(function(a,b){ return b.sc-a.sc||b.i.t[2]-a.i.t[2]||b.i.t[1]-a.i.t[1]||b.i.t[0]-a.i.t[0]||a.n.localeCompare(b.n); }).slice(0,3);
+  try{ focusCard(wrap); }catch(er){}
   var b3=rcBox(wrap,'Top 3 Captains',['The three captains with the highest points across all time calls, with their calls, outcomes and conversations.','Achieve one gold star by calling one set of your assigned contacts. A set means every assigned contact called at least once, whatever the outcome. Each further full set adds another star, up to five.','Points: each call 1, each outcome 2, each conversation 5.','Visibility: Top 3 Captains card is visible to all captains on top at their home page so that there is maximum visibility.']);
   if(!top.length) b3.append(mk('div','pmeta','No calls have been recorded yet.'));
   top.forEach(function(r,i){
