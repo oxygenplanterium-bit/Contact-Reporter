@@ -256,6 +256,32 @@ const files = {
   remove: async path => { const r = await sb.storage.from('pdfs').remove([path]); if (r.error) throw mapErr(r.error); }
 };
 
+/* Category contacts form: the secret code in the form link, and the replies people sent back (owner only). */
+window.crForms = {
+  async key() {
+    await ready;
+    let r = await sb.from('form_secret').select('k').eq('id', 1).maybeSingle();
+    if (r.error) throw mapErr(r.error);
+    if (r.data && r.data.k) return r.data.k;
+    const k = (crypto.randomUUID ? crypto.randomUUID() : String(Date.now()) + Math.random()).replace(/-/g, '');
+    const w = await sb.from('form_secret').upsert({ id: 1, k });
+    if (w.error) throw mapErr(w.error);
+    return k;
+  },
+  async list() {
+    await ready;
+    const r = await sb.from('cat_forms').select('id,at,name,data').order('at', { ascending: false }).limit(200);
+    if (r.error) throw mapErr(r.error);
+    return r.data || [];
+  },
+  async remove(id) {
+    await ready;
+    const r = await sb.from('cat_forms').delete().eq('id', id);
+    if (r.error) throw mapErr(r.error);
+    return true;
+  }
+};
+
 window.claude = {
   signOut: async () => { try { await sb.auth.signOut({ scope: 'local' }); } catch (e) {} location.reload(); },
   use: async n => {

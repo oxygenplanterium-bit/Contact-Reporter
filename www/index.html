@@ -1658,13 +1658,41 @@ function launchCard(body){
   c.append(mk('b',null,'Committed Chapter Launch Date'),mk('p','pmeta','This date appears above the green band at the bottom of the category flyers. Create the flyers again after changing it. Now showing: '+catLaunch()),fld('Launch Date',di),btn('Save Launch Date',async function(){ if(!di.value){ toast('Choose the launch date'); return; } if(await putDoc('cr/cats',{launch:di.value},{c:{},o:{},u:0})) toast('Launch date saved'); },'primary'));
   body.append(c);
 }
+var formsShow=false, formsData=null, formsErr='', formsOpen={};
+function formCount(f){ var n=0; (f.data||[]).forEach(function(c){ n+=(c.c||[]).length; }); return n; }
+async function formsLoad(){ try{ formsData=await window.crForms.list(); formsErr=''; }catch(e){ formsData=[]; formsErr='Could not load. Run docs/CATEGORY_FORMS.sql in Supabase first.'; } sig=''; render(); }
+function formPdf(f){
+  var doc=new PDF.Doc(), g='0 0.4 0.15', when=new Date(f.at);
+  doc.title('Category Contacts',{size:24,color:g,after:4,ul:true});
+  doc.text('From: '+f.name,{size:13,bold:true,before:4});
+  doc.text('Received on '+fmtIso(dayKey(when.getTime()))+' at '+fmtTime(when.getTime())+' - '+formCount(f)+' contacts',{size:10,after:6});
+  var xs=[40,80,330], ws=[40,250,225];
+  (f.data||[]).forEach(function(cat,ci){ var list=cat.c||[]; if(!list.length) return;
+    doc.text((ci+1)+'. '+(cat.n||''),{size:13,bold:true,color:g,before:10,after:3});
+    doc.row(['#','Name','Phone'],xs,ws,{bold:true,size:10.5,fill:g,color:'1 1 1'});
+    list.forEach(function(x,i){ doc.row([String(i+1),x.n||'',x.p||''],xs,ws,{size:10.5,fill:i%2?'1 1 1':'0.93 0.97 0.94'}); }); });
+  return doc.build('Category Contacts - '+f.name);
+}
+function formsCard(c){
+  var hb=btn('Received Forms'+(formsData?' ('+formsData.length+')':''),function(){ formsShow=!formsShow; if(formsShow&&!formsData) formsLoad(); else { sig=''; render(); } },''); hb.className+=' bigbtn usersbtn'; hb.setAttribute('aria-expanded',formsShow); hb.style.cssText+=';width:100%;min-height:42px;font-size:.9rem;font-weight:700;margin:0'; c.append(hb);
+  if(!formsShow) return;
+  var rf=btn('Refresh',function(){ formsLoad(); },''); rf.style.cssText+=';width:100%;min-height:38px;margin:0'; c.append(rf);
+  if(formsErr) c.append(mk('p','pmeta',formsErr));
+  if(!formsData){ c.append(mk('p','pmeta','Loading...')); return; }
+  if(!formsData.length&&!formsErr) c.append(mk('p','pmeta','No replies yet. When someone submits the form, it appears here.'));
+  formsData.forEach(function(f,i){ var r=mk('div'); r.style.cssText='display:flex;flex-direction:column;gap:6px;padding:8px 10px;border:1px solid var(--line);border-radius:10px'; tint(r,i);
+    var t=new Date(f.at), open=!!formsOpen[f.id], top=mk('div'); top.style.cssText='display:flex;justify-content:space-between;align-items:center;gap:8px;cursor:pointer'; var tx=mk('div'); tx.append(mk('b',null,f.name),mk('div','pmeta',fmtIso(dayKey(t.getTime()))+' at '+fmtTime(t.getTime())+' - '+formCount(f)+' contacts')); top.append(tx,mk('span','pmeta',open?'Hide':'Show')); top.addEventListener('click',function(){ formsOpen[f.id]=!open; sig=''; render(); }); r.append(top);
+    if(open){ (f.data||[]).forEach(function(cat,ci){ if(!(cat.c||[]).length) return; var cb=mk('div'); cb.append(mk('b',null,(ci+1)+'. '+(cat.n||''))); (cat.c||[]).forEach(function(x,j){ var ln=mk('div','pmeta',(j+1)+') '+(x.n||'')+' - '+(x.p||'')); ln.style.textTransform='none'; cb.append(ln); }); r.append(cb); });
+      var row=mk('div','two'), pb=btn('PDF',async function(){ try{ var u8=formPdf(f); await savePdf(u8,'category-contacts-'+String(f.name).replace(/[^A-Za-z0-9]+/g,'-').slice(0,30)+'.pdf',true); }catch(e){ toast('Could not make the PDF.'); } },'primary'), dl=btn('Delete',function(){},'danger'); dl.addEventListener('click',function(){ arm(dl,'frm'+f.id,'Delete',async function(){ try{ await window.crForms.remove(f.id); formsData=formsData.filter(function(x){ return x.id!==f.id; }); sig=''; render(); }catch(e){ toast('Could not delete.'); } }); }); row.append(pb,dl); r.append(row); }
+    c.append(r); });
+}
 function catCard(body){
   if(isOwner){ ambCard(body); launchCard(body); }
   [['c','Closed Categories'],['o','Open Categories']].forEach(function(sec){
     var k=sec[0], rows=catRows(k), c=mk('div','card'); c.style.cssText='display:flex;flex-direction:column;gap:8px;margin-top:10px';
     var hb=btn(sec[1]+' ('+rows.length+')',function(){ catShow[k]=!catShow[k]; sig=''; render(); },''); hb.className+=' bigbtn usersbtn'; hb.setAttribute('aria-expanded',catShow[k]); hb.style.cssText+=';width:100%;min-height:42px;font-size:.9rem;font-weight:700;margin:0'; c.append(hb);
     var cf=btn('Create '+sec[1]+' Flyer',function(){ catSave(k); },'primary'); cf.style.cssText+=';width:100%;min-height:42px;font-size:.9rem;font-weight:700;margin:0'; c.append(cf);
-    if(k==='o'&&isOwner){ var fb=btn('Share Open Categories Form',async function(){ var nm=catRows('o').slice(0,25).map(function(it){ return String(it[1].c||'').replace(/\|/g,' ').trim(); }).filter(Boolean); if(!nm.length){ toast('Add open categories first.'); return; } var u=new URL('catform.html',location.href); u.search=''; u.searchParams.set('cats',nm.join('|')); var ph=String(myPhone||'').replace(/\D/g,''); if(ph.length>=10) u.searchParams.set('to','91'+ph.slice(-10)); var link=u.toString(), msg='Please add your contacts for each category in this form: '+link; if(navigator.share){ try{ await navigator.share({title:'Category Contacts Form',text:msg}); return; }catch(e){ return; } } try{ await navigator.clipboard.writeText(msg); toast('Link copied. Paste it in WhatsApp.'); }catch(e){ prompt('Copy this link:',msg); } },''); fb.style.cssText+=';width:100%;min-height:42px;font-size:.9rem;font-weight:700;margin:0'; c.append(fb); }
+    if(k==='o'&&isOwner){ var fb=btn('Share Open Categories Form',async function(){ var nm=catRows('o').slice(0,25).map(function(it){ return String(it[1].c||'').replace(/\|/g,' ').trim(); }).filter(Boolean); if(!nm.length){ toast('Add open categories first.'); return; } var u=new URL('catform.html',location.href); u.search=''; u.searchParams.set('cats',nm.join('|')); var kk=''; try{ kk=await window.crForms.key(); }catch(e){ toast('Run docs/CATEGORY_FORMS.sql in Supabase first. The form will send by WhatsApp until then.',5000); } if(kk) u.searchParams.set('k',kk); var ph=String(myPhone||'').replace(/\D/g,''); if(ph.length>=10) u.searchParams.set('to','91'+ph.slice(-10)); var link=u.toString(), msg='Please add your contacts for each category in this form: '+link; if(navigator.share){ try{ await navigator.share({title:'Category Contacts Form',text:msg}); return; }catch(e){ return; } } try{ await navigator.clipboard.writeText(msg); toast('Link copied. Paste it in WhatsApp.'); }catch(e){ prompt('Copy this link:',msg); } },''); fb.style.cssText+=';width:100%;min-height:42px;font-size:.9rem;font-weight:700;margin:0'; c.append(fb); formsCard(c); }
     if(catShow[k]){
       rows.forEach(function(it,i){ var id=it[0], e=it[1], r=mk('div'); r.style.cssText='display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 10px;border:1px solid var(--line);border-radius:10px'; tint(r,i);
         r.append(mk('span',null,(i+1)+'. '+(k==='c'?(e.m||'')+' - ':'')+(e.c||''))); r.firstChild.style.cssText='flex:1;min-width:0;overflow-wrap:anywhere';
