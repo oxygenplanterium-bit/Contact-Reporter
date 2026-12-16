@@ -1676,6 +1676,23 @@ var formsShow=false, formsData=null, formsErr='', formsOpen={};
 function formCount(f){ var n=0; (f.data||[]).forEach(function(c){ n+=(c.c||[]).length; }); return n; }
 async function formsLoad(){ try{ formsData=await window.crForms.list(); formsErr=''; formsMarkSeenQuiet(); }catch(e){ formsData=[]; formsErr='Could not load. Run docs/CATEGORY_FORMS.sql in Supabase first.'; } sig=''; render(); }
 function formsMarkSeenQuiet(){ var m=0; (formsData||[]).forEach(function(f){ m=Math.max(m,new Date(f.at).getTime()); }); try{ localStorage.setItem('crFormsSeen',String(Math.max(m,formsSeen()))); }catch(e){} }
+function formView(f){
+  var r=dlg('dlgForm'), d=r[0], b=r[1], t=new Date(f.at);
+  var pg=mk('div'); pg.style.cssText='background:#fff;color:#111;border:1px solid #bbb;border-radius:6px;padding:14px;box-shadow:0 1px 6px rgba(0,0,0,.25);max-height:62vh;overflow:auto;font-size:.92rem';
+  var h=mk('div','',''); h.textContent='Category Contacts'; h.style.cssText='font-size:1.3rem;font-weight:800;color:#0a6b35;border-bottom:2px solid #0a6b35;padding-bottom:4px;margin-bottom:8px'; pg.append(h);
+  var fr=mk('div'); fr.textContent='From: '+f.name; fr.style.cssText='font-weight:700;font-size:1.02rem'; pg.append(fr);
+  if(f.sender_name){ var sb=mk('div'); sb.textContent='Form sent by: '+f.sender_name; sb.style.cssText='font-size:.85rem;color:#444'; pg.append(sb); }
+  var rc=mk('div'); rc.textContent='Received on '+fmtIso(dayKey(t.getTime()))+' at '+fmtTime(t.getTime())+' - '+formCount(f)+' contacts'; rc.style.cssText='font-size:.82rem;color:#444;margin-bottom:6px'; pg.append(rc);
+  (f.data||[]).forEach(function(cat,ci){ var list=cat.c||[]; if(!list.length) return;
+    var ch=mk('div'); ch.textContent=(ci+1)+'. '+(cat.n||''); ch.style.cssText='font-weight:800;color:#0a6b35;margin:12px 0 4px'; pg.append(ch);
+    var tb=document.createElement('table'); tb.style.cssText='width:100%;border-collapse:collapse;font-size:.88rem';
+    var hr=document.createElement('tr'); ['#','Name','Phone'].forEach(function(x){ var th=document.createElement('th'); th.textContent=x; th.style.cssText='background:#0a6b35;color:#fff;text-align:left;padding:5px;border:1px solid #888'; hr.append(th); }); tb.append(hr);
+    list.forEach(function(x,i){ var tr=document.createElement('tr'); [String(i+1),x.n||'',x.p||''].forEach(function(v){ var td=document.createElement('td'); td.textContent=v; td.style.cssText='padding:5px;border:1px solid #888;color:#111;background:'+(i%2?'#fff':'#eef7f0'); tr.append(td); }); tb.append(tr); });
+    pg.append(tb); });
+  var sh=btn('Share Or Save PDF',async function(){ try{ await savePdf(formPdf(f),'category-contacts-'+String(f.name).replace(/[^A-Za-z0-9]+/g,'-').slice(0,30)+'.pdf',true); }catch(e){ toast('Could not make the PDF.'); } },'primary'), cl=btn('Close',function(){ d.close(); },'');
+  sh.style.cssText+=';width:100%;min-height:42px;margin-top:8px'; cl.style.cssText+=';width:100%;min-height:42px';
+  b.append(pg,sh,cl); openDlg(d);
+}
 function formPdf(f){
   var doc=new PDF.Doc(), g='0 0.4 0.15', when=new Date(f.at);
   doc.title('Category Contacts',{size:24,color:g,after:4,ul:true});
@@ -1707,7 +1724,7 @@ function formsHomeCard(body){
   c.append(mk('b',null,'New Category Forms ('+nw.length+')'));
   nw.slice(0,10).forEach(function(f){ var t=new Date(f.at), r=mk('div'); r.style.cssText='display:flex;flex-direction:column;gap:6px;padding-top:6px;border-top:1px solid var(--line)';
     r.append(mk('div',null,f.name),mk('div','pmeta',formCount(f)+' contacts - '+fmtIso(dayKey(t.getTime()))+' at '+fmtTime(t.getTime())+(f.sender_name?' - Sent through '+f.sender_name:'')));
-    var ac=mk('div','sline'); ac.append(btn('PDF',async function(){ try{ await savePdf(formPdf(f),'category-contacts-'+String(f.name).replace(/[^A-Za-z0-9]+/g,'-').slice(0,30)+'.pdf',true); }catch(e){ toast('Could not make the PDF.'); } },'primary')); r.append(ac); c.append(r); });
+    var ac=mk('div','sline'); ac.append(btn('View',function(){ formView(f); },'primary'),btn('Share PDF',async function(){ try{ await savePdf(formPdf(f),'category-contacts-'+String(f.name).replace(/[^A-Za-z0-9]+/g,'-').slice(0,30)+'.pdf',true); }catch(e){ toast('Could not make the PDF.'); } },'')); r.append(ac); c.append(r); });
   c.append(btn('Mark All As Seen',formsMarkSeen,'')); body.append(c);
 }
 function formsCard(c){
@@ -1720,7 +1737,7 @@ function formsCard(c){
   formsData.forEach(function(f,i){ var r=mk('div'); r.style.cssText='display:flex;flex-direction:column;gap:6px;padding:8px 10px;border:1px solid var(--line);border-radius:10px'; tint(r,i);
     var t=new Date(f.at), open=!!formsOpen[f.id], top=mk('div'); top.style.cssText='display:flex;justify-content:space-between;align-items:center;gap:8px;cursor:pointer'; var tx=mk('div'); tx.append(mk('b',null,f.name),mk('div','pmeta',fmtIso(dayKey(t.getTime()))+' at '+fmtTime(t.getTime())+' - '+formCount(f)+' contacts'+(f.sender_name?' - Sent through '+f.sender_name:''))); top.append(tx,mk('span','pmeta',open?'Hide':'Show')); top.addEventListener('click',function(){ formsOpen[f.id]=!open; sig=''; render(); }); r.append(top);
     if(open){ (f.data||[]).forEach(function(cat,ci){ if(!(cat.c||[]).length) return; var cb=mk('div'); cb.append(mk('b',null,(ci+1)+'. '+(cat.n||''))); (cat.c||[]).forEach(function(x,j){ var ln=mk('div','pmeta',(j+1)+') '+(x.n||'')+' - '+(x.p||'')); ln.style.textTransform='none'; cb.append(ln); }); r.append(cb); });
-      var row=mk('div','two'), pb=btn('PDF',async function(){ try{ var u8=formPdf(f); await savePdf(u8,'category-contacts-'+String(f.name).replace(/[^A-Za-z0-9]+/g,'-').slice(0,30)+'.pdf',true); }catch(e){ toast('Could not make the PDF.'); } },'primary'), dl=btn('Delete',function(){},'danger'); dl.addEventListener('click',function(){ arm(dl,'frm'+f.id,'Delete',async function(){ try{ await window.crForms.remove(f.id); formsData=formsData.filter(function(x){ return x.id!==f.id; }); sig=''; render(); }catch(e){ toast('Could not delete.'); } }); }); row.append(pb); if(accountOwner||f.sender===uid) row.append(dl); r.append(row); }
+      var row=mk('div','two'), vb=btn('View',function(){ formView(f); },'primary'), pb=btn('Share PDF',async function(){ try{ var u8=formPdf(f); await savePdf(u8,'category-contacts-'+String(f.name).replace(/[^A-Za-z0-9]+/g,'-').slice(0,30)+'.pdf',true); }catch(e){ toast('Could not make the PDF.'); } },''), dl=btn('Delete',function(){},'danger'); dl.addEventListener('click',function(){ arm(dl,'frm'+f.id,'Delete',async function(){ try{ await window.crForms.remove(f.id); formsData=formsData.filter(function(x){ return x.id!==f.id; }); sig=''; render(); }catch(e){ toast('Could not delete.'); } }); }); row.append(vb,pb); if(accountOwner||f.sender===uid) row.append(dl); r.append(row); }
     c.append(r); });
 }
 function catCard(body){
