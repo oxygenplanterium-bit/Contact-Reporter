@@ -276,7 +276,7 @@ window.crForms = {
   },
   async list() {
     await ready;
-    const r = await sb.from('cat_forms').select('id,at,name,data').order('at', { ascending: false }).limit(200);
+    const r = await sb.from('cat_forms').select('id,at,name,data,sender,sender_name').order('at', { ascending: false }).limit(200);
     if (r.error) throw mapErr(r.error);
     return r.data || [];
   },

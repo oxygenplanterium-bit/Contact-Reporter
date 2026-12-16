@@ -23,7 +23,7 @@ button.p{background:#d6709f;color:#fff} button.s{width:auto;padding:5px 10px;mar
 </div><div id="pr"></div>
 <script>
 (function(){
-var q=new URLSearchParams(location.search), to=(q.get('to')||'').replace(/\D/g,''), key=q.get('k')||'', SB='https://vikuprfwdzdfqndekdlj.supabase.co', ANON='sb_publishable_zAWLFR_d8n4NHpEndXJh4A_yiJ_pkqZ';
+var q=new URLSearchParams(location.search), to=(q.get('to')||'').replace(/\D/g,''), key=q.get('k')||'', sref=q.get('u')||'', SB='https://vikuprfwdzdfqndekdlj.supabase.co', ANON='sb_publishable_zAWLFR_d8n4NHpEndXJh4A_yiJ_pkqZ';
 var data=[];
 function start(names){ data=names.map(function(n){ return {n:n,items:[]}; }); draw(); }
 function $(i){ return document.getElementById(i); }
@@ -45,7 +45,7 @@ function text(){ var m=clean($('me').value)||'A friend'; var t='Category contact
 $('send').addEventListener('click',async function(){ if(!total()){ alert('Add at least one contact.'); return; } var t=text();
   if(key){ var nm=clean($('me').value); if(!nm){ alert('Please type your name first.'); $('me').focus(); return; } var btn=$('send'); btn.disabled=true; btn.textContent='Sending...';
     var payload=data.map(function(c){ return {n:c.n,c:c.items.map(function(x){ return {n:x.n,p:x.p}; })}; }).filter(function(c){ return c.c.length; });
-    try{ var r=await fetch(SB+'/rest/v1/rpc/submit_cat_form',{method:'POST',headers:{'apikey':ANON,'Content-Type':'application/json'},body:JSON.stringify({p_key:key,p_name:nm,p_data:payload})});
+    try{ var r=await fetch(SB+'/rest/v1/rpc/submit_cat_form',{method:'POST',headers:{'apikey':ANON,'Content-Type':'application/json'},body:JSON.stringify({p_key:key,p_name:nm,p_data:payload,p_u:sref||null})});
       if(!r.ok){ var e=''; try{ e=(await r.json()).message||''; }catch(x){} throw new Error(e||('status '+r.status)); }
       btn.textContent='Submitted. Thank you!'; $('msg').textContent='Your contacts have been sent.'; return;
     }catch(er){ btn.disabled=false; btn.textContent='Submit'; $('msg').textContent='Could not submit ('+er.message+'). Please try again, or use Save As PDF and send it on WhatsApp.'; return; } }
