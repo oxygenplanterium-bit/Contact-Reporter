@@ -24,7 +24,7 @@ button.p{background:#d6709f;color:#fff} button.s{width:auto;padding:5px 10px;mar
 <script>
 (function(){
 var q=new URLSearchParams(location.search), to=(q.get('to')||'').replace(/\D/g,''), key=q.get('k')||'', sref=q.get('u')||'', SB='https://vikuprfwdzdfqndekdlj.supabase.co', ANON='sb_publishable_zAWLFR_d8n4NHpEndXJh4A_yiJ_pkqZ';
-var data=[], lastAdd=null;
+var data=[], lastAdd=null; try{ var pn=(q.get('n')||'').trim(); if(pn) $('me').value=pn.slice(0,80); }catch(e){}
 function start(names){ data=names.map(function(n){ return {n:n,items:[]}; }); draw(); }
 function $(i){ return document.getElementById(i); }
 function clean(t){ return String(t||'').replace(/[<>]/g,'').trim(); }
