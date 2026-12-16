@@ -24,7 +24,7 @@ button.p{background:#d6709f;color:#fff} button.s{width:auto;padding:5px 10px;mar
 <script>
 (function(){
 var q=new URLSearchParams(location.search), to=(q.get('to')||'').replace(/\D/g,''), key=q.get('k')||'', sref=q.get('u')||'', SB='https://vikuprfwdzdfqndekdlj.supabase.co', ANON='sb_publishable_zAWLFR_d8n4NHpEndXJh4A_yiJ_pkqZ';
-var data=[];
+var data=[], lastAdd=null;
 function start(names){ data=names.map(function(n){ return {n:n,items:[]}; }); draw(); }
 function $(i){ return document.getElementById(i); }
 function clean(t){ return String(t||'').replace(/[<>]/g,'').trim(); }
@@ -36,7 +36,8 @@ function total(){ var n=0; data.forEach(function(c){ n+=c.items.length; }); retu
 function draw(){ var box=$('cats'); box.textContent=''; data.forEach(function(cat,ci){
   var c=document.createElement('div'); c.className='card'; var h=document.createElement('div'); h.className='ch'; var b=document.createElement('b'); b.textContent=(ci+1)+'. '+cat.n; var pl=document.createElement('span'); pl.className='pill'; pl.textContent=cat.items.length; h.append(b,pl); c.append(h);
   cat.items.forEach(function(x,i){ var r=document.createElement('div'); r.className='row'; var d=document.createElement('div'); var nb=document.createElement('b'); nb.textContent=x.n; var sp=document.createElement('span'); sp.textContent=x.p; d.append(nb,document.createElement('br'),sp); var rm=document.createElement('button'); rm.type='button'; rm.className='s'; rm.textContent='Remove'; rm.addEventListener('click',function(){ cat.items.splice(i,1); draw(); }); r.append(d,rm); c.append(r); });
-  var pk=document.createElement('button'); pk.type='button'; pk.className='p'; pk.textContent='Add Contacts From My Phone'; pk.addEventListener('click',async function(){ if(!sup){ alert('This phone cannot open the contact list from a web page. Use Type Or Paste.'); return; } try{ var r=await navigator.contacts.select(['name','tel'],{multiple:true}); r.forEach(function(k){ var n=(k.name&&k.name[0])||'', ts=k.tel||[]; if(!ts.length) add(cat,n,''); ts.forEach(function(t){ add(cat,n,t); }); }); draw(); }catch(e){} }); c.append(pk);
+  var pk=document.createElement('button'); pk.type='button'; pk.className='p'; pk.textContent=cat.items.length?'Add More Contacts From My Phone':'Add Contacts From My Phone'; pk.addEventListener('click',async function(){ if(!sup){ alert('This phone cannot open the contact list from a web page. Use Type Or Paste.'); return; } try{ var r=await navigator.contacts.select(['name','tel'],{multiple:true}); var before=cat.items.length; r.forEach(function(k){ var n=(k.name&&k.name[0])||'', ts=k.tel||[]; if(!ts.length) add(cat,n,''); ts.forEach(function(t){ add(cat,n,t); }); }); lastAdd={ci:ci,n:cat.items.length-before}; draw(); }catch(e){} }); c.append(pk);
+  var tip=document.createElement('p'); tip.className='note'; tip.textContent=(lastAdd&&lastAdd.ci===ci)?(lastAdd.n+' added. Tap the button again to search and add more.'):'Tip: your phone clears its search after each tick. Tick contacts, tap Done, then tap the button again to add more.'; c.append(tip);
   var tg=document.createElement('button'); tg.type='button'; tg.textContent='Type Or Paste'; var ta=document.createElement('textarea'); ta.placeholder='Name, 9876543210 (one per line)'; ta.hidden=true; var ad=document.createElement('button'); ad.type='button'; ad.textContent='Add These'; ad.hidden=true;
   tg.addEventListener('click',function(){ ta.hidden=!ta.hidden; ad.hidden=ta.hidden; }); ad.addEventListener('click',function(){ ta.value.split(/\n+/).forEach(function(l){ l=l.trim(); if(!l) return; var m=l.match(/(\+?\d[\d\s-]{6,})/); var p=m?m[1]:'', n=l.replace(p,'').replace(/[,;:-]+\s*$|^\s*[,;:-]+/g,'').trim(); add(cat,n,p); }); draw(); });
   c.append(tg,ta,ad); box.append(c); });
