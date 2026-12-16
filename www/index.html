@@ -800,14 +800,14 @@ function userNameDlg(id,u){
 async function assignMulti(uidsIn,ids){
   var us=[]; uidsIn.forEach(function(x){ if(us.indexOf(x)<0) us.push(x); }); us.sort(); if(!us.length) return false; if(us.length===1) return assignContacts(us[0],ids);
   var gid='m_'+us.join('_'), nm=us.map(function(x){ return personName(x)||'User'; }).join(' + '), ok=true;
-  if(!groups[gid]) ok=await grPut(gid,{n:nm,all:false,to:us}); else if(groups[gid].n!==nm||(groups[gid].to||[]).length!==us.length) ok=await grPut(gid,{n:nm,to:us});
+  if(!groups[gid]) ok=await grPut(gid,{n:nm,all:false,to:us}); else if(groups[gid].all||groups[gid].n!==nm||(groups[gid].to||[]).length!==us.length||us.some(function(x){ return (groups[gid].to||[]).indexOf(x)<0; })) ok=await grPut(gid,{n:nm,all:false,to:us});
   if(!ok) return false;
   var add={ct:{}}, rem={};
   ids.forEach(function(id){ var c=ctGet(id); if(!c) return; var og=c.g||'none'; if(og===gid) return; add.ct[id]=ctCopy(c); (rem[og]=rem[og]||{ct:{}}).ct[id]=null; });
-  if(!Object.keys(add.ct).length) return true;
+  if(!Object.keys(add.ct).length) return grVerify(gid,ids.filter(function(id){ return !!ctGet(id); }),us);
   ok=await grPut(gid,add); if(!ok) return false;
   var gs=Object.keys(rem); for(var i=0;i<gs.length;i++){ if(!(await grPut(gs[i],rem[gs[i]]))) return false; }
-  return true;
+  return grVerify(gid,Object.keys(add.ct),us);
 }
 function usersChecklist(cur){
   var box=mk('div'); box.style.cssText='display:flex;flex-direction:column;gap:6px;max-height:42vh;overflow-y:auto'; var checks=[];
@@ -1339,6 +1339,13 @@ async function unassignAll(){
   if(!ids.length) return 0;
   return (await assignContacts('-',ids))?ids.length:-1;
 }
+async function grVerify(gid,ids,targets){
+  try{ var sn=await db.doc('cr/g/'+gid).get(), d=sn.exists?sn.data():null; if(!d) { toast('Could not assign: the group was not saved.'); return false; }
+    var to=d.to||[], ct=d.ct||{}; for(var i=0;i<targets.length;i++){ if(to.indexOf(targets[i])<0){ toast('Could not assign: the user was not added to the group.'); return false; } }
+    var miss=ids.filter(function(id){ return !(ct[id]&&ct[id].n); }); if(miss.length){ toast('Could not assign '+miss.length+' of '+ids.length+' contacts. Please try again.'); return false; }
+  }catch(e){ return true; }
+  return true;
+}
 async function assignContacts(target,ids){
   if(target==='-'){
     var rem0={}, add0={ct:{}}; ids.forEach(function(id){ var c=ctGet(id); if(!c||!c.g) return; add0.ct[id]=ctCopy(c); (rem0[c.g]=rem0[c.g]||{ct:{}}).ct[id]=null; });
@@ -1348,14 +1355,14 @@ async function assignContacts(target,ids){
   }
   var gid='u'+target, tn=(target===uid&&accountOwner)?'Owner':((users[target]&&users[target].n)||'User');
   var ok=true;
-  if(!groups[gid]) ok=await grPut(gid,{n:tn,all:false,to:[target]});
+  if(!groups[gid]) ok=await grPut(gid,{n:tn,all:false,to:[target]}); else if(groups[gid].all||(groups[gid].to||[]).indexOf(target)<0||groups[gid].n!==tn) ok=await grPut(gid,{n:tn,all:false,to:[target]});
   if(!ok) return false;
   var add={ct:{}}, rem={};
   ids.forEach(function(id){ var c=ctGet(id); if(!c) return; var og=c.g||'none'; if(og===gid) return; add.ct[id]=ctCopy(c); (rem[og]=rem[og]||{ct:{}}).ct[id]=null; });
-  if(!Object.keys(add.ct).length) return true;
+  if(!Object.keys(add.ct).length) return grVerify(gid,ids.filter(function(id){ return !!ctGet(id); }),[target]);
   ok=await grPut(gid,add); if(!ok) return false;
   var gs=Object.keys(rem); for(var i=0;i<gs.length;i++){ if(!(await grPut(gs[i],rem[gs[i]]))) return false; }
-  return true;
+  return grVerify(gid,Object.keys(add.ct),[target]);
 }
 var instEv=null; window.addEventListener('beforeinstallprompt',function(e){ e.preventDefault(); instEv=e; try{ sig=''; render(); }catch(x){} });
 window.addEventListener('appinstalled',function(){ instEv=null; try{ sig=''; render(); }catch(x){} });
