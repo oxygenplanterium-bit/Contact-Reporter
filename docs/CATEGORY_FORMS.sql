@@ -36,7 +36,7 @@ drop policy if exists cat_forms_owner_delete on public.cat_forms;
 drop policy if exists cat_forms_select on public.cat_forms;
 drop policy if exists cat_forms_delete on public.cat_forms;
 create policy cat_forms_select on public.cat_forms for select to authenticated using (public.can_see_all_forms() or sender = auth.uid()::text);
-create policy cat_forms_delete on public.cat_forms for delete to authenticated using (public.is_owner() or sender = auth.uid()::text);
+create policy cat_forms_delete on public.cat_forms for delete to authenticated using (public.is_owner());
 grant select, delete on public.cat_forms to authenticated;
 
 -- 3. The only thing anyone without a login can do: send a reply, and only with the right secret code.
