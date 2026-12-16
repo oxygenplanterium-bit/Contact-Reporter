@@ -15,7 +15,18 @@ button.p{background:#d6709f;color:#fff} button.s{width:auto;padding:5px 10px;mar
 .note{font-size:.85rem} #pr{display:none}
 @media print{ body{background:#fff} #ui{display:none} #pr{display:block} #pr h2{margin:0 0 4px} #pr h3{margin:14px 0 4px;color:#0a6b35} #pr table{width:100%;border-collapse:collapse} #pr td,#pr th{border:1px solid #888;padding:5px;text-align:left} }
 </style></head><body><div class="w" id="ui">
-<h1>BNIHDB - Contacts For Open Categories</h1><p>For each category, add the contacts you know who fit it. Only the contacts you add are shared.</p>
+<h1>BNIHDB - Contacts For Open Categories</h1>
+<div class="card" id="help"><div id="hi" style="font-size:1.15rem;font-weight:800;margin-bottom:6px">Hi Dear,</div>
+<p>Please spare 5 minutes for the growth of your own BNI family. The more good contacts we add for each open category, the more strong members our chapter gets, and that helps your business grow too.</p>
+<p style="font-weight:700;margin-top:10px;color:#0b2540">How to fill this form</p>
+<ol style="margin:4px 0 0 18px;padding:0;color:#41586e">
+<li>Check your name in the box below.</li>
+<li>Under each category, tap <b>Add Contacts From My Phone</b>. Allow contacts when your phone asks.</li>
+<li>Search for people you know in that business, tick them, then tap <b>Done</b>. To add more, tap the button again.</li>
+<li>If your phone does not open contacts, use <b>Type Or Paste</b> and write the name and number.</li>
+<li>You can skip any category you do not know anyone for. Use <b>Remove</b> to take out a wrong contact.</li>
+<li>When you are finished, tap <b>Submit</b> at the bottom.</li></ol>
+<p style="margin-top:8px">Only the contacts you add are shared. Thank you for your time.</p></div>
 <div class="card"><label class="l" for="me">Your name</label><input type="text" id="me" autocomplete="name" placeholder="Your name">
 <p class="note" id="nosup" hidden>This phone does not let a web page open the contact list. Use Type Or Paste under each category.</p></div>
 <div id="cats"></div>
@@ -25,7 +36,7 @@ button.p{background:#d6709f;color:#fff} button.s{width:auto;padding:5px 10px;mar
 <script>
 (function(){
 var q=new URLSearchParams(location.search), to=(q.get('to')||'').replace(/\D/g,''), key=q.get('k')||'', sref=q.get('u')||'', SB='https://vikuprfwdzdfqndekdlj.supabase.co', ANON='sb_publishable_zAWLFR_d8n4NHpEndXJh4A_yiJ_pkqZ';
-var data=[], lastAdd=null; try{ var pn=(q.get('n')||'').trim(); if(pn) $('me').value=pn.slice(0,80); }catch(e){}
+var data=[], lastAdd=null; function greet(){ var n=($('me').value||'').trim(); $('hi').textContent=n?('Hi Dear '+n+','):'Hi Dear,'; } $('me').addEventListener('input',greet); try{ var pn=(q.get('n')||'').trim(); if(pn) $('me').value=pn.slice(0,80); }catch(e){} greet();
 function start(names){ data=names.map(function(n){ return {n:n,items:[]}; }); draw(); }
 function $(i){ return document.getElementById(i); }
 function clean(t){ return String(t||'').replace(/[<>]/g,'').trim(); }
