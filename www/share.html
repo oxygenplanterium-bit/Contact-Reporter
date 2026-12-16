@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Share Your Contacts</title>
+<style>
+*{box-sizing:border-box} body{margin:0;font:16px/1.4 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:#eef5fc;color:#0b2540}
+.w{max-width:560px;margin:0 auto;padding:14px} h1{font-size:1.4rem;margin:6px 0 2px} p{margin:6px 0;color:#41586e}
+.card{background:#fff;border:1px solid #c9dcee;border-radius:14px;padding:12px;margin:10px 0}
+label{display:block;font-weight:700;margin:6px 0 4px} input[type=text],textarea{width:100%;padding:11px;border:1px solid #9db8d3;border-radius:10px;font:inherit;background:#fff;color:inherit}
+textarea{min-height:110px} button{font:inherit;font-weight:700;padding:12px 14px;border-radius:12px;border:2px solid #d6709f;background:#fff;color:#0b2540;width:100%;margin:6px 0}
+button.p{background:#d6709f;color:#fff} .row{display:flex;gap:8px;align-items:center;padding:8px 6px;border-bottom:1px solid #e3edf6} .row:last-child{border:0}
+.row input{width:22px;height:22px;flex:none} .row b{display:block} .row span{color:#41586e;font-size:.9rem} .cnt{font-weight:700;margin:6px 0}
+.note{font-size:.85rem} #pr{display:none}
+@media print{ body{background:#fff} .card,.w>p,h1+p,#ui{display:none} #pr{display:block} #pr h2{margin:0 0 8px} #pr table{width:100%;border-collapse:collapse} #pr td,#pr th{border:1px solid #888;padding:6px;text-align:left} }
+</style></head><body><div class="w" id="ui">
+<h1>Share Your Contacts</h1><p>Choose the contacts you want to send. Only the ones you tick are shared.</p>
+<div class="card"><label for="me">Your name</label><input type="text" id="me" autocomplete="name" placeholder="Your name">
+<button class="p" id="pick" type="button">Choose Contacts From My Phone</button>
+<p class="note" id="nosup" hidden>This phone does not let a web page open the contact list. Use one of the options below.</p></div>
+<div class="card" id="alt"><label for="vf">Or upload a contacts file (.vcf)</label><input type="file" id="vf" accept=".vcf,text/vcard,text/x-vcard">
+<label for="pt">Or type or paste names and numbers (one per line)</label><textarea id="pt" placeholder="Name, 9876543210"></textarea><button type="button" id="pa">Add These</button></div>
+<div class="card" id="lc" hidden><div class="cnt" id="cnt"></div><div id="ls"></div>
+<button class="p" id="send" type="button">Send Selected Contacts</button><button type="button" id="pdf">Save As PDF</button></div>
+</div><div id="pr"></div>
+<script>
+(function(){
+var items=[], q=new URLSearchParams(location.search), to=(q.get('to')||'').replace(/\D/g,'');
+function $(i){ return document.getElementById(i); }
+function clean(t){ return String(t||'').replace(/[<>]/g,'').trim(); }
+function digits(p){ var d=String(p||'').replace(/\D/g,''); return d.length>10?d.slice(-10):d; }
+function add(n,p){ n=clean(n); p=digits(p); if(!n&&!p) return; if(items.some(function(x){ return x.p===p&&x.n===n; })) return; items.push({n:n||'No name',p:p,on:true}); }
+function draw(){ var ls=$('ls'); ls.textContent=''; $('lc').hidden=!items.length; items.forEach(function(x){ var r=document.createElement('label'); r.className='row'; var c=document.createElement('input'); c.type='checkbox'; c.checked=x.on; c.addEventListener('change',function(){ x.on=c.checked; cnt(); }); var d=document.createElement('div'); var b=document.createElement('b'); b.textContent=x.n; var s=document.createElement('span'); s.textContent=x.p; d.append(b,s); r.append(c,d); ls.append(r); }); cnt(); }
+function sel(){ return items.filter(function(x){ return x.on; }); }
+function cnt(){ var n=sel().length; $('cnt').textContent=n+' of '+items.length+' selected'; $('send').textContent='Send '+n+' Contact'+(n===1?'':'s'); }
+function text(){ var m=clean($('me').value)||'A friend'; return 'Contacts shared by '+m+' ('+sel().length+'):\n'+sel().map(function(x,i){ return (i+1)+'. '+x.n+' - '+x.p; }).join('\n'); }
+var sup=!!(navigator.contacts&&navigator.contacts.select);
+if(!sup) $('nosup').hidden=false;
+$('pick').addEventListener('click',async function(){ if(!sup){ $('nosup').hidden=false; $('alt').scrollIntoView(); return; }
+  try{ var r=await navigator.contacts.select(['name','tel'],{multiple:true}); r.forEach(function(c){ var n=(c.name&&c.name[0])||'', ts=c.tel||[]; if(!ts.length) add(n,''); ts.forEach(function(t){ add(n,t); }); }); draw(); }catch(e){} });
+$('pa').addEventListener('click',function(){ $('pt').value.split(/\n+/).forEach(function(l){ l=l.trim(); if(!l) return; var m=l.match(/(\+?\d[\d\s-]{6,})/); var p=m?m[1]:'', n=l.replace(p,'').replace(/[,;:-]+\s*$|^\s*[,;:-]+/g,'').trim(); add(n,p); }); $('pt').value=''; draw(); });
+$('vf').addEventListener('change',function(){ var f=$('vf').files[0]; if(!f) return; var rd=new FileReader(); rd.onload=function(){ String(rd.result).split(/BEGIN:VCARD/i).slice(1).forEach(function(card){ var n=(card.match(/^FN[^:]*:(.*)$/mi)||[])[1]||'', ts=card.match(/^TEL[^:]*:(.*)$/gmi)||[]; if(!ts.length) add(n,''); ts.forEach(function(t){ add(n,t.split(':').pop()); }); }); draw(); }; rd.readAsText(f); });
+$('send').addEventListener('click',async function(){ if(!sel().length){ alert('Tick at least one contact.'); return; } var t=text();
+  if(to){ location.href='https://wa.me/'+to+'?text='+encodeURIComponent(t); return; }
+  if(navigator.share){ try{ await navigator.share({title:'Contacts',text:t}); return; }catch(e){ return; } }
+  try{ await navigator.clipboard.writeText(t); alert('Copied. Paste it in a message and send.'); }catch(e){ prompt('Copy this and send it:',t); } });
+$('pdf').addEventListener('click',function(){ if(!sel().length){ alert('Tick at least one contact.'); return; } var h='<h2>Contacts shared by '+clean($('me').value).replace(/&/g,'&amp;')+'</h2><table><tr><th>#</th><th>Name</th><th>Phone</th></tr>'; sel().forEach(function(x,i){ h+='<tr><td>'+(i+1)+'</td><td>'+x.n.replace(/&/g,'&amp;')+'</td><td>'+x.p+'</td></tr>'; }); $('pr').innerHTML=h+'</table>'; window.print(); });
+})();
+</script></body></html>
