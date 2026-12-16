@@ -19,7 +19,7 @@ html{-webkit-text-size-adjust:100%; font-size:14px}
 .brand{display:flex; align-items:center; flex-wrap:wrap; gap:8px 14px}
 .btxt{display:flex; flex-direction:column; justify-content:center; flex:1 1 0; min-width:0; min-height:64px}
 .btxt h1{letter-spacing:.01em; text-decoration:none; border-bottom:2px solid currentColor; padding-bottom:4px; align-self:flex-start; width:max-content; max-width:100%}
-.icut{display:inline-block; width:.22em; height:.71em; margin:0 .035em; background:currentColor; vertical-align:baseline; clip-path:polygon(0 0,94% 0,0 29%,0 40.5%,100% 12.3%,100% 100%,0 100%)}
+.icut{display:inline-block; width:.22em; height:.71em; margin:0 .035em; vertical-align:baseline; fill:currentColor; color:inherit; overflow:visible}
 #brandTag{margin-top:3px!important; font-size:.9rem; letter-spacing:.02em}
 .whorow{display:flex; flex:0 0 100%; align-items:center; justify-content:space-between; gap:8px}
 .whorow #who{margin:0; flex:1 1 auto; min-width:0; text-align:left; font-weight:700; font-size:1rem; color:#0b2540}
@@ -1150,7 +1150,7 @@ function brandTitleSet(h,t){
   h.textContent=''; h.dataset.t=t; h.setAttribute('aria-label',t);
   String(t).split(/([A-Z]{2,})/).forEach(function(part,i){
     if(i%2===0){ if(part) h.append(document.createTextNode(part)); return; }
-    part.split('').forEach(function(ch){ if(ch==='I'){ var sp=document.createElement('span'); sp.className='icut'; sp.setAttribute('aria-hidden','true'); h.append(sp); } else h.append(document.createTextNode(ch)); });
+    part.split('').forEach(function(ch){ if(ch==='I'){ var NS='http://www.w3.org/2000/svg', sp=document.createElementNS(NS,'svg'), pg=document.createElementNS(NS,'polygon'); sp.setAttribute('class','icut'); sp.setAttribute('aria-hidden','true'); sp.setAttribute('viewBox','0 0 100 100'); sp.setAttribute('preserveAspectRatio','none'); pg.setAttribute('points','0,0 94,0 0,29 0,40.5 100,12.3 100,100 0,100'); pg.setAttribute('fill','currentColor'); sp.appendChild(pg); h.append(sp); } else h.append(document.createTextNode(ch)); });
   });
 }
 function brandFit(pass){
