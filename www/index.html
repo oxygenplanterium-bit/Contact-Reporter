@@ -1909,8 +1909,9 @@ function focusCard(wrap){
   var pid=accountOwner?(viewAs||uid):uid; if(!pid||(accountOwner&&pid===uid)) return;
   var set=recogSet(pid); if(!set||!set.tot||set.r>=5) return;
   var pend=recogPending(pid)||{}, left=set.items.filter(function(x){ return pend[x.id]; });
+  if(!left.length||left.length>5) return;
   var nm=(users[pid]&&users[pid].n)||'';
-  var bx=rcBox(wrap,'Focus',['These are the contacts of your current set that are still waiting for a call.','Call every one of them to complete the set and earn the next gold star.']);
+  var bx=rcBox(wrap,'Focus',['This card appears when only five or fewer contacts of your current set are still waiting for a call.','Call every one of them to complete the set and earn the next gold star.']);
   bx.append(rcLine('Set '+(set.r+1),set.done+' Of '+set.tot+' Called'),recogBar(set.done,set.tot));
   if(!left.length){ bx.append(rcNote('All contacts of this set are called. The star arrives with the next call.')); return; }
   bx.append(rcNote(left.length+(left.length===1?' contact is':' contacts are')+' left'+(accountOwner&&nm?' for '+nm:'')+' to earn gold star '+(set.r+1)+'.'));
