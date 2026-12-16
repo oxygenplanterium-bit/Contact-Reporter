@@ -1660,7 +1660,8 @@ function launchCard(body){
 }
 var formsShow=false, formsData=null, formsErr='', formsOpen={};
 function formCount(f){ var n=0; (f.data||[]).forEach(function(c){ n+=(c.c||[]).length; }); return n; }
-async function formsLoad(){ try{ formsData=await window.crForms.list(); formsErr=''; }catch(e){ formsData=[]; formsErr='Could not load. Run docs/CATEGORY_FORMS.sql in Supabase first.'; } sig=''; render(); }
+async function formsLoad(){ try{ formsData=await window.crForms.list(); formsErr=''; formsMarkSeenQuiet(); }catch(e){ formsData=[]; formsErr='Could not load. Run docs/CATEGORY_FORMS.sql in Supabase first.'; } sig=''; render(); }
+function formsMarkSeenQuiet(){ var m=0; (formsData||[]).forEach(function(f){ m=Math.max(m,new Date(f.at).getTime()); }); try{ localStorage.setItem('crFormsSeen',String(Math.max(m,formsSeen()))); }catch(e){} }
 function formPdf(f){
   var doc=new PDF.Doc(), g='0 0.4 0.15', when=new Date(f.at);
   doc.title('Category Contacts',{size:24,color:g,after:4,ul:true});
@@ -1673,8 +1674,30 @@ function formPdf(f){
     list.forEach(function(x,i){ doc.row([String(i+1),x.n||'',x.p||''],xs,ws,{size:10.5,fill:i%2?'1 1 1':'0.93 0.97 0.94'}); }); });
   return doc.build('Category Contacts - '+f.name);
 }
+var formsPollOn=false, formsInit=false;
+function formsSeen(){ var v=0; try{ v=Number(localStorage.getItem('crFormsSeen')); }catch(e){} return v||0; }
+function formsNew(){ var sn=formsSeen(); return (formsData||[]).filter(function(f){ return new Date(f.at).getTime()>sn; }); }
+function formsMarkSeen(){ var m=0; (formsData||[]).forEach(function(f){ m=Math.max(m,new Date(f.at).getTime()); }); try{ localStorage.setItem('crFormsSeen',String(Math.max(m,Date.now()))); }catch(e){} sig=''; render(); }
+async function formsPoll(){
+  if(!accountOwner) return;
+  try{ var prev=formsNew().length; var had=!!formsData; formsData=await window.crForms.list(); formsErr='';
+    try{ if(localStorage.getItem('crFormsSeen')===null) localStorage.setItem('crFormsSeen',String(Date.now())); }catch(e){}
+    var now=formsNew(); if(had&&formsInit&&now.length>prev) alertNotify('New category form from '+now[0].name);
+    formsInit=true; if(now.length!==prev||!had){ sig=''; render(); }
+  }catch(e){}
+}
+function formsPollStart(){ if(formsPollOn||!accountOwner) return; formsPollOn=true; setTimeout(formsPoll,3000); setInterval(function(){ if(!document.hidden) formsPoll(); },60000); }
+function formsHomeCard(body){
+  var nw=formsNew(); if(!nw.length) return;
+  var c=mk('div','card'); c.style.cssText='display:flex;flex-direction:column;gap:8px;padding:10px 12px;margin-bottom:8px;border-color:var(--warn)';
+  c.append(mk('b',null,'New Category Forms ('+nw.length+')'));
+  nw.slice(0,10).forEach(function(f){ var t=new Date(f.at), r=mk('div'); r.style.cssText='display:flex;flex-direction:column;gap:6px;padding-top:6px;border-top:1px solid var(--line)';
+    r.append(mk('div',null,f.name),mk('div','pmeta',formCount(f)+' contacts - '+fmtIso(dayKey(t.getTime()))+' at '+fmtTime(t.getTime())));
+    var ac=mk('div','sline'); ac.append(btn('PDF',async function(){ try{ await savePdf(formPdf(f),'category-contacts-'+String(f.name).replace(/[^A-Za-z0-9]+/g,'-').slice(0,30)+'.pdf',true); }catch(e){ toast('Could not make the PDF.'); } },'primary')); r.append(ac); c.append(r); });
+  c.append(btn('Mark All As Seen',formsMarkSeen,'')); body.append(c);
+}
 function formsCard(c){
-  var hb=btn('Received Forms'+(formsData?' ('+formsData.length+')':''),function(){ formsShow=!formsShow; if(formsShow&&!formsData) formsLoad(); else { sig=''; render(); } },''); hb.className+=' bigbtn usersbtn'; hb.setAttribute('aria-expanded',formsShow); hb.style.cssText+=';width:100%;min-height:42px;font-size:.9rem;font-weight:700;margin:0'; c.append(hb);
+  var hb=btn('Received Forms'+(formsData?' ('+formsData.length+')':''),function(){ formsShow=!formsShow; if(formsShow&&!formsData) formsLoad(); else { if(formsShow) formsMarkSeenQuiet(); sig=''; render(); } },''); hb.className+=' bigbtn usersbtn'; hb.setAttribute('aria-expanded',formsShow); hb.style.cssText+=';width:100%;min-height:42px;font-size:.9rem;font-weight:700;margin:0'; c.append(hb);
   if(!formsShow) return;
   var rf=btn('Refresh',function(){ formsLoad(); },''); rf.style.cssText+=';width:100%;min-height:38px;margin:0'; c.append(rf);
   if(formsErr) c.append(mk('p','pmeta',formsErr));
@@ -2063,6 +2086,7 @@ function viewHm(body){
         r.append(ac); pc.append(r); });
       body.append(pc); }
   }
+  if(isOwner){ try{ formsHomeCard(body); }catch(er){} }
   try{ recogCard(body); }catch(er){}
   if(!body.children.length) body.append(mk('p','pmeta','Nothing to show here yet.'));
 }
@@ -2720,7 +2744,7 @@ function startData(){
   watchUsers(); watchCaptains();
   try{ watchPrefix('cr/sent/',function(list){ sentLog=listToMap(list,'cr/sent/'); sig=''; render(); }); }catch(e){}
   if(accountOwner){ try{ watchPrefix('cr/policy/',function(list){ policyLog=listToMap(list,'cr/policy/'); sig=''; render(); }); }catch(e){} } else { try{ var pr=db.doc('cr/policy/'+uid); pr.get().then(function(s){ if(!s.exists&&policyOk()) policyRecord(); }).catch(function(){}); }catch(e){} }
-  watchCats();
+  watchCats(); formsPollStart();
   try{ db.doc('cr/pdfs').onSnapshot(function(sn){ var d=sn.exists&&sn.data(); pdfLib=(d&&d.l)||{}; sig=''; render(); },function(){}); }catch(e){}
   if(accountOwner){ try{ watchPrefix('cr/aplog/',function(list){ aplog=listToMap(list,'cr/aplog/'); sig=''; render(); }); }catch(e){} }
   if(accountOwner) watchPrefix('cr/pay/',function(list){ claims=listToMap(list,'cr/pay/'); alertCheck(); render(); });
