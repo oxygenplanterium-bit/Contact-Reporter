@@ -262,11 +262,17 @@ window.crForms = {
     await ready;
     let r = await sb.from('form_secret').select('k').eq('id', 1).maybeSingle();
     if (r.error) throw mapErr(r.error);
-    if (r.data && r.data.k) return r.data.k;
-    const k = (crypto.randomUUID ? crypto.randomUUID() : String(Date.now()) + Math.random()).replace(/-/g, '');
+    if (r.data && r.data.k && r.data.k.length <= 12) return r.data.k;
+    const al = 'abcdefghjkmnpqrstuvwxyz23456789'; let k = ''; const rb = crypto.getRandomValues(new Uint8Array(10)); for (let i = 0; i < 10; i++) k += al[rb[i] % al.length];
     const w = await sb.from('form_secret').upsert({ id: 1, k });
     if (w.error) throw mapErr(w.error);
     return k;
+  },
+  async publish(cats) {
+    await ready;
+    const r = await sb.from('form_secret').update({ cats }).eq('id', 1);
+    if (r.error) throw mapErr(r.error);
+    return true;
   },
   async list() {
     await ready;

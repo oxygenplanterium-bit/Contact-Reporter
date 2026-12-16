@@ -34,3 +34,12 @@ begin
 end $$;
 revoke all on function public.submit_cat_form(text, text, jsonb) from public;
 grant execute on function public.submit_cat_form(text, text, jsonb) to anon, authenticated;
+
+-- 4. (Short link) The form now reads its category list from the server, so the link only carries a short code.
+alter table public.form_secret add column if not exists cats jsonb;
+create or replace function public.get_cat_form(p_key text) returns jsonb
+language sql stable security definer set search_path = public as $$
+  select cats from public.form_secret where k = p_key limit 1
+$$;
+revoke all on function public.get_cat_form(text) from public;
+grant execute on function public.get_cat_form(text) to anon, authenticated;
