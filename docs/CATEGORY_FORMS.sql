@@ -27,7 +27,8 @@ language sql stable security definer set search_path = public as $$
     select 1 from public.docs u
     where u.path = 'cr/users/' || auth.uid()::text
       and coalesce(u.data ->> 'st', '') = 'ok'
-      and (coalesce(u.data ->> 'rl', '') = 'su' or coalesce(u.data ->> 'mn', 'false') = 'true'))
+      and (coalesce(u.data ->> 'rl', '') = 'su' or coalesce(u.data ->> 'mn', 'false') = 'true'
+        or exists (select 1 from jsonb_each_text(case when jsonb_typeof(u.data -> 'ac') = 'object' then u.data -> 'ac' else '{}'::jsonb end) e where e.value = 'true')))
 $$;
 grant execute on function public.can_see_all_forms() to authenticated;
 
