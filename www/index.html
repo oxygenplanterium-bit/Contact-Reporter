@@ -1452,7 +1452,7 @@ function captainsCard(body){
 }
 function viewSet(body){ if(isOwner) viewSetOwner(body); else { captainsCard(body); if(acOk('apr')) alertCard(body); if(acOk('sum')) sumCard(body); if(acOk('dash')) dashCard(body); if(acOk('cats')) catCard(body); pdfLibCard(body); sentLogCard(body); } acctCard(body); }
 var IC_AC='<path d="M12 3l8 3v5c0 5-3.4 8.4-8 10-4.6-1.6-8-5-8-10V6z"/><path d="M9 12l2 2 4-4"/>';
-var AC_LIST=[['apr','Approve New Users','Get the new sign-up alert on the home screen and approve or reject new users, the same as the owner'],['sum','Daily And Weekly Summary','The daily and weekly summary of calls for all users'],['dash','Captains Dashboard','The whole dashboard with all captains and charts'],['logs','All Call Logs','See every user and captain call log, including their own'],['cats','Edit Categories','Edit Open Categories and Closed Categories and make their flyers'],['grp','Group Call Logs Report','See all call logs by group, with the group filter, and download the group report'],['cts','All Contacts','See all contacts and groups, the same as the owner sees them (view only)'],['cadd','Add Contacts','Add new contacts. Also shows them all contacts'],['casg','Assign Contacts','Assign contacts to users. Also shows them all contacts'],['tgasg','Assign Contacts By Tag','Assign all contacts that carry a chosen tag to any user in one tap. Also shows them all contacts'],['cimp','Import Contacts','Import contacts from the phone or a file. Also shows them all contacts'],['pdf','Add PDF Or JPG Files','Add and delete PDF or JPG files in the Files To Share list'],['frm','Received Forms','See the Open Categories form replies of all users, view them and share them as PDF'],['rep','Download Full Report','Download the whole detailed report of all users and captains, including their own']];
+var AC_LIST=[['apr','Approve New Users','Get the new sign-up alert on the home screen and approve or reject new users, the same as the owner'],['sum','Daily And Weekly Summary','The daily and weekly summary of calls for all users'],['dash','Captains Dashboard','The whole dashboard with all captains and charts'],['logs','All Call Logs','See every user and captain call log, including their own'],['cats','Edit Categories','Edit Open Categories and Closed Categories and make their flyers'],['grp','Group Call Logs Report','See all call logs by group, with the group filter, and download the group report'],['cts','All Contacts','See all contacts and groups, the same as the owner sees them (view only)'],['cadd','Add Contacts','Add new contacts. Also shows them all contacts'],['casg','Assign Contacts','Assign contacts to users. Also shows them all contacts'],['tgasg','Assign Contacts By Tag','Assign all contacts that carry a chosen tag to any user in one tap. Also shows them all contacts'],['cimp','Import Contacts','Import contacts from the phone or a file. Also shows them all contacts'],['pdf','Add PDF Or JPG Files','Add and delete PDF or JPG files in the Files To Share list'],['both','View Both Chapters','Shows the Royals and Krowns switch at the top and lets this person work in both chapters. This does not make the person a SuperUser'],['frm','Received Forms','See the Open Categories form replies of all users, view them and share them as PDF'],['rep','Download Full Report','Download the whole detailed report of all users and captains, including their own']];
 function acText(u){ var a=(u&&u.ac)||{}, n=AC_LIST.filter(function(x){ return a[x[0]]===true; }).map(function(x){ return x[1]; }); return n.length?'Access: '+n.join(', '):''; }
 function accessDlg(id){
   if(users[id]&&users[id].ac&&users[id].ac.ctm!==undefined) putDoc('cr/users/'+id,{ac:{ctm:null}});
@@ -1501,7 +1501,7 @@ function pmDlg(id,u,ul){
   openDlg(d);
 }
 function supU(u){ return !!(u&&(u.rl==='su'||hasAc(u))); }
-function hasAc(u){ var a=(u&&u.ac)||{}; return AC_LIST.some(function(x){ return a[x[0]]===true; }); }
+function hasAc(u){ var a=(u&&u.ac)||{}; return AC_LIST.some(function(x){ return x[0]!=='both'&&a[x[0]]===true; }); }
 function usersCard(body){
   var all=okUsers(), sup=all.filter(function(it){ return hasAc(it[1]); }), reg=all.filter(function(it){ return !hasAc(it[1]); });
   usersBox(body,all,'Users','u'); if(sup.length) usersBox(body,sup,'Super Users','s');
@@ -1652,7 +1652,7 @@ function alertCard(body){
 /* ---------- category tables and flyers (owner) ---------- */
 var aplog={}, cats={c:{},o:{},kc:{},ko:{},u:0,amb:null,ambs:{},launch:''}, catShow={c:false,o:false}, catBusy=false;
 var curCh=(function(){ try{ return localStorage.getItem('crCh')==='k'?'k':'r'; }catch(e){ return 'r'; } })();
-function chOf(u){ var c=(u&&u.chs)||{}, o=[]; if(c.r===true) o.push('r'); if(c.k===true) o.push('k'); return o.length?o:['r']; }
+function chOf(u){ if(u&&u.ac&&u.ac.both===true) return ['r','k']; var c=(u&&u.chs)||{}, o=[]; if(c.r===true) o.push('r'); if(c.k===true) o.push('k'); return o.length?o:['r']; }
 function myChs(){ return (accountOwner||isOwner)?['r','k']:chOf(me); }
 function chEnt(c){ var chs=(settings&&settings.chapters)||{}, ids=Object.keys(chs).filter(function(k){ return chs[k]&&chs[k].n; }).sort(function(a,b){ return String(chs[a].d||'9999').localeCompare(String(chs[b].d||'9999')); }), pick=null;
   ids.forEach(function(k){ if(!pick&&chs[k].s===c) pick=chs[k]; }); if(pick) return pick;
