@@ -1793,10 +1793,11 @@ function formsCard(c){
     c.append(r); });
 }
 function catCard(body){
+  var chW=null;
   if(isOwner){ ambCard(body); launchCard(body); }
   [['c','Closed Categories','Royals Chapter'],['o','Open Categories',''],['kc','Closed Categories','Krowns Chapter'],['ko','Open Categories','']].forEach(function(sec){
     var k=sec[0], kind=k.slice(-1), chk=k.charAt(0)==='k'?'k':'r', rows=catRows(k), c=mk('div','card');
-    if(sec[2]){ var chh=mk('div',null,sec[2]); chh.style.cssText='font-weight:800;font-size:1rem;margin:14px 2px 0;color:#0b2540'; body.append(chh); } c.style.cssText='display:flex;flex-direction:column;gap:8px;margin-top:10px';
+    if(sec[2]){ chW=mk('div'); chW.style.cssText='border:1px solid #1f8a4c;border-radius:14px;padding:0 10px 12px;margin-top:16px;overflow:hidden'; var chh=mk('div',null,sec[2]); chh.style.cssText='background:#1f8a4c;color:#fff;text-align:center;font-weight:800;font-size:1rem;padding:8px 10px;margin:0 -10px 4px'; chW.append(chh); body.append(chW); } c.style.cssText='display:flex;flex-direction:column;gap:8px;margin-top:10px';
     var hb=btn(sec[1]+' ('+rows.length+')',function(){ catShow[k]=!catShow[k]; sig=''; render(); },''); hb.className+=' bigbtn usersbtn'; hb.setAttribute('aria-expanded',catShow[k]); hb.style.cssText+=';width:100%;min-height:42px;font-size:.9rem;font-weight:700;margin:0'; c.append(hb);
     var cf=btn('Create '+sec[1]+' Flyer',function(){ catSave(k); },'primary'); cf.style.cssText+=';width:100%;min-height:42px;font-size:.9rem;font-weight:700;margin:0'; c.append(cf);
     if(kind==='o'&&isOwner){ var fb=btn('Share Open Categories Form',async function(){ var L=await catFormLink(chk); if(!L) return; if(navigator.share){ try{ await navigator.share({title:'Contacts For Open Categories',text:'BNIHDB - Contacts For Open Categories - please add your contacts here: '+L}); return; }catch(e){ return; } } try{ await navigator.clipboard.writeText('BNIHDB - Contacts For Open Categories - please add your contacts here: '+L); toast('Link copied. Paste it in WhatsApp.'); }catch(e){ prompt('Copy this link:',L); } },''); fb.style.cssText+=';width:100%;min-height:42px;font-size:.9rem;font-weight:700;margin:0'; c.append(fb);
@@ -1811,7 +1812,7 @@ function catCard(body){
         var pt={u:Date.now()}; pt[k]={}; pt[k]['r'+Date.now().toString(36)+Math.random().toString(36).slice(2,5)]=mi?{m:mn,c:cn,at:Date.now()}:{c:cn,at:Date.now()}; if(await putDoc('cr/cats',pt,{c:{},o:{}})){ ci.value=''; if(mi) mi.value=''; toast('Row added'); } },'primary'));
       c.append(mk('p','pmeta','The flyer is saved in the Files list as "'+sec[1]+'" and can be shared to contacts.'+(kind==='o'?' Only the first 25 rows appear on the flyer.':'')));
     }
-    body.append(c); });
+    (chW||body).append(c); });
 }
 /* ---------- captains dashboard (owner) ---------- */
 var dsh={per:7,data:null,key:'',busy:false}, DSH_OUT=[['spoke','Spoke','var(--v1)'],['noans','No answer','var(--v2)'],['busy','Busy','var(--v3)'],['wrong','Wrong number','var(--v4)'],['off','Switched off','var(--v5)'],['cb','Call back later','var(--v6)'],['','Report pending','var(--vg)']];
