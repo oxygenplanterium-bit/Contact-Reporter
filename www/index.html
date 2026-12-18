@@ -658,12 +658,12 @@ function pdfPicker(parent){
   if(!pdfShow){ parent.append(c); return; }
   var cur=pdfCur(); if(cur) pdfPrefetch(pdfSel);
   var hd=document.createElement('button'); hd.type='button'; hd.className='btn'; hd.setAttribute('aria-expanded',String(pdfOpen)); hd.style.cssText='display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;min-height:40px;text-align:left;background:#111;color:#fff;border-color:#6fa8dc';
-  hd.append(mk('span',null,cur?(cur.t||'File'):'None'),mk('span',null,pdfOpen?'▴':'▾'));
+  hd.append(mk('span',null,cur?((cur.t||'File')+(cur.ch==='k'?' (Krowns)':'')):'None'),mk('span',null,pdfOpen?'▴':'▾'));
   hd.addEventListener('click',function(){ pdfOpen=!pdfOpen; sig=''; render(); }); c.append(hd);
   if(pdfOpen){ var lst=mk('div'); lst.style.cssText='display:flex;flex-direction:column;gap:4px;max-height:260px;overflow-y:auto';
     var nb=mk('button','pickopt','None'); nb.type='button'; nb.style.cssText='min-height:46px;padding:8px 12px;text-align:left;border:2px solid '+(!pdfCur()?'var(--accent)':'transparent')+';background:#4b5563;color:#fff;font-size:1.1rem;font-weight:700;letter-spacing:.2px';
     nb.addEventListener('click',function(){ pdfSel=''; try{ localStorage.removeItem('crPdfSel'); }catch(e){} pdfOpen=false; sig=''; render(); }); lst.append(nb);
-    l.forEach(function(it,ix){ var on=pdfSel===it[0], b=mk('button','pickopt',it[1].t||'File'); b.type='button'; b.style.cssText='min-height:38px;padding:8px 12px;text-align:left;border:2px solid '+(on?'var(--accent)':'transparent')+';background:'+(ix%2?'#6b34a3':'#2457a8')+';color:#fff;font-size:1.1rem;font-weight:700;letter-spacing:.2px;min-height:46px;';
+    l.forEach(function(it,ix){ var on=pdfSel===it[0], b=mk('button','pickopt',(it[1].t||'File')+(it[1].ch==='k'?' (Krowns)':'')); b.type='button'; b.style.cssText='min-height:38px;padding:8px 12px;text-align:left;border:2px solid '+(on?'var(--accent)':'transparent')+';background:'+(ix%2?'#6b34a3':'#2457a8')+';color:#fff;font-size:1.1rem;font-weight:700;letter-spacing:.2px;min-height:46px;';
       if(on) b.setAttribute('aria-pressed','true');
       b.addEventListener('click',function(){ pdfSel=on?'':it[0]; try{ localStorage.setItem('crPdfSel',pdfSel); }catch(e){} pdfOpen=false; if(pdfSel) pdfPrefetch(pdfSel); sig=''; render(); });
       var bg=(ix%2?'#6b34a3':'#2457a8'), sb=iconBtn('Share file',IC_SHARE,function(){ msStart(it[0]); },'#fff'); sb.style.cssText+=';width:50px;height:auto;min-height:46px;background:'+bg+';border-radius:8px;flex:0 0 50px'; sb.querySelector('svg').setAttribute('width','22'); sb.querySelector('svg').setAttribute('height','22');
@@ -720,7 +720,15 @@ function pdfLibCard(body){
   th.append(swl); c.append(th);
   if(!libShow){ body.append(c); return; }
   if(!canAdd&&!pdfList().length) c.append(mk('p','pmeta','No files have been added yet.'));
-  pdfList().forEach(function(it){ var id=it[0], d=it[1], r=mk('div','sline'); r.style.cssText='display:flex;align-items:center;justify-content:space-between;gap:8px;border-top:1px solid var(--line);padding-top:6px';
+  [['r','Royals Chapter'],['k','Krowns Chapter']].forEach(function(x){ pdfLibSection(c,x[0],x[1],canAdd); });
+  body.append(c);
+}
+function pdfLibSection(c0,chId,title,canAdd){
+  var items=pdfList().filter(function(it){ return (it[1].ch||'r')===chId; });
+  var c=mk('div'); c.style.cssText='display:flex;flex-direction:column;gap:8px;padding:10px;border:1px solid #6fa8dc;border-radius:12px;background:rgba(255,255,255,.35);margin-top:4px';
+  if(!canAdd&&!items.length) return;
+  c.append(mk('b',null,title));
+  items.forEach(function(it){ var id=it[0], d=it[1], r=mk('div','sline'); r.style.cssText='display:flex;align-items:center;justify-content:space-between;gap:8px;border-top:1px solid var(--line);padding-top:6px';
     var nm=mk('span',null,d.t||'PDF'); nm.style.cssText='flex:1;min-width:0;overflow-wrap:anywhere'; r.append(nm);
     var dl=btn('Delete',function(){},'danger'); dl.addEventListener('click',function(){ arm(dl,'pdf'+id,'Delete',async function(){ try{ var f=await window.claude.use('files'); if(d.p) await f.remove(d.p); }catch(e){} var pt={l:{}}; pt.l[id]=null; if(await putDoc('cr/pdfs',pt,{l:{}})){ if(pdfSel===id){ pdfSel=''; try{ localStorage.removeItem('crPdfSel'); }catch(e){} } toast('File deleted'); } }); }); var shb=iconBtn('Share file',IC_SHARE,function(){ pdfShare(id); },'var(--ink)'); shb.style.width='40px'; shb.style.height='40px'; shb.style.border='1px solid var(--line)'; var gp=mk('div'); gp.style.cssText='display:flex;align-items:center;gap:8px;flex:none'; var edb=iconBtn('Edit',IC_EDIT,function(){ pdfEditDlg(id,d); },'var(--ink)'); edb.style.width='40px'; edb.style.height='40px'; edb.style.border='1px solid var(--line)'; if(canAdd) gp.append(edb,shb,dl); else gp.append(shb); r.append(gp); c.append(r); });
   var ti=document.createElement('input'); ti.type='text'; ti.placeholder='Name for this file'; ti.autocomplete='off'; ti.maxLength=60;
@@ -732,12 +740,12 @@ function pdfLibCard(body){
     if(!/^(application\/pdf|image\/(jpeg|png|webp))$/.test(f.type)){ toast('Only PDF or image files (JPG, PNG, WebP) can be added'); return; }
     if(f.size>20*1024*1024){ toast('This file is larger than 20 MB'); return; }
     var t=cleanName(ti.value); up.disabled=true; up.textContent='Uploading...';
-    try{ var fs=await window.claude.use('files'); if(!fs) throw new Error('x'); var r=await fs.upload(f.name,f); var pt={l:{}}; pt.l['p'+Date.now().toString(36)]={t:t,u:r.url,p:r.path,at:Date.now()}; if(await putDoc('cr/pdfs',pt,{l:{}})){ toast('File added'); ti.value=''; fi.value=''; } }
+    try{ var fs=await window.claude.use('files'); if(!fs) throw new Error('x'); var r=await fs.upload(f.name,f); var pt={l:{}}; pt.l['p'+Date.now().toString(36)]={t:t,u:r.url,p:r.path,at:Date.now(),ch:chId}; if(await putDoc('cr/pdfs',pt,{l:{}})){ toast('File added'); ti.value=''; fi.value=''; } }
     catch(e){ toast('Could not upload. Run the new SQL in Supabase first.',4500); }
     up.disabled=false; up.textContent='Upload File'; },'primary');
   fi.addEventListener('change',function(){ if(fi.files&&fi.files[0]) up.click(); });
-  if(!canAdd){ body.append(c); return; }
-  c.append(ti,fi,up); body.append(c);
+  if(!canAdd){ c0.append(c); return; }
+  c.append(ti,fi,up); c0.append(c);
 }
 /* ---------- dialer ---------- */
 var CALL_KEY='crCallPend';
