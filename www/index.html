@@ -1396,12 +1396,13 @@ function acctCard(body){
 var cptShow=false, cptOpen={};
 function capContacts(cid){ var out={}; Object.keys(groups).forEach(function(gid){ var g=groups[gid]||{}; if(gid==='none'||(g.to||[]).indexOf(cid)<0) return; var c=g.ct||{}; Object.keys(c).forEach(function(id){ if(c[id]&&c[id].n) out[id]={id:id,n:c[id].n,p:c[id].p||''}; }); }); return Object.keys(out).map(function(k){ return out[k]; }).sort(function(x,y){ return x.n.localeCompare(y.n); }); }
 function captainsCard(body){
-  var cl=capList(); if(!cl.length) return;
+  var cl=capList(); if(!cl.length&&!capLead()) return;
   var cb=btn("Captains' Contacts ("+cl.length+')',function(){ cptShow=!cptShow; sig=''; render(); },''); cb.className+=' bigbtn usersbtn'; cb.setAttribute('aria-pressed',cptShow); cb.setAttribute('aria-expanded',cptShow);
   var ar=document.createElement('span'); ar.setAttribute('aria-hidden','true'); ar.style.cssText='display:inline-block;line-height:0;transition:transform .15s;'+(cptShow?'transform:rotate(180deg)':''); ar.innerHTML='<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>';
   var tx=mk('span',null,cb.textContent); cb.textContent=''; cb.append(tx,ar); cb.style.cssText+=';width:100%;min-height:42px;font-size:.9rem;font-weight:700;display:flex;align-items:center;justify-content:center;box-sizing:border-box;margin:0'; var grp=mk('div'); grp.style.cssText='display:flex;flex-direction:column;gap:2px'; var hc=mk('div','card'); hc.style.cssText='padding:8px 10px'; hc.append(cb); grp.append(hc); body.append(grp);
   if(!cptShow) return;
-  var wrap=mk('div'); wrap.style.cssText='display:flex;flex-direction:column;gap:0;margin:0';
+  var wrap=mk('div');
+  if(!cl.length){ var em=mk('p','pmeta','No users are placed under you yet. The Owner places users under a main user or SuperUser in Settings, Users.'); em.style.padding='6px 10px'; grp.append(em); return; } wrap.style.cssText='display:flex;flex-direction:column;gap:0;margin:0';
   var srcM=capSrc(), inIds={}; cl.forEach(function(it){ inIds[it[0]]=1; });
   var sups=cl.filter(function(x){ return supU(x[1]); }), mains=cl.filter(function(x){ return !supU(x[1])&&x[1].mn===true; }), ord=[], under={};
   sups.forEach(function(sp0){ ord.push(sp0); cl.forEach(function(x){ if(!supU(x[1])&&x[1].mn!==true&&x[1].sp===sp0[0]&&!x[1].pm&&ord.indexOf(x)<0){ ord.push(x); under[x[0]]=1; } }); });
@@ -2812,6 +2813,7 @@ function normName(x){ return String(x||'').toLowerCase().replace(/\s+/g,' ').tri
 function capName(){ return accountOwner?((viewAs&&users[viewAs]&&users[viewAs].n)||callerName()):callerName(); }
 function hasCapTag(t,name){ var nm=normName(name); if(!nm) return false; return String(t||'').split(/[,;]+/).some(function(x){ return normName(x)===nm; }); }
 function capSrc(){ return accountOwner?users:capUsers; }
+function capLead(){ var m0=accountOwner?users[viewAs||uid]:me; return !!(m0&&(m0.mn===true||supU(m0))); }
 function capList(){
   var src=capSrc(), meId0=accountOwner?(viewAs||uid):uid, mdoc=accountOwner?users[meId0]:me;
   if(mdoc&&(mdoc.mn===true||supU(mdoc))){
