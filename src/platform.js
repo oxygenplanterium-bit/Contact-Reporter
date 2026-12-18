@@ -258,19 +258,19 @@ const files = {
 
 /* Category contacts form: the secret code in the form link, and the replies people sent back (owner only). */
 window.crForms = {
-  async key() {
-    await ready;
-    let r = await sb.from('form_secret').select('k').eq('id', 1).maybeSingle();
+  async key(ch) {
+    await ready; const fid = ch === 'k' ? 2 : 1;
+    let r = await sb.from('form_secret').select('k').eq('id', fid).maybeSingle();
     if (r.error) throw mapErr(r.error);
     if (r.data && r.data.k && r.data.k.length <= 12) return r.data.k;
     const al = 'abcdefghjkmnpqrstuvwxyz23456789'; let k = ''; const rb = crypto.getRandomValues(new Uint8Array(10)); for (let i = 0; i < 10; i++) k += al[rb[i] % al.length];
-    const w = await sb.from('form_secret').upsert({ id: 1, k });
+    const w = await sb.from('form_secret').upsert({ id: fid, k });
     if (w.error) throw mapErr(w.error);
     return k;
   },
-  async publish(cats) {
+  async publish(cats, ch) {
     await ready;
-    const r = await sb.from('form_secret').update({ cats }).eq('id', 1);
+    const r = await sb.from('form_secret').update({ cats }).eq('id', ch === 'k' ? 2 : 1);
     if (r.error) throw mapErr(r.error);
     return true;
   },
