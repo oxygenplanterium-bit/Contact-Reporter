@@ -2813,7 +2813,9 @@ function capName(){ return accountOwner?((viewAs&&users[viewAs]&&users[viewAs].n
 function hasCapTag(t,name){ var nm=normName(name); if(!nm) return false; return String(t||'').split(/[,;]+/).some(function(x){ return normName(x)===nm; }); }
 function capSrc(){ return accountOwner?users:capUsers; }
 function capList(){
-  var src=capSrc(), me=accountOwner?(viewAs||uid):uid, mine={}; ctAll().forEach(function(it){ if(!hasCapTag(it[1].tg,capName())) return; var d=phone10(it[1].p); if(d.length===10) mine[d]=1; });
+  var src=capSrc(), meId0=accountOwner?(viewAs||uid):uid, mdoc=accountOwner?users[meId0]:me;
+  if(mdoc&&mdoc.mn===true) return Object.keys(src).filter(function(id){ var u=src[id]; return id!==meId0&&u&&u.st==='ok'&&u.pm===meId0; }).map(function(id){ return [id,src[id]]; }).sort(function(a,b){ return String(a[1].n||'').localeCompare(String(b[1].n||'')); });
+  var me=meId0, mine={}; ctAll().forEach(function(it){ if(!hasCapTag(it[1].tg,capName())) return; var d=phone10(it[1].p); if(d.length===10) mine[d]=1; });
   return Object.keys(src).filter(function(id){ var u=src[id]; return id!==me&&u&&u.st==='ok'&&mine[phone10(u.ph)]; }).map(function(id){ return [id,src[id]]; }).sort(function(a,b){ return String(a[1].n||'').localeCompare(String(b[1].n||'')); });
 }
 function watchCaptains(){ if(watchCaptains.done||accountOwner) return; watchCaptains.done=true; watchPrefix('cr/users/',function(list){ capUsers=listToMap(list,'cr/users/'); if(capSel&&!capList().some(function(it){ return it[0]===capSel; })){ capSel=''; logSub(); } sig=''; render(); }); }
