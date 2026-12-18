@@ -1648,9 +1648,14 @@ async function catSave(k){
   }catch(e){ toast('Could not save the flyer. Check the Supabase SQL is up to date.',4500); }
   catBusy=false;
 }
+var ambOpen=false;
 function ambCard(body){
-  var c=mk('div','card'); c.style.cssText='display:flex;flex-direction:column;gap:8px;margin-top:10px'; var rs=ambRows();
-  c.append(mk('b',null,'Launch Ambassadors On The Category Flyers'),mk('p','pmeta','These names and numbers appear at the bottom of the Closed Categories and Open Categories flyers. Create the flyers again after changing them.'));
+  var oc=mk('div','card'); oc.style.cssText='display:flex;flex-direction:column;gap:8px;margin-top:10px'; var rs=ambRows();
+  var c=mk('div'); c.style.cssText='display:flex;flex-direction:column;gap:8px'; c.hidden=!ambOpen;
+  var hl=mk('label','sw'), hi=document.createElement('input'); hi.type='checkbox'; hi.checked=ambOpen; hi.setAttribute('role','switch'); hi.setAttribute('aria-label','Show or hide the Launch Ambassadors'); hl.style.cssText+=';margin:0'; var ht=mk('b',null,'Launch Ambassadors On The Category Flyers'); hl.append(ht,hi,document.createElement('i'));
+  hi.addEventListener('change',function(){ ambOpen=hi.checked; c.hidden=!ambOpen; try{ hi.blur(); }catch(e){} });
+  oc.append(hl,c);
+  c.append(mk('p','pmeta','These names and numbers appear at the bottom of the Closed Categories and Open Categories flyers. Create the flyers again after changing them.'));
   rs.forEach(function(r,i){ var row=mk('div'); row.style.cssText='display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 10px;border:1px solid var(--line);border-radius:10px'; tint(row,i); var t=mk('div'); t.style.cssText='min-width:0;overflow-wrap:anywhere'; t.append(mk('b',null,r.n),mk('div','pmeta','Ph. No. '+r.p)); row.append(t);
     if(r.src!=='def'||rs.length===1){ var dl=btn('Delete',function(){},'danger'); dl.addEventListener('click',function(){ arm(dl,'amb'+r.id,'Delete',async function(){ var pt={}; if(r.src==='ambs'){ pt.ambs={}; pt.ambs[r.id]=null; } else pt.amb=null; if(r.src!=='def'&&await putDoc('cr/cats',pt,{c:{},o:{},u:0})) toast('Removed'); else if(r.src==='def') toast('This is the standard name. Add another name first.',4000); }); }); row.append(dl); }
     c.append(row); });
@@ -1659,7 +1664,7 @@ function ambCard(body){
     var pt={ambs:{}}, t0=Date.now(); rs.filter(function(r){ return r.src!=='ambs'; }).forEach(function(r,i){ pt.ambs['m'+t0.toString(36)+i]={n:r.n,p:r.p,at:t0-10+i}; }); if(rs[0].src==='amb') pt.amb=null;
     pt.ambs['a'+(t0+1).toString(36)+Math.random().toString(36).slice(2,4)]={n:n,p:ph,at:t0+1};
     if(await putDoc('cr/cats',pt,{c:{},o:{},u:0})){ ni.value=''; pi.value=''; toast('Ambassador added'); } },'primary'));
-  body.append(c);
+  body.append(oc);
 }
 function launchCard(body){
   var c=mk('div','card'); c.style.cssText='display:flex;flex-direction:column;gap:8px;margin-top:10px'; var di=document.createElement('input'); di.type='date'; di.value=/^\d{4}-\d{2}-\d{2}$/.test(cats.launch||'')?cats.launch:'2027-01-14';
