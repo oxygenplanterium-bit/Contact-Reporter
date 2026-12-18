@@ -689,6 +689,15 @@ function sentLogPdf(view){
       doc.text('Sent: '+fmtIso(dayKey(e.at))+', '+fmtTime(e.at)+'   By: '+(e.by||'-')+(e.k>1?'   Times: '+e.k:''),{size:9,indent:12}); }); });
   return doc.build(brandName()+' - Send Log');
 }
+var cardOpen={};
+function colCard(c,key,defOpen){
+  var t=c.firstChild; if(!t||c.dataset.col) return; c.dataset.col='1';
+  var open=(key in cardOpen)?!!cardOpen[key]:!!defOpen, rest=mk('div'); rest.style.cssText='display:flex;flex-direction:column;gap:8px'; rest.hidden=!open;
+  while(t.nextSibling) rest.append(t.nextSibling);
+  var hl=mk('label','sw'), hi=document.createElement('input'); hi.type='checkbox'; hi.checked=open; hi.setAttribute('role','switch'); hi.setAttribute('aria-label','Show or hide this card'); hl.style.cssText+=';margin:0'; t.style.margin='0';
+  hl.append(t,hi,document.createElement('i')); c.append(hl,rest);
+  hi.addEventListener('change',function(){ cardOpen[key]=hi.checked; rest.hidden=!hi.checked; try{ hi.blur(); }catch(e){} });
+}
 function sentLogCard(body){
   var view=sentView(), ids=Object.keys(view); if(!ids.length) return;
   var c=mk('div','card'); c.style.cssText='display:flex;flex-direction:column;gap:8px;margin-top:10px';
@@ -699,7 +708,7 @@ function sentLogCard(body){
     hb.append(mk('span',null,t+' ('+keys.length+' sent)'),mk('span',null,sentOpen[fid]?'▴':'▾')); hb.addEventListener('click',function(){ sentOpen[fid]=!sentOpen[fid]; sig=''; render(); }); c.append(hb);
     if(sentOpen[fid]){ keys.forEach(function(k){ var e=m[k]; var cc=ctGet(k); c.append(mk('div','pmeta',((cc&&cc.n)||e.n||'Contact')+' · '+fmtIso(dayKey(e.at))+' '+fmtTime(e.at)+(e.by?' · by '+e.by:'')+(e.k>1?' · sent '+e.k+' times':''))); });
       if(isOwner){ var cl=btn('Clear This Log',function(){},'danger'); cl.addEventListener('click',function(){ arm(cl,'sl'+fid,'Clear This Log',async function(){ if(await delDoc('cr/sent/'+fid)) toast('Send log cleared'); }); }); c.append(cl); } } });
-  body.append(c);
+  colCard(c,'sentlog'); body.append(c);
 }
 function pdfLibCard(body){
   var c=mk('div','card'); c.style.cssText='display:flex;flex-direction:column;gap:8px;margin-top:10px';
@@ -1241,7 +1250,7 @@ function brandCard(body){
   var vr=btn(on?'Show To Owner Only':'Show To All Users',async function(){ var nb=Object.assign({},(settings&&settings.brand)||{},{all:!on}); if(await putDoc('cr/settings',{brand:nb})) toast(on?'Only you see the changes':'All users now see the changes'); sig=''; render(); },on?'':'primary');
   var cl=btn('Remove Changes',async function(){ if(await putDoc('cr/settings',{brand:null})){ brandDraft=null; toast('Original title and logo restored'); } sig=''; render(); },'danger');
   var ar=mk('div','sline'); ar.append(vr,cl); c.append(mk('p','pmeta',on?'Now shown to all users.':'Now shown to the owner only.'),ar);
-  body.append(c);
+  colCard(c,'brand'); body.append(c);
 }
 function render(){
   brandApply();
@@ -1594,14 +1603,14 @@ function aplogCard(body){
   var c=mk('div','card'); c.style.cssText='display:flex;flex-direction:column;gap:6px;margin-top:10px'; c.append(mk('b',null,'Approval Records ('+l.length+')'));
   if(!l.length) c.append(mk('p','pmeta','No approvals recorded yet. From now on every approval and rejection is listed here with who did it.'));
   var bx=mk('div'); bx.style.cssText='display:flex;flex-direction:column;gap:5px;max-height:320px;overflow-y:auto'; l.slice(0,100).forEach(function(e,i){ var d=mk('div'); d.style.cssText='padding:6px 10px;border:1px solid var(--line);border-radius:10px'; tint(d,i); d.append(mk('b',null,(e.n||'User')+(e.ph?' · '+fmtPhone(e.ph):'')),mk('div','pmeta',(e.a==='rejected'?'Rejected':'Approved')+' by '+(e.bn||'Owner')+' on '+fmtIso(dayKey(e.at))+' at '+fmtTime(e.at))); bx.append(d); });
-  c.append(bx); body.append(c);
+  c.append(bx); colCard(c,'aplog'); body.append(c);
 }
 function alertCard(body){
   var cur=alertPending(), c=mk('div','card'); c.style.cssText='display:flex;flex-direction:column;gap:8px;margin-top:10px'; c.append(mk('b',null,'Activity Alerts'));
   if(!cur.length) c.append(mk('p','pmeta','No new sign-ups or payment claims.')); else cur.forEach(function(a,i){ var d=mk('div',null,a[1]); d.style.cssText='padding:6px 10px;border:1px solid var(--line);border-radius:10px;font-weight:600'; tint(d,i); c.append(d); });
   if(window.Notification&&Notification.permission!=='granted'&&Notification.permission!=='denied'){ var nb=btn('Turn On Notifications',async function(){ try{ await Notification.requestPermission(); }catch(e){} sig=''; render(); },'primary'); c.append(nb); }
   else if(window.Notification&&Notification.permission==='granted') c.append(mk('p','pmeta','Notifications are on for this device.'));
-  body.append(c);
+  colCard(c,'alerts',!!cur.length); body.append(c);
 }
 /* ---------- category tables and flyers (owner) ---------- */
 var aplog={}, cats={c:{},o:{},u:0,amb:null,ambs:{},launch:''}, catShow={c:false,o:false}, catBusy=false;
@@ -1669,7 +1678,7 @@ function ambCard(body){
 function launchCard(body){
   var c=mk('div','card'); c.style.cssText='display:flex;flex-direction:column;gap:8px;margin-top:10px'; var di=document.createElement('input'); di.type='date'; di.value=/^\d{4}-\d{2}-\d{2}$/.test(cats.launch||'')?cats.launch:'2027-01-14';
   c.append(mk('b',null,'Committed Chapter Launch Date'),mk('p','pmeta','This date appears above the green band at the bottom of the category flyers. Create the flyers again after changing it. Now showing: '+catLaunch()),fld('Launch Date',di),btn('Save Launch Date',async function(){ if(!di.value){ toast('Choose the launch date'); return; } if(await putDoc('cr/cats',{launch:di.value},{c:{},o:{},u:0})) toast('Launch date saved'); },'primary'));
-  body.append(c);
+  colCard(c,'launch'); body.append(c);
 }
 async function catFormLink(){
   var nm=catRows('o').slice(0,25).map(function(it){ return String(it[1].c||'').replace(/\|/g,' ').trim(); }).filter(Boolean); if(!nm.length){ toast('Add open categories first.'); return ''; }
@@ -2250,7 +2259,7 @@ function sheetsCard(body){
     var ac=mk('div','sline'); ac.append(btn('Change Captain',function(){ shCapDlg(id,s1); },'primary'));
     var dl=btn('Delete Sheet',function(){},'danger'); dl.addEventListener('click',function(){ arm(dl,'shd'+id,'Delete Sheet',async function(){ var o={}; o[id]=null; if(await putDoc('cr/settings',{sheets:o})) toast('Sheet deleted (contacts are not touched)'); }); }); ac.append(dl); el.append(ac); c.append(el);
   });
-  body.append(c);
+  colCard(c,'sheets'); body.append(c);
 }
 function spDlg(id){
   var u=users[id]; if(!u) return; var r=dlg('dlgSp'), d=r[0], b=r[1];
