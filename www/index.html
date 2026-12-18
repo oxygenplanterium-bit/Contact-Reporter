@@ -2814,7 +2814,11 @@ function hasCapTag(t,name){ var nm=normName(name); if(!nm) return false; return 
 function capSrc(){ return accountOwner?users:capUsers; }
 function capList(){
   var src=capSrc(), meId0=accountOwner?(viewAs||uid):uid, mdoc=accountOwner?users[meId0]:me;
-  if(mdoc&&mdoc.mn===true) return Object.keys(src).filter(function(id){ var u=src[id]; return id!==meId0&&u&&u.st==='ok'&&u.pm===meId0; }).map(function(id){ return [id,src[id]]; }).sort(function(a,b){ return String(a[1].n||'').localeCompare(String(b[1].n||'')); });
+  if(mdoc&&(mdoc.mn===true||supU(mdoc))){
+    var direct={}; Object.keys(src).forEach(function(id){ var u=src[id]; if(id!==meId0&&u&&u.st==='ok'&&(u.pm===meId0||u.sp===meId0)) direct[id]=1; });
+    Object.keys(src).forEach(function(id){ var u=src[id]; if(id!==meId0&&u&&u.st==='ok'&&u.pm&&direct[u.pm]&&src[u.pm]&&src[u.pm].mn===true&&supU(mdoc)) direct[id]=1; });
+    return Object.keys(direct).map(function(id){ return [id,src[id]]; }).sort(function(a,b){ return String(a[1].n||'').localeCompare(String(b[1].n||'')); });
+  }
   var me=meId0, mine={}; ctAll().forEach(function(it){ if(!hasCapTag(it[1].tg,capName())) return; var d=phone10(it[1].p); if(d.length===10) mine[d]=1; });
   return Object.keys(src).filter(function(id){ var u=src[id]; return id!==me&&u&&u.st==='ok'&&mine[phone10(u.ph)]; }).map(function(id){ return [id,src[id]]; }).sort(function(a,b){ return String(a[1].n||'').localeCompare(String(b[1].n||'')); });
 }
