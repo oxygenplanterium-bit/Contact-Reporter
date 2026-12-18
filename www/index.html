@@ -2249,7 +2249,7 @@ function sheetsCard(body){
   var ab=btn('Add Sheet',async function(){ var n=cleanName(ni.value).slice(0,40); if(!n){ toast('Type the sheet name'); return; } if(Object.keys(sh).some(function(k){ return String(sh[k].n).toLowerCase()===n.toLowerCase(); })){ toast('This sheet already exists'); return; } var o={}; o['s'+Date.now().toString(36)]={n:n}; try{ ni.blur(); }catch(e){} if(await putDoc('cr/settings',{sheets:o})){ ni.value=''; toast('Sheet added'); sig=''; render(); } },'primary');
   ar.append(ni,ab); c.append(ar);
   var ids=Object.keys(sh).filter(function(k){ return sh[k]&&sh[k].n; }).sort(function(a,b2){ return String(sh[a].n).localeCompare(String(sh[b2].n),undefined,{numeric:true}); });
-  var rowsS=ids.map(function(k){ return [k,sh[k]]; }); rowsS.push(['_none',{n:'Sheet With No Tags',none:true}]);
+  var rowsS=ids.map(function(k){ return [k,sh[k]]; }); rowsS.push(['_none',{n:'Contacts With No Tag',none:true}]);
   rowsS.forEach(function(rw,ix){
     var id=rw[0], s1=rw[1], cts=shContacts(s1.n,s1.none).sort(byName), el=mk('div'); el.style.cssText='display:flex;flex-direction:column;gap:4px;padding:8px 10px;border:1px solid var(--line);border-radius:10px'; tint(el,ix);
     var h=mk('div'); h.style.cssText='display:flex;justify-content:space-between;gap:8px;cursor:pointer'; h.setAttribute('role','button'); h.setAttribute('aria-expanded',!!shOpen[id]); h.append(mk('b',null,s1.n),mk('span','pmeta',cts.length+' contact'+(cts.length===1?'':'s'))); el.append(h);
