@@ -1889,8 +1889,8 @@ function dashCard(body){
   c.append(w); body.append(c); dshTip(c);
 }
 function viewSetOwner(body){
-  usersCard(body);
-  sumCard(body); dashCard(body); try{ sheetsCard(body); }catch(er){}
+  var uw=mk('div','card'); uw.style.cssText='display:flex;flex-direction:column;gap:8px;margin-top:10px'; usersCard(uw); try{ sheetsCard(uw,true); }catch(er){} body.append(uw);
+  sumCard(body); dashCard(body);
   var sbl=mk('label','sw'), sbi=document.createElement('input'); sbi.type='checkbox'; sbi.checked=subsOn(); sbi.setAttribute('role','switch'); sbi.setAttribute('aria-label','App subscription'); sbl.style.marginTop='8px'; sbl.append(mk('h2',null,'Subscription'),sbi,document.createElement('i')); sbl.style.cssText+=';margin:8px 0 0;padding:0 2px 0 0'; sbl.firstChild.style.margin='0';
       var npay=Object.keys(claims).filter(function(k){ return claims[k]&&claims[k].st==='pending'; }).length, sset=btn('Subscription Settings'+(npay?' ('+npay+')':''),subDlg,''); sset.className+=' bigbtn'; sset.style.marginTop='-8px'; sset.style.cssText+=';width:100%;min-height:42px;font-size:.9rem;font-weight:700;display:flex;align-items:center;justify-content:center;box-sizing:border-box';
       sbi.addEventListener('change',async function(){ var on=sbi.checked, st=settings||{}; try{ sbi.blur(); }catch(e){}
@@ -2266,8 +2266,9 @@ function shCapDlg(id,sh){
   go.addEventListener('click',async function(){ if(!sel.value){ er.textContent='Choose a captain.'; return; } if(!cts.length){ er.textContent='No contacts have this tag.'; return; } go.disabled=true; var ok=await assignContacts(sel.value,cts.map(function(x){ return x[0]; })); go.disabled=false; if(ok){ d.close(); toast(cts.length+' contact'+(cts.length===1?'':'s')+' moved'); sig=''; render(); } });
   openDlg(d);
 }
-function sheetsCard(body){
+function sheetsCard(body,inner){
   var sh=(settings&&settings.sheets)||{}, c=mk('div','card'); c.style.cssText='display:flex;flex-direction:column;gap:8px;padding:10px 12px;margin-top:10px';
+  if(inner){ c.className=''; c.style.cssText='display:flex;flex-direction:column;gap:8px;padding:2px 0;margin-top:2px'; }
   c.append(mk('b',null,'Sheets'),mk('p','pmeta','Add a sheet named like a tag. Every contact with that tag is shown under it, with its captain. Change Captain moves all of them in one tap.'));
   var ar=mk('div','sline'), ni=document.createElement('input'); ni.type='text'; ni.maxLength=40; ni.placeholder='Sheet Name (Same As The Tag)'; ni.autocomplete='off'; ni.style.flex='1';
   var ab=btn('Add Sheet',async function(){ var n=cleanName(ni.value).slice(0,40); if(!n){ toast('Type the sheet name'); return; } if(Object.keys(sh).some(function(k){ return String(sh[k].n).toLowerCase()===n.toLowerCase(); })){ toast('This sheet already exists'); return; } var o={}; o['s'+Date.now().toString(36)]={n:n}; try{ ni.blur(); }catch(e){} if(await putDoc('cr/settings',{sheets:o})){ ni.value=''; toast('Sheet added'); sig=''; render(); } },'primary');
