@@ -1402,7 +1402,11 @@ function captainsCard(body){
   var tx=mk('span',null,cb.textContent); cb.textContent=''; cb.append(tx,ar); cb.style.cssText+=';width:100%;min-height:42px;font-size:.9rem;font-weight:700;display:flex;align-items:center;justify-content:center;box-sizing:border-box;margin:0'; var grp=mk('div'); grp.style.cssText='display:flex;flex-direction:column;gap:2px'; var hc=mk('div','card'); hc.style.cssText='padding:8px 10px'; hc.append(cb); grp.append(hc); body.append(grp);
   if(!cptShow) return;
   var wrap=mk('div'); wrap.style.cssText='display:flex;flex-direction:column;gap:0;margin:0';
-  cl.forEach(function(it,i){ var cid=it[0], cs=capContacts(cid), r=mk('div'); r.style.cssText='padding:4px 2px;margin-bottom:12px';
+  var srcM=capSrc();
+  function mainOf(u){ var m=u&&u.pm&&srcM[u.pm]; if(m&&m.n) return 'Main User: '+m.n; var sp=u&&u.sp&&srcM[u.sp]; if(sp&&sp.n) return 'SuperUser: '+sp.n; return 'Not Under Any Main User'; }
+  var cl2=cl.map(function(it){ return [it[0],it[1],mainOf(it[1])]; }).sort(function(x,y){ var xn=x[2]==='Not Under Any Main User', yn=y[2]==='Not Under Any Main User'; if(xn!==yn) return xn?1:-1; return x[2].localeCompare(y[2])||String(x[1].n||'').localeCompare(String(y[1].n||'')); }), lastG=null;
+  cl2.forEach(function(it,i){ var cid=it[0], cs=capContacts(cid), r=mk('div'); r.style.cssText='padding:4px 2px;margin-bottom:12px';
+    if(it[2]!==lastG){ lastG=it[2]; var gh=mk('div',null,it[2]+' ('+cl2.filter(function(z){ return z[2]===it[2]; }).length+')'); gh.style.cssText='font-weight:800;font-size:.9rem;color:#1d4a78;padding:6px 10px;margin:6px 0 8px;border-radius:10px;background:#bfdcf7;border:1px solid #6fa8dc'; wrap.append(gh); }
     var open=cptOpen[cid]!==false, hd=mk('div'); hd.style.cssText='display:flex;align-items:center;justify-content:space-between;gap:8px;cursor:pointer'; hd.setAttribute('role','button'); hd.setAttribute('aria-expanded',open);
     var car=document.createElement('span'); car.setAttribute('aria-hidden','true'); car.style.cssText='line-height:0;flex:none;transition:transform .15s'+(open?';transform:rotate(180deg)':''); car.innerHTML='<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>';
     hd.append(mk('b',null,it[1].n+' ('+cs.length+')'),car); r.append(hd);
