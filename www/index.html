@@ -1890,7 +1890,7 @@ function dashCard(body){
 }
 function viewSetOwner(body){
   var uw=mk('div','card'); uw.style.cssText='display:flex;flex-direction:column;gap:8px;margin-top:10px'; usersCard(uw); try{ sheetsCard(uw,true); }catch(er){} body.append(uw);
-  sumCard(body); dashCard(body);
+  sumCard(body); dashCard(body); try{ chaptersCard(body); }catch(er){}
   var sbl=mk('label','sw'), sbi=document.createElement('input'); sbi.type='checkbox'; sbi.checked=subsOn(); sbi.setAttribute('role','switch'); sbi.setAttribute('aria-label','App subscription'); sbl.style.marginTop='8px'; sbl.append(mk('h2',null,'Subscription'),sbi,document.createElement('i')); sbl.style.cssText+=';margin:8px 0 0;padding:0 2px 0 0'; sbl.firstChild.style.margin='0';
       var npay=Object.keys(claims).filter(function(k){ return claims[k]&&claims[k].st==='pending'; }).length, sset=btn('Subscription Settings'+(npay?' ('+npay+')':''),subDlg,''); sset.className+=' bigbtn'; sset.style.marginTop='-8px'; sset.style.cssText+=';width:100%;min-height:42px;font-size:.9rem;font-weight:700;display:flex;align-items:center;justify-content:center;box-sizing:border-box';
       sbi.addEventListener('change',async function(){ var on=sbi.checked, st=settings||{}; try{ sbi.blur(); }catch(e){}
@@ -2265,6 +2265,32 @@ function shCapDlg(id,sh){
   cn.addEventListener('click',function(){ d.close(); });
   go.addEventListener('click',async function(){ if(!sel.value){ er.textContent='Choose a captain.'; return; } if(!cts.length){ er.textContent='No contacts have this tag.'; return; } go.disabled=true; var ok=await assignContacts(sel.value,cts.map(function(x){ return x[0]; })); go.disabled=false; if(ok){ d.close(); toast(cts.length+' contact'+(cts.length===1?'':'s')+' moved'); sig=''; render(); } });
   openDlg(d);
+}
+/* ---------- Launching Chapters card (Settings, Owner) ---------- */
+function chapDlg(id,ch){
+  var r=dlg('dlgChap'), d=r[0], b=r[1]; b.append(mk('h2',null,id?'Edit Launching Chapter':'Add Launching Chapter'));
+  var nm=mkIn('text','Chapter Name',ch.n||''); nm.maxLength=60; var dt=document.createElement('input'); dt.type='date'; dt.value=/^\d{4}-\d{2}-\d{2}$/.test(ch.d||'')?ch.d:''; var pl=mkIn('text','Place',ch.pl||''); pl.maxLength=60;
+  var er=mk('p','pmeta'); er.style.color='var(--warn)'; var row=mk('div','two'), sv=mk('button','btn primary','Save'), cn=mk('button','btn','Cancel'); sv.type=cn.type='button'; row.append(sv,cn);
+  b.append(fld('Chapter Name',nm),fld('Date Of Launch',dt),fld('Place',pl),er,row);
+  cn.addEventListener('click',function(){ d.close(); });
+  sv.addEventListener('click',async function(){ var n=cleanName(nm.value), p=cleanName(pl.value); if(!n){ er.textContent='Enter the chapter name.'; return; } if(!dt.value){ er.textContent='Choose the date of launch.'; return; } if(!p){ er.textContent='Enter the place.'; return; }
+    var o={}, k=id||('c'+Date.now().toString(36)); o[k]={n:n,d:dt.value,pl:p}; sv.disabled=true; var ok=await putDoc('cr/settings',{chapters:o}); sv.disabled=false; if(ok){ d.close(); toast(id?'Chapter updated':'Chapter added'); sig=''; render(); } });
+  openDlg(d); setTimeout(function(){ nm.focus(); },60);
+}
+function chaptersCard(body){
+  var chs=(settings&&settings.chapters)||{}, c=mk('div','card'); c.style.cssText='display:flex;flex-direction:column;gap:8px;padding:10px 12px;margin-top:10px';
+  c.append(mk('b',null,'Launching Chapters ('+Object.keys(chs).filter(function(k){ return chs[k]&&chs[k].n; }).length+')'),mk('p','pmeta','Add each chapter that is launching, with its date of launch and place.'));
+  c.append(btn('Add Launching Chapter',function(){ chapDlg('',{}); },'primary'));
+  var ids=Object.keys(chs).filter(function(k){ return chs[k]&&chs[k].n; }).sort(function(a,b2){ return String(chs[a].d||'9999').localeCompare(String(chs[b2].d||'9999'))||String(chs[a].n).localeCompare(String(chs[b2].n)); });
+  if(!ids.length) c.append(mk('p','pmeta','No launching chapters yet.'));
+  ids.forEach(function(id,ix){
+    var h=chs[id], el=mk('div'); el.style.cssText='display:flex;flex-direction:column;gap:4px;padding:8px 10px;border:1px solid var(--line);border-radius:10px'; tint(el,ix);
+    var top=mk('div'); top.style.cssText='display:flex;justify-content:space-between;align-items:flex-start;gap:8px'; var nb=mk('b',null,h.n); top.append(nb,mk('span','pmeta',h.pl||'')); el.append(top);
+    el.append(mk('div','pmeta','Launch: '+(/^\d{4}-\d{2}-\d{2}$/.test(h.d||'')?fmtIso(h.d):'Date not set')));
+    var ac=mk('div','sline'); ac.append(btn('Edit',function(){ chapDlg(id,h); },'primary'));
+    var dl=btn('Delete',function(){},'danger'); dl.addEventListener('click',function(){ arm(dl,'chd'+id,'Delete',async function(){ var o={}; o[id]=null; if(await putDoc('cr/settings',{chapters:o})) toast('Chapter deleted'); }); }); ac.append(dl); el.append(ac); c.append(el);
+  });
+  colCard(c,'chapters'); body.append(c);
 }
 function sheetsCard(body,inner){
   var sh=(settings&&settings.sheets)||{}, c=mk('div','card'); c.style.cssText='display:flex;flex-direction:column;gap:8px;padding:10px 12px;margin-top:10px';
