@@ -260,6 +260,8 @@ input,select,textarea,button{max-width:100%}
 dialog{width:min(calc(100% - 20px),520px); max-height:calc(100vh - 24px); max-height:calc(100dvh - 24px)}
 dialog .dbody{max-height:calc(100vh - 40px); max-height:calc(100dvh - 40px); overflow:auto; -webkit-overflow-scrolling:touch}
 @media (orientation:landscape) and (max-height:520px){ dialog .dbody{padding:10px} .hdrbox{position:static} }
+#chBar .btn[aria-pressed="true"]{background:#1f8a4c!important;color:#fff!important;border-color:#176b3a!important;font-weight:800}
+#chBar .btn[aria-pressed="false"]{background:#fff!important;color:#0b2540!important}
 </style></head><body>
 <div class="wrap">
   <div class="hdrbox"><div class="brand"><img src="icon-192.png" alt="" id="brandLogo"><div class="btxt"><h1 id="brandTitle">Contact Reporter</h1><p class="pmeta" id="brandTag" hidden></p></div><div class="whorow"><p class="pmeta" id="who"></p><button class="btn small" id="themeBtn" type="button" aria-label="Switch dark or light mode"></button></div></div>
