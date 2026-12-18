@@ -1420,7 +1420,7 @@ function acctCard(body){
   var c=mk('div','card'); c.style.cssText='display:flex;flex-direction:column;gap:8px;margin-top:10px'; var r=mk('div'); r.style.cssText='display:flex;gap:8px;align-items:center;justify-content:center;flex-wrap:wrap'; ACC.ref.classList.add('bigbtn'); ACC.out.classList.add('bigbtn'); r.append(ACC.ref,ACC.out); var ib=installBtn(); if(ib) r.append(ib); ACC.ver.style.cssText+=';text-align:center;display:block'; c.append(r,ACC.ver); body.append(c);
 }
 var cptShow=false, cptOpen={};
-function capContacts(cid){ var out={}; Object.keys(groups).forEach(function(gid){ var g=groups[gid]||{}; if(gid==='none'||(g.to||[]).indexOf(cid)<0) return; var c=g.ct||{}; Object.keys(c).forEach(function(id){ if(c[id]&&c[id].n) out[id]={id:id,n:c[id].n,p:c[id].p||''}; }); }); return Object.keys(out).map(function(k){ return out[k]; }).sort(function(x,y){ return x.n.localeCompare(y.n); }); }
+function capContacts(cid){ var out={}, sm=shMap(); Object.keys(groups).forEach(function(gid){ var g=groups[gid]||{}; if(gid==='none'||(g.to||[]).indexOf(cid)<0) return; var c=g.ct||{}; Object.keys(c).forEach(function(id){ if(c[id]&&c[id].n&&inCh({tg:c[id].tg||'',g:gid},sm)) out[id]={id:id,n:c[id].n,p:c[id].p||''}; }); }); return Object.keys(out).map(function(k){ return out[k]; }).sort(function(x,y){ return x.n.localeCompare(y.n); }); }
 function captainsCard(body){
   var cl=capList(); if(!cl.length&&!capLead()) return;
   var cb=btn("Captains' Contacts ("+cl.length+')',function(){ cptShow=!cptShow; sig=''; render(); },''); cb.className+=' bigbtn usersbtn'; cb.setAttribute('aria-pressed',cptShow); cb.setAttribute('aria-expanded',cptShow);
@@ -1575,14 +1575,14 @@ function exportDlg(){
 var sumPer='day', sumData=null, sumKey='', sumBusy=false;
 function sumDays(){ var n=sumPer==='week'?7:1, o=[]; for(var i=0;i<n;i++) o.push(dayKey(Date.now()-i*DAY)); return o; }
 async function sumLoad(){
-  var key=sumPer+'|'+todayKey(); if(sumBusy) return; sumBusy=true;
-  try{ var per={}, days=sumDays();
-    await Promise.all(days.map(async function(day){ try{ var l=await db.list('cr/log/'+day+'/'); (l||[]).forEach(function(x){ var cl=(x.data&&x.data.cl)||{}; Object.keys(cl).forEach(function(id){ var e=cl[id]; if(!e) return; var sid=e.sid||String(x.path||'').split('/').pop(); var p=per[sid]=per[sid]||{c:0,s:0,p:0,days:{},last:0}; p.c++; if(e.o==='spoke') p.s++; if(!e.o) p.p++; p.days[day]=1; if((e.at||0)>p.last) p.last=e.at||0; }); }); }catch(e){} }));
+  var key=sumPer+'|'+todayKey()+'|'+curCh; if(sumBusy) return; sumBusy=true;
+  try{ var per={}, days=sumDays(), chm=chIdMap();
+    await Promise.all(days.map(async function(day){ try{ var l=await db.list('cr/log/'+day+'/'); (l||[]).forEach(function(x){ var cl=(x.data&&x.data.cl)||{}; Object.keys(cl).forEach(function(id){ var e=cl[id]; if(!e||!chIdOk(chm,id)) return; var sid=e.sid||String(x.path||'').split('/').pop(); var p=per[sid]=per[sid]||{c:0,s:0,p:0,days:{},last:0}; p.c++; if(e.o==='spoke') p.s++; if(!e.o) p.p++; p.days[day]=1; if((e.at||0)>p.last) p.last=e.at||0; }); }); }catch(e){} }));
     sumData=per; sumKey=key; }catch(e){ sumData={}; sumKey=key; }
   sumBusy=false; sig=''; render();
 }
 function sumRows(){
-  var per=sumData||{}, us=okUsers().filter(function(it){ return it[1].rl!=='owner'; });
+  var per=sumData||{}, us=chUsers(okUsers()).filter(function(it){ return it[1].rl!=='owner'; });
   return us.map(function(it){ var p=per[it[0]]||{c:0,s:0,p:0,days:{},last:0}; return {id:it[0],n:it[1].n,c:p.c,s:p.s,p:p.p,d:Object.keys(p.days).length,last:p.last}; });
 }
 function sumPdf(){
@@ -1606,7 +1606,7 @@ function sumCard(body){
   si.addEventListener('change',function(){ try{ document.activeElement.blur(); }catch(e){} try{ localStorage.setItem('crSumShow',si.checked?'1':'0'); }catch(e){} sig=''; render(); });
   if(!shw){ body.append(c); return; }
   var sg=mk('div','aseg'); sg.style.gridTemplateColumns='1fr 1fr'; [['day','Today'],['week','Last 7 Days']].forEach(function(t){ var b=mk('button','btn',t[1]); b.type='button'; b.setAttribute('aria-pressed',sumPer===t[0]); b.addEventListener('click',function(){ sumPer=t[0]; sumData=null; sumKey=''; sig=''; render(); }); sg.append(b); }); c.append(sg);
-  var need=sumPer+'|'+todayKey();
+  var need=sumPer+'|'+todayKey()+'|'+curCh;
   if(sumKey!==need){ c.append(mk('p','pmeta','Loading...')); sumLoad(); body.append(c); return; }
   var rows=sumRows(), wk=sumPer==='week', tc=0, ts=0; rows.forEach(function(r){ tc+=r.c; ts+=r.s; });
   c.append(mk('p','pmeta',tc+' call'+(tc===1?'':'s')+' · '+ts+' answered · '+rows.length+' user'+(rows.length===1?'':'s')));
@@ -1659,6 +1659,9 @@ function ctChOf(c,sm){ sm=sm||shMap(); var ov={}, has=false; String(c.tg||'').sp
   var g=c.g&&groups[c.g]; if(!g||g.all||!(g.to||[]).length) return ['r','k']; var o={}; g.to.forEach(function(id){ var u=users[id]; if((accountOwner&&id===uid)||!u||!u.n){ o.r=1; o.k=1; } else chOf(u).forEach(function(x){ o[x]=1; }); }); return Object.keys(o); }
 function inCh(c,sm){ return ctChOf(c,sm).indexOf(curCh)>=0; }
 function chFilter(list){ var sm=shMap(); return list.filter(function(it){ return inCh(it[1],sm); }); }
+function chIdMap(){ var sm=shMap(), m={}; ctAll(true).forEach(function(it){ m[it[0]]=inCh(it[1],sm); }); return m; }
+function chIdOk(m,id){ return id in m?m[id]:curCh==='r'; }
+function chUsers(list){ return list.filter(function(it){ return (accountOwner&&it[0]===uid)||chOf(it[1]).indexOf(curCh)>=0; }); }
 function shAny(name){ var k=String(name||'').trim().toLowerCase(); return ctAll(true).some(function(it){ return String(it[1].tg||'').split(/[,;\n]+/).some(function(x){ return x.trim().toLowerCase()===k; }); }); }
 function chBarSync(){
   var b=document.getElementById('chBar'); if(!b) return; var m=myChs(); chFix(); b.textContent='';
@@ -1853,7 +1856,7 @@ function escH(t){ return String(t==null?'':t).replace(/&/g,'&amp;').replace(/</g
 async function dshLoad(){
   if(dsh.busy) return; dsh.busy=true; var key=todayKey();
   try{ var days=[]; for(var i=0;i<30;i++) days.push(dayKey(Date.now()-i*DAY)); var out={};
-    await Promise.all(days.map(async function(day){ try{ var l=await db.list('cr/log/'+day+'/'); (l||[]).forEach(function(x){ var cl=(x.data&&x.data.cl)||{}; Object.keys(cl).forEach(function(id){ var e=cl[id]; if(!e) return; var sid=e.sid||String(x.path||'').split('/').pop(); (out[day]=out[day]||[]).push({sid:sid,o:e.o||'',at:e.at||0}); }); }); }catch(e){} }));
+    await Promise.all(days.map(async function(day){ try{ var l=await db.list('cr/log/'+day+'/'); (l||[]).forEach(function(x){ var cl=(x.data&&x.data.cl)||{}; Object.keys(cl).forEach(function(id){ var e=cl[id]; if(!e) return; var sid=e.sid||String(x.path||'').split('/').pop(); (out[day]=out[day]||[]).push({sid:sid,o:e.o||'',at:e.at||0,c:id}); }); }); }catch(e){} }));
     dsh.data=out; dsh.key=key; }catch(e){ dsh.data={}; dsh.key=key; }
   dsh.busy=false; sig=''; render();
 }
@@ -1865,12 +1868,12 @@ function dshCaps(){
   return list;
 }
 function dshCalc(){
-  var caps=dshCaps(), ids={}; caps.forEach(function(it){ ids[it[0]]=it[1].n||'Captain'; });
+  var caps=chUsers(dshCaps()), chm=chIdMap(), ids={}; caps.forEach(function(it){ ids[it[0]]=it[1].n||'Captain'; });
   var days=[]; for(var i=0;i<dsh.per;i++) days.push(dayKey(Date.now()-i*DAY));
   var per={}; Object.keys(ids).forEach(function(id){ per[id]={id:id,n:ids[id],c:0,out:{},last:0}; });
   var tot={}; DSH_OUT.forEach(function(o){ tot[o[0]]=0; });
-  days.forEach(function(d){ (dsh.data[d]||[]).forEach(function(e){ var r=per[e.sid]; if(!r) return; r.c++; var k=DSH_OUT.some(function(o){ return o[0]===e.o; })?e.o:''; r.out[k]=(r.out[k]||0)+1; tot[k]++; if(e.at>r.last) r.last=e.at; }); });
-  var nd=Math.max(7,dsh.per), series=[]; for(var j=nd-1;j>=0;j--){ var dk=dayKey(Date.now()-j*DAY), n=0; (dsh.data[dk]||[]).forEach(function(e){ if(ids[e.sid]) n++; }); series.push([dk,n]); }
+  days.forEach(function(d){ (dsh.data[d]||[]).forEach(function(e){ var r=per[e.sid]; if(!r||!chIdOk(chm,e.c)) return; r.c++; var k=DSH_OUT.some(function(o){ return o[0]===e.o; })?e.o:''; r.out[k]=(r.out[k]||0)+1; tot[k]++; if(e.at>r.last) r.last=e.at; }); });
+  var nd=Math.max(7,dsh.per), series=[]; for(var j=nd-1;j>=0;j--){ var dk=dayKey(Date.now()-j*DAY), n=0; (dsh.data[dk]||[]).forEach(function(e){ if(ids[e.sid]&&chIdOk(chm,e.c)) n++; }); series.push([dk,n]); }
   var list=Object.keys(per).map(function(k){ return per[k]; }).sort(function(a,b){ return b.c-a.c||a.n.localeCompare(b.n); });
   var calls=list.reduce(function(a,r){ return a+r.c; },0), spoke=tot.spoke||0, pend=tot['']||0;
   return {list:list,tot:tot,series:series,calls:calls,spoke:spoke,pend:pend,caps:list.length,rate:calls?Math.round(spoke*100/calls):0};
@@ -2577,6 +2580,7 @@ function viewLg(body){
   var all=Object.keys(logRows).map(function(k){ return [k,logRows[k]]; }).filter(function(it){ return it[1]&&it[1].n; });
   var incl=isOwner||acLogs()||(isSuMode()&&lgInc), ow=isOwner||grpOk();
   var both=!capSel&&accountOwner&&!isOwner&&viewAs&&viewAs!==uid;
+  var chm=chIdMap(); all=all.filter(function(it){ return chIdOk(chm,it[0]); });
   if(!incl) all=all.filter(function(it){ return both?(it[1].sid===viewAs||it[1].sid===uid):it[1].sid===(capSel||(accountOwner&&!isOwner?(viewAs||uid):uid)); });
   if(capSel&&!capList().some(function(it){ return it[0]===capSel; })){ capSel=''; logSub(); }
   if(!isOwner&&!incl){ var cs=document.createElement('select'), c0=mk('option',null,'Me'); c0.value=''; cs.append(c0); capList().forEach(function(it){ var o=mk('option',null,it[1].n); o.value=it[0]; cs.append(o); }); cs.value=capSel; cs.addEventListener('change',function(){ capSel=cs.value; lgUser={}; sig=''; try{ cs.blur(); }catch(e){} logSub(); render(); }); body.append(fld('Captains',cs)); }
@@ -2907,10 +2911,10 @@ function capList(){
   if(mdoc&&(mdoc.mn===true||supU(mdoc))){
     var direct={}; Object.keys(src).forEach(function(id){ var u=src[id]; if(id!==meId0&&u&&u.st==='ok'&&(u.pm===meId0||u.sp===meId0)) direct[id]=1; });
     Object.keys(src).forEach(function(id){ var u=src[id]; if(id!==meId0&&u&&u.st==='ok'&&u.pm&&direct[u.pm]&&src[u.pm]&&src[u.pm].mn===true&&supU(mdoc)) direct[id]=1; });
-    return Object.keys(direct).map(function(id){ return [id,src[id]]; }).sort(function(a,b){ return String(a[1].n||'').localeCompare(String(b[1].n||'')); });
+    return chUsers(Object.keys(direct).map(function(id){ return [id,src[id]]; })).sort(function(a,b){ return String(a[1].n||'').localeCompare(String(b[1].n||'')); });
   }
   var me=meId0, mine={}; ctAll().forEach(function(it){ if(!hasCapTag(it[1].tg,capName())) return; var d=phone10(it[1].p); if(d.length===10) mine[d]=1; });
-  return Object.keys(src).filter(function(id){ var u=src[id]; return id!==me&&u&&u.st==='ok'&&mine[phone10(u.ph)]; }).map(function(id){ return [id,src[id]]; }).sort(function(a,b){ return String(a[1].n||'').localeCompare(String(b[1].n||'')); });
+  return chUsers(Object.keys(src).filter(function(id){ var u=src[id]; return id!==me&&u&&u.st==='ok'&&mine[phone10(u.ph)]; }).map(function(id){ return [id,src[id]]; })).sort(function(a,b){ return String(a[1].n||'').localeCompare(String(b[1].n||'')); });
 }
 function watchCaptains(){ if(watchCaptains.done||accountOwner) return; watchCaptains.done=true; watchPrefix('cr/users/',function(list){ capUsers=listToMap(list,'cr/users/'); if(capSel&&!capList().some(function(it){ return it[0]===capSel; })){ capSel=''; logSub(); } sig=''; render(); }); }
 /* ---------- online presence: a user's app reports every 30 seconds; the owner sees a green dot ---------- */
