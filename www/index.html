@@ -1402,7 +1402,12 @@ function captainsCard(body){
   var tx=mk('span',null,cb.textContent); cb.textContent=''; cb.append(tx,ar); cb.style.cssText+=';width:100%;min-height:42px;font-size:.9rem;font-weight:700;display:flex;align-items:center;justify-content:center;box-sizing:border-box;margin:0'; var grp=mk('div'); grp.style.cssText='display:flex;flex-direction:column;gap:2px'; var hc=mk('div','card'); hc.style.cssText='padding:8px 10px'; hc.append(cb); grp.append(hc); body.append(grp);
   if(!cptShow) return;
   var wrap=mk('div'); wrap.style.cssText='display:flex;flex-direction:column;gap:0;margin:0';
-  cl.forEach(function(it,i){ var cid=it[0], cs=capContacts(cid), r=mk('div'); r.style.cssText='padding:4px 2px;margin-bottom:12px';
+  var srcM=capSrc(), inIds={}; cl.forEach(function(it){ inIds[it[0]]=1; });
+  var sups=cl.filter(function(x){ return supU(x[1]); }), mains=cl.filter(function(x){ return !supU(x[1])&&x[1].mn===true; }), ord=[], under={};
+  sups.forEach(function(sp0){ ord.push(sp0); cl.forEach(function(x){ if(!supU(x[1])&&x[1].mn!==true&&x[1].sp===sp0[0]&&!x[1].pm&&ord.indexOf(x)<0){ ord.push(x); under[x[0]]=1; } }); });
+  mains.forEach(function(m){ ord.push(m); cl.forEach(function(x){ if(!supU(x[1])&&x[1].mn!==true&&x[1].pm===m[0]&&ord.indexOf(x)<0){ ord.push(x); under[x[0]]=1; } }); });
+  cl.forEach(function(x){ if(ord.indexOf(x)<0) ord.push(x); });
+  ord.forEach(function(it,i){ var cid=it[0], cs=capContacts(cid), r=mk('div'); var rc=supU(it[1])?'#e0a82e':(it[1].mn===true?'#4a90d9':'#3fae5a'); r.style.cssText='padding:6px 10px;margin-bottom:8px;border:1px solid var(--line);border-radius:10px;border-left:4px solid '+rc+';background:color-mix(in srgb,'+rc+' 26%,var(--card))'+(under[cid]?';margin-left:20px':'');
     var open=cptOpen[cid]!==false, hd=mk('div'); hd.style.cssText='display:flex;align-items:center;justify-content:space-between;gap:8px;cursor:pointer'; hd.setAttribute('role','button'); hd.setAttribute('aria-expanded',open);
     var car=document.createElement('span'); car.setAttribute('aria-hidden','true'); car.style.cssText='line-height:0;flex:none;transition:transform .15s'+(open?';transform:rotate(180deg)':''); car.innerHTML='<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>';
     hd.append(mk('b',null,it[1].n+' ('+cs.length+')'),car); r.append(hd);
