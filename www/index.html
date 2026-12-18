@@ -2229,10 +2229,10 @@ function viewGr(body){
 }
 /* ---------- Sheets card (Settings, Owner): a sheet is a tag name; its contacts are the contacts carrying that tag ---------- */
 var shOpen={};
-function shContacts(name){ var k=String(name||'').trim().toLowerCase(); return ctAll(true).filter(function(it){ return String(it[1].tg||'').split(/[,;\n]+/).some(function(x){ return x.trim().toLowerCase()===k; }); }); }
+function shContacts(name,none){ if(none) return ctAll(true).filter(function(it){ return !String(it[1].tg||'').split(/[,;\n]+/).some(function(x){ return x.trim(); }); }); var k=String(name||'').trim().toLowerCase(); return ctAll(true).filter(function(it){ return String(it[1].tg||'').split(/[,;\n]+/).some(function(x){ return x.trim().toLowerCase()===k; }); }); }
 function shCaptain(cts){ var by={}; cts.forEach(function(it){ var g=it[1].g&&groups[it[1].g], w=g?whoNames(g).join(' + '):''; w=w||'Nobody yet'; by[w]=(by[w]||0)+1; }); var k=Object.keys(by); if(!k.length) return 'No contacts with this tag yet'; if(k.length===1) return k[0]; return k.map(function(w){ return w+' ('+by[w]+')'; }).join(', '); }
 function shCapDlg(id,sh){
-  var cts=shContacts(sh.n), r=dlg('dlgShCap'), d=r[0], b=r[1]; b.append(mk('h2',null,'Change Captain - '+sh.n));
+  var cts=shContacts(sh.n,sh.none), r=dlg('dlgShCap'), d=r[0], b=r[1]; b.append(mk('h2',null,'Change Captain - '+sh.n));
   var sel=document.createElement('select'), o0=mk('option',null,'Choose a captain'); o0.value=''; sel.append(o0);
   if(accountOwner&&uid){ var oo=mk('option',null,'Owner (me)'); oo.value=uid; sel.append(oo); }
   okUsers().forEach(function(it){ var o=mk('option',null,it[1].n+' \u00b7 '+fmtPhone(it[1].ph)); o.value=it[0]; sel.append(o); });
@@ -2249,15 +2249,15 @@ function sheetsCard(body){
   var ab=btn('Add Sheet',async function(){ var n=cleanName(ni.value).slice(0,40); if(!n){ toast('Type the sheet name'); return; } if(Object.keys(sh).some(function(k){ return String(sh[k].n).toLowerCase()===n.toLowerCase(); })){ toast('This sheet already exists'); return; } var o={}; o['s'+Date.now().toString(36)]={n:n}; try{ ni.blur(); }catch(e){} if(await putDoc('cr/settings',{sheets:o})){ ni.value=''; toast('Sheet added'); sig=''; render(); } },'primary');
   ar.append(ni,ab); c.append(ar);
   var ids=Object.keys(sh).filter(function(k){ return sh[k]&&sh[k].n; }).sort(function(a,b2){ return String(sh[a].n).localeCompare(String(sh[b2].n),undefined,{numeric:true}); });
-  if(!ids.length) c.append(mk('p','pmeta','No sheets yet.'));
-  ids.forEach(function(id,ix){
-    var s1=sh[id], cts=shContacts(s1.n).sort(byName), el=mk('div'); el.style.cssText='display:flex;flex-direction:column;gap:4px;padding:8px 10px;border:1px solid var(--line);border-radius:10px'; tint(el,ix);
+  var rowsS=ids.map(function(k){ return [k,sh[k]]; }); rowsS.push(['_none',{n:'Sheet With No Tags',none:true}]);
+  rowsS.forEach(function(rw,ix){
+    var id=rw[0], s1=rw[1], cts=shContacts(s1.n,s1.none).sort(byName), el=mk('div'); el.style.cssText='display:flex;flex-direction:column;gap:4px;padding:8px 10px;border:1px solid var(--line);border-radius:10px'; tint(el,ix);
     var h=mk('div'); h.style.cssText='display:flex;justify-content:space-between;gap:8px;cursor:pointer'; h.setAttribute('role','button'); h.setAttribute('aria-expanded',!!shOpen[id]); h.append(mk('b',null,s1.n),mk('span','pmeta',cts.length+' contact'+(cts.length===1?'':'s'))); el.append(h);
     var cp=mk('div','pmeta','Captain: '+shCaptain(cts)); cp.style.fontWeight='700'; el.append(cp);
-    var d=mk('div'); d.style.cssText='display:flex;flex-direction:column;gap:2px'; d.hidden=!shOpen[id]; cts.forEach(function(x,i){ d.append(mk('div',null,(i+1)+'. '+x[1].n+(x[1].p?' - '+x[1].p:''))); }); if(!cts.length) d.append(mk('div','pmeta','No contact has the tag "'+s1.n+'" yet.')); el.append(d);
+    var d=mk('div'); d.style.cssText='display:flex;flex-direction:column;gap:2px'; d.hidden=!shOpen[id]; cts.forEach(function(x,i){ d.append(mk('div',null,(i+1)+'. '+x[1].n+(x[1].p?' - '+x[1].p:''))); }); if(!cts.length) d.append(mk('div','pmeta',''+(s1.none?'Every contact has a tag.':'No contact has the tag "'+s1.n+'" yet.')+'')); el.append(d);
     h.addEventListener('click',function(){ shOpen[id]=!shOpen[id]; d.hidden=!shOpen[id]; h.setAttribute('aria-expanded',!!shOpen[id]); });
     var ac=mk('div','sline'); ac.append(btn('Change Captain',function(){ shCapDlg(id,s1); },'primary'));
-    var dl=btn('Delete Sheet',function(){},'danger'); dl.addEventListener('click',function(){ arm(dl,'shd'+id,'Delete Sheet',async function(){ var o={}; o[id]=null; if(await putDoc('cr/settings',{sheets:o})) toast('Sheet deleted (contacts are not touched)'); }); }); ac.append(dl); el.append(ac); c.append(el);
+    if(!s1.none){ var dl=btn('Delete Sheet',function(){},'danger'); dl.addEventListener('click',function(){ arm(dl,'shd'+id,'Delete Sheet',async function(){ var o={}; o[id]=null; if(await putDoc('cr/settings',{sheets:o})) toast('Sheet deleted (contacts are not touched)'); }); }); ac.append(dl); } el.append(ac); c.append(el);
   });
   colCard(c,'sheets'); body.append(c);
 }
