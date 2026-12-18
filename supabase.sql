@@ -196,3 +196,17 @@ drop policy if exists pdfs_owner_delete on storage.objects;
 create policy pdfs_owner_insert on storage.objects for insert to authenticated with check (bucket_id = 'pdfs' and (public.is_owner() or public.has_ac('cats') or public.has_ac('pdf')));
 create policy pdfs_owner_update on storage.objects for update to authenticated using (bucket_id = 'pdfs' and (public.is_owner() or public.has_ac('cats') or public.has_ac('pdf')));
 create policy pdfs_owner_delete on storage.objects for delete to authenticated using (bucket_id = 'pdfs' and (public.is_owner() or public.has_ac('cats') or public.has_ac('pdf')));
+
+-- A main user can read the account records and contact groups of the users placed under him (read only).
+create or replace function public.is_under_me(target text) returns boolean
+language sql stable security definer set search_path = public as $$
+  select public.is_ok() and exists (select 1 from public.docs u where u.path = 'cr/users/' || target and u.data ->> 'st' = 'ok' and u.data ->> 'pm' = auth.uid()::text)
+$$;
+grant execute on function public.is_under_me(text) to authenticated;
+drop policy if exists docs_select_under on public.docs;
+create policy docs_select_under on public.docs for select to authenticated using (
+  public.is_ok() and (
+    (path like 'cr/users/%' and public.is_under_me(split_part(path, '/', 3)))
+    or (path like 'cr/g/%' and jsonb_typeof(data -> 'to') = 'array' and exists (select 1 from jsonb_array_elements_text(data -> 'to') t where public.is_under_me(t)))
+  )
+);
