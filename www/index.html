@@ -1503,7 +1503,7 @@ function pmDlg(id,u,ul){
 function supU(u){ return !!(u&&(u.rl==='su'||hasAc(u))); }
 function hasAc(u){ var a=(u&&u.ac)||{}; return AC_LIST.some(function(x){ return x[0]!=='both'&&a[x[0]]===true; }); }
 function usersCard(body){
-  var all=okUsers(), sup=all.filter(function(it){ return hasAc(it[1]); }), reg=all.filter(function(it){ return !hasAc(it[1]); });
+  var all=chUsers(okUsers()), sup=all.filter(function(it){ return hasAc(it[1]); }), reg=all.filter(function(it){ return !hasAc(it[1]); });
   usersBox(body,all,'Users','u'); if(sup.length) usersBox(body,sup,'Super Users','s');
 }
 /* ---------- download all contacts: CSV, Excel, PDF ---------- */
