@@ -2302,12 +2302,22 @@ function recogCard(body){
     sr.append(btn('Post Shout Out',async function(){ var t=cleanName(sin.value).slice(0,140); if(!t){ toast('Write the shout out first'); return; } if(await putDoc('cr/sent/_shout',{t:t,by:callerName(),at:Date.now()})){ sin.value=''; toast('Shout out posted'); } },'primary'));
     if(sh&&sh.t) sr.append(btn('Clear Shout Out',async function(){ if(await putDoc('cr/sent/_shout',{t:'',by:callerName(),at:Date.now()})) toast('Shout out cleared'); },''));
     b4.append(sin,sr);
+    try{ var shg=shoutIdeas(); if(shg.length){ var sh2=mk('b',null,'Suggested Shout Outs'); sh2.style.marginTop='6px'; b4.append(sh2,mk('p','pmeta','Made from this week\'s calls. Tap Approve And Post to send one to all captains.')); shg.forEach(function(t){ var bx=mk('div'); bx.style.cssText='border:1.5px solid var(--line);border-radius:12px;padding:10px;display:flex;flex-direction:column;gap:8px'; var tt=mk('div',null,t); tt.style.cssText='font-weight:600;text-transform:none;overflow-wrap:anywhere'; var ab=btn('Approve And Post',async function(){ ab.disabled=true; if(await putDoc('cr/sent/_shout',{t:t,by:callerName(),at:Date.now()})) toast('\u2713 Shout out posted'); ab.disabled=false; },'primary'); bx.append(tt,ab); b4.append(bx); }); } }catch(er){}
     if(accountOwner||isOwner){ var on=settings&&settings.rcv===true, vr=mk('div','sline'); vr.append(btn(on?'Show To Owner And SuperUsers Only':'Show To All Users',async function(){ if(await putDoc('cr/settings',{rcv:!on})) toast(on?'Card hidden from users':'Card visible to all users'); },on?'':'primary')); b4.append(vr); }
   }
   [b3,b1&&!canPost?b1:null,b2,b5,b0,canPost?b1:null,b4].forEach(function(x){ if(x) wrap.append(x.parentNode); });
 }
 function waShare(msg){ try{ window.open('https://wa.me/?text='+encodeURIComponent(msg),'_blank','noopener'); }catch(e){ try{ navigator.clipboard.writeText(msg); toast('Copied. Paste it in WhatsApp.'); }catch(x){} } }
-function weekBoard(){ var keys=recogKeys(0,7); return recogAll().map(function(r){ var a=recogRange(r.i,keys); return {n:r.n,c:a[0],o:a[1],v:a[2],p:a[0]+a[1]*2+a[2]*5}; }).filter(function(r){ return r.c>0; }).sort(function(a,b){ return b.p-a.p||b.c-a.c; }).slice(0,5); }
+function shoutIdeas(){
+  var out=[], wk=weekBoard(true), nm=function(r){ return String(r.n||'').split(' ')[0]; };
+  if(wk[0]) out.push(('\ud83c\udfc6 Captain of the week: '+wk[0].n+' - '+wk[0].c+' calls and '+wk[0].v+' conversations. Great work!').slice(0,140));
+  if(wk.length>2) out.push(('\ud83c\udf1f Top 3 this week: '+wk.slice(0,3).map(nm).join(', ')+'. Keep calling, team!').slice(0,140));
+  var best=null; recogAll().forEach(function(r){ var k=recogStreak(r.i); if(k>=3&&(!best||k>best.k)) best={n:r.n,k:k}; });
+  if(best) out.push(('\ud83d\udd25 '+best.n+' has hit the daily target '+best.k+' days in a row. Well done!').slice(0,140));
+  var tot=wk.reduce(function(a,r){ return a+r.c; },0); if(tot>0) out.push(('\ud83d\udcde Team made '+tot+' calls this week. Thank you all - let us keep the momentum!').slice(0,140));
+  return out;
+}
+function weekBoard(all){ var keys=recogKeys(0,7); return recogAll().map(function(r){ var a=recogRange(r.i,keys); return {n:r.n,c:a[0],o:a[1],v:a[2],p:a[0]+a[1]*2+a[2]*5}; }).filter(function(r){ return r.c>0; }).sort(function(a,b){ return b.p-a.p||b.c-a.c; }).slice(0,all?999:5); }
 async function boardImage(){
   var rows=weekBoard(); if(!rows.length){ toast('No calls in the last 7 days yet'); return; }
   var W=900,H=290+rows.length*96, cv=document.createElement('canvas'); cv.width=W; cv.height=H; var x=cv.getContext('2d');
