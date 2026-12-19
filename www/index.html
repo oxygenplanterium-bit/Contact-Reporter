@@ -2239,7 +2239,8 @@ function recogCard(body){
   var wrap=mk('div'); wrap.style.cssText='margin:6px 0 4px'; body.append(wrap);
   if(!recog.data){ rcBox(wrap,'Visibility And Recognition').append(skel()); return; }
   var list=recogAll(), b0, b1, b4;
-  if(sh&&sh.t){ b0=rcBox(wrap,'Shout Out',['A short message from the Owner or a SuperUser to all captains.','It stays on Home until the Owner or a SuperUser posts a new one or clears it.']); var st0=mk('div',null,sh.t); st0.style.cssText='font-weight:700;overflow-wrap:anywhere;font-size:1.02rem'; b0.append(st0,rcNote((sh.by||'Owner')+(sh.at?' · '+fmtIso(dayKey(sh.at)):''))); }
+  var shLive=sh&&sh.t&&sh.at&&(Date.now()-sh.at)<86400000;
+  if(shLive){ b0=rcBox(wrap,'Shout Out',['A short message from the Owner or a SuperUser to all captains.','It stays on Home for 24 hours, or until the Owner or a SuperUser posts a new one or clears it.']); var st0=mk('div',null,sh.t); st0.style.cssText='font-weight:700;overflow-wrap:anywhere;font-size:1.02rem'; b0.append(st0,rcNote((sh.by||'Owner')+(sh.at?' · '+fmtIso(dayKey(sh.at)):''))); }
   if(!accountOwner){
     var me=recogInfo(uid), T=recogTg(me), td=(me.d[todayKey()]||[0])[0], sk=recogStreak(me), mine=recogScore(recogRange(me,recogKeys(0,(new Date().getDay()+6)%7+1))), lead=recogBest(list,recogKeys(0,(new Date().getDay()+6)%7+1));
     b1=rcBox(wrap,canPost?'Your Day':'Captains Today',['Daily Target is the number of contacts assigned to you. Each call you make today counts towards it, whatever the outcome.','Daily Streak is the number of days in a row you reached your target.','The Set bar shows how many of your assigned contacts you have called in your current set. A full set earns a gold star.','Points: each call 1, each outcome 2, each conversation 5.'],'ct1');
@@ -2300,12 +2301,12 @@ function recogCard(body){
   if(canPost){
     b4=rcBox(wrap,'Shout Out And Visibility',['Post or clear the shout out shown to all captains.','Show To All Users (Owner only) opens these cards to every user. Until then only the Owner and SuperUsers see them.']); var sin=document.createElement('input'); sin.type='text'; sin.maxLength=140; sin.placeholder='Write A Shout Out For All Captains'; sin.autocomplete='off'; var sr=mk('div','sline');
     sr.append(btn('Post Shout Out',async function(){ var t=cleanName(sin.value).slice(0,140); if(!t){ toast('Write the shout out first'); return; } if(await putDoc('cr/sent/_shout',{t:t,by:callerName(),at:Date.now()})){ sin.value=''; toast('Shout out posted'); } },'primary'));
-    if(sh&&sh.t) sr.append(btn('Clear Shout Out',async function(){ if(await putDoc('cr/sent/_shout',{t:'',by:callerName(),at:Date.now()})) toast('Shout out cleared'); },''));
+    if(shLive) sr.append(btn('Clear Shout Out',async function(){ if(await putDoc('cr/sent/_shout',{t:'',by:callerName(),at:Date.now()})) toast('Shout out cleared'); },''));
     b4.append(sin,sr);
     try{ var shg=shoutIdeas(); if(shg.length){ var sh2=mk('b',null,'Suggested Shout Outs'); sh2.style.marginTop='6px'; b4.append(sh2,mk('p','pmeta','Made from this week\'s calls. Tap Approve And Post to send one to all captains.')); shg.forEach(function(t){ var bx=mk('div'); bx.style.cssText='border:1.5px solid var(--line);border-radius:12px;padding:10px;display:flex;flex-direction:column;gap:8px'; var tt=mk('div',null,t); tt.style.cssText='font-weight:600;text-transform:none;overflow-wrap:anywhere'; var ab=btn('Approve And Post',async function(){ ab.disabled=true; if(await putDoc('cr/sent/_shout',{t:t,by:callerName(),at:Date.now()})) toast('\u2713 Shout out posted'); ab.disabled=false; },'primary'); bx.append(tt,ab); b4.append(bx); }); } }catch(er){}
     if(accountOwner||isOwner){ var on=settings&&settings.rcv===true, vr=mk('div','sline'); vr.append(btn(on?'Show To Owner And SuperUsers Only':'Show To All Users',async function(){ if(await putDoc('cr/settings',{rcv:!on})) toast(on?'Card hidden from users':'Card visible to all users'); },on?'':'primary')); b4.append(vr); }
   }
-  [b3,b1&&!canPost?b1:null,b2,b5,b0,canPost?b1:null,b4].forEach(function(x){ if(x) wrap.append(x.parentNode); });
+  [b0,b3,b1&&!canPost?b1:null,b2,b5,canPost?b1:null,b4].forEach(function(x){ if(x) wrap.append(x.parentNode); });
 }
 function waShare(msg){ try{ window.open('https://wa.me/?text='+encodeURIComponent(msg),'_blank','noopener'); }catch(e){ try{ navigator.clipboard.writeText(msg); toast('Copied. Paste it in WhatsApp.'); }catch(x){} } }
 function shoutIdeas(){
