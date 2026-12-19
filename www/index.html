@@ -269,7 +269,7 @@ dialog .dbody{max-height:calc(100vh - 40px); max-height:calc(100dvh - 40px); ove
 .btn{transition:transform .08s,background .15s,box-shadow .15s}.btn:active{transform:scale(.975)}button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid #6fa8dc;outline-offset:2px}
 </style></head><body>
 <div class="wrap">
-  <div class="hdrbox"><div class="brand"><img src="icon-192.png" alt="" id="brandLogo"><div class="btxt"><h1 id="brandTitle">Contact Reporter</h1><p class="pmeta" id="brandTag" hidden></p></div><div class="whorow"><p class="pmeta" id="who"></p><button class="btn small" id="themeBtn" type="button" aria-label="Switch dark or light mode"></button></div></div>
+  <div class="hdrbox"><div class="brand"><img src="icon-192.png" alt="" id="brandLogo"><div class="btxt"><h1 id="brandTitle">Contact Reporter</h1><p class="pmeta" id="brandTag" hidden></p></div><div class="whorow"><p class="pmeta" id="who"></p><button class="btn small" id="themeBtn" type="button" aria-label="Switch dark or light mode"></button><button class="btn small" id="helpBtn" type="button" aria-label="Help for this screen">Help</button></div></div>
     <nav class="modes" aria-label="Mode" id="modes"><button class="btn" id="modeOwner" type="button" aria-pressed="false">Owner Mode</button><div id="modes2"><button class="btn" id="modeSu" type="button" aria-pressed="false">SuperUser Mode</button><button class="btn" id="modeSup" type="button" aria-pressed="false">User Mode</button></div></nav>
   <div class="aseg gap" id="seg"></div></div>
   <div class="card" id="vwCard" hidden style="padding:10px 12px"></div>
@@ -539,15 +539,30 @@ function tint(el,i){ el.style.background=i%2?'color-mix(in srgb,var(--accent) 14
 function btn(label,fn,cls){ var b=mk('button','btn small'+(cls?' '+cls:''),label); b.type='button'; b.addEventListener('click',fn); return b; }
 function dlg(id){ var d=$('#'+id); if(!d){ d=document.createElement('dialog'); d.id=id; document.body.append(d); d.addEventListener('click',function(e){ if(!e.target.isConnected||e.target.closest('#pickDrop')) return; if(!e.target.closest('.dbody')) d.close(); }); } d.textContent=''; var b=mk('div','dbody'); d.append(b); return [d,b]; }
 function openDlg(d){ if(!d.open) d.showModal(); setTimeout(function(){ var a=document.activeElement; if(a&&d.contains(a)&&/^(INPUT|TEXTAREA)$/.test(a.tagName)) a.blur(); },0); }
-function writeErr(e){ toast(e&&e.code==='revoked'?'You are not allowed to do that.':'Could not save. Check your connection and try again.'); return false; }
+function isNet(e){ var m=String((e&&e.message)||e||''); return !navigator.onLine||/fetch|network|timeout|failed to|load failed|offline/i.test(m); }
+function writeErr(e){ toast(e&&e.code==='revoked'?'You are not allowed to do that.':(isNet(e)?'No internet. Please connect and try again.':'Something went wrong. Please try again in a moment.'),3500); return false; }
+var OB_KEY='crOutbox';
+function obGet(){ try{ return JSON.parse(localStorage.getItem(OB_KEY)||'[]'); }catch(e){ return []; } }
+function obSet(l){ try{ if(l.length) localStorage.setItem(OB_KEY,JSON.stringify(l.slice(-200))); else localStorage.removeItem(OB_KEY); }catch(e){} }
+function obAdd(path,patch,base){ var l=obGet(); l.push({path:path,patch:patch,base:base||null,t:Date.now(),n:0}); obSet(l); }
+var obBusy=false;
+async function obFlush(){
+  if(obBusy||!db||!started||!uid) return; var l=obGet(); if(!l.length) return; obBusy=true; var keep=[], sent=0;
+  for(var i=0;i<l.length;i++){ var it=l[i]; try{ await rawPut(it.path,it.patch,it.base); sent++; }catch(e){ if(e&&e.code==='revoked') continue; it.n=(it.n||0)+1; if(it.n<40) keep.push(it); } }
+  obSet(keep); obBusy=false; if(sent){ toast('\u2713 '+sent+' saved entr'+(sent===1?'y':'ies')+' sent',3000); sig=''; render(); }
+}
+window.addEventListener('online',function(){ setTimeout(obFlush,800); }); setInterval(obFlush,60000);
 /* ---------- storage ---------- */
 function stripNull(o){ if(!o||typeof o!=='object'||Array.isArray(o)) return o; var r={}; Object.keys(o).forEach(function(k){ if(o[k]===null) return; r[k]=stripNull(o[k]); }); return r; }
+async function rawPut(path,patch,base){
+  var d=db.doc(path), s=await d.get();
+  if(s.exists) await d.update(patch); else await d.set(stripNull(Object.assign({},base||{},patch)));
+}
 async function putDoc(path,patch,base){
-  try{
-    var d=db.doc(path), s=await d.get();
-    if(s.exists) await d.update(patch); else await d.set(stripNull(Object.assign({},base||{},patch)));
-    return true;
-  }catch(e){ return writeErr(e); }
+  try{ await rawPut(path,patch,base); return true; }
+  catch(e){
+    if(String(path).indexOf('cr/log/')===0&&e&&e.code!=='revoked'&&isNet(e)){ obAdd(path,patch,base); toast('No internet. Saved on this phone and will send when you are back online.',4500); return true; }
+    return writeErr(e); }
 }
 function grPut(gid,patch){ return putDoc('cr/g/'+gid,patch,gid==='none'?{n:'No group',all:false,to:[],ct:{}}:{all:false,to:[],ct:{}}); }
 async function delDoc(path){ try{ await db.doc(path).delete(); return true; }catch(e){ return writeErr(e); } }
@@ -1689,8 +1704,24 @@ function chIdMap(){ var sm=shMap(), m={}; ctAll(true).forEach(function(it){ m[it
 function chIdOk(m,id){ return id in m?m[id]:curCh==='r'; }
 function chUsers(list){ return list.filter(function(it){ return (accountOwner&&it[0]===uid)||chOf(it[1]).indexOf(curCh)>=0; }); }
 function shAny(name){ var k=String(name||'').trim().toLowerCase(); return ctAll(true).some(function(it){ return String(it[1].tg||'').split(/[,;\n]+/).some(function(x){ return x.trim().toLowerCase()===k; }); }); }
+var TOUR=[['\ud83d\udcde','Call In One Tap','On Home, press Call Next. The phone dials the next contact on your list. You can also open Contacts and press Call next to any name.'],['\u2705','Report In Two Taps','When the call ends, come back to the app. Tap what happened, pick a follow-up day like Tomorrow, and submit. Unanswered calls fill in a short note for you.'],['\ud83d\udcca','Track Your Day','Home shows your calls against the daily goal and the ranking. Settings has summaries and files to share with your contacts.']];
+function tourDlg(){
+  var i=0, r=dlg('dlgTour'), d=r[0], b=r[1];
+  function draw(){ b.textContent=''; var t=TOUR[i]; var ic=mk('div',null,t[0]); ic.style.cssText='font-size:2.6rem;text-align:center;margin-top:6px'; var h=mk('h2',null,t[1]); h.style.textAlign='center'; var p=mk('p',null,t[2]); p.style.cssText='text-align:center;text-transform:none;line-height:1.35'; var dots=mk('div'); dots.style.cssText='display:flex;justify-content:center;gap:6px;margin:8px 0'; TOUR.forEach(function(x,j){ var o=mk('span'); o.style.cssText='width:9px;height:9px;border-radius:50%;background:'+(j===i?'var(--accent)':'var(--line)'); dots.append(o); });
+    var row=mk('div','two'), nx=mk('button','btn primary',i<TOUR.length-1?'Next':'Start'), sk=mk('button','btn','Skip'); nx.type=sk.type='button'; row.append(nx,sk);
+    nx.addEventListener('click',function(){ if(i<TOUR.length-1){ i++; draw(); } else d.close(); }); sk.addEventListener('click',function(){ d.close(); }); b.append(ic,h,p,dots,row); }
+  draw(); openDlg(d);
+}
+function tourMaybe(){ try{ if(localStorage.getItem('crTour')||accountOwner||!approved()) return; localStorage.setItem('crTour','1'); setTimeout(tourDlg,600); }catch(e){} }
+function helpDlg(){
+  var T={hm:['Home','Home shows your goal for today, the Call Next button and the ranking. Finish any pending call reports from here.'],home:['Contacts','Search by name, number, tag or place. Open a contact to call it. After each call you will be asked for a short report.'],lg:['Call Log','Every call you made, by day. Tap an entry to correct its report. Use the date box to look at another day.'],set:['Settings',isOwner?'Settings are grouped. Tap a group title to open it. Team And Access has users, sheets and approvals; Reports And Targets has summaries and the daily goal.':'Your summaries, files to share and account options are here.']}[sub]||['Help','Use the buttons at the top to move between screens.'];
+  var r=dlg('dlgHelp'), d=r[0], b=r[1]; b.append(mk('h2',null,'Help: '+T[0])); var p=mk('p',null,T[1]); p.style.cssText='text-transform:none;line-height:1.4'; b.append(p);
+  var tr=mk('button','btn','Show Quick Tour'); tr.type='button'; tr.addEventListener('click',function(){ d.close(); setTimeout(tourDlg,150); });
+  var cl=mk('button','btn primary','Close'); cl.type='button'; cl.addEventListener('click',function(){ d.close(); }); var row=mk('div','two'); row.append(tr,cl); b.append(row); openDlg(d);
+}
+document.getElementById('helpBtn').addEventListener('click',helpDlg);
 function chBarSync(){
-  var b=document.getElementById('chBar'); if(!b) return; var m=myChs(); chFix(); b.textContent='';
+  tourMaybe(); var b=document.getElementById('chBar'); if(!b) return; var m=myChs(); chFix(); b.textContent='';
   if(!approved()||isSuMode()){ b.hidden=true; return; }
   if(m.length<2){ var tt=mk('div',null,chTitle(m[0])); tt.style.cssText='background:#1f8a4c;color:#fff;text-align:center;font-weight:800;font-size:1.05rem;padding:9px 10px;border-radius:10px'; b.append(tt); b.hidden=false; return; }
   var row=mk('div'); row.style.cssText='display:grid;grid-template-columns:1fr 1fr;gap:8px'; row.setAttribute('role','group'); row.setAttribute('aria-label','Chapter');
@@ -2259,6 +2290,7 @@ function todayCard(body){
   var h=mk('div',null,'Today'); h.style.cssText='background:var(--accent);color:#fff;font-weight:800;padding:10px 14px;font-size:1rem;display:flex;justify-content:space-between;align-items:center'; var dt=mk('span',null,fmtIso(todayKey())); dt.style.cssText='font-weight:600;font-size:.85rem;opacity:.95'; h.append(dt);
   var bd=mk('div'); bd.style.cssText='display:flex;flex-direction:column;gap:10px;padding:12px 14px';
   if(live){ var top=mk('div'); top.style.cssText='display:flex;justify-content:space-between;align-items:baseline;gap:8px'; var big=mk('b',null,done+' Of '+G+' Calls'); big.style.fontSize='1.15rem'; var pc=mk('span','pmeta',done>=G?'Goal Reached':Math.max(0,G-done)+' To Go'); pc.style.cssText='font-weight:700;text-transform:none'; if(done>=G) pc.style.color='#2e9e5b'; top.append(big,pc); bd.append(top,recogBar(done,G,done>=G?'#2e9e5b':'#f5b301')); }
+  var ob=obGet().length; if(ob){ var ow=mk('div',null,'\u23f3 '+ob+' Entr'+(ob===1?'y':'ies')+' Saved On This Phone. Will Send When You Are Online.'); ow.style.cssText='background:rgba(245,179,1,.18);border:1px solid #f5b301;border-radius:10px;padding:8px 10px;font-size:.85rem;font-weight:600'; bd.append(ow); }
   if(pend.length){ var pb=btn('Finish '+pend.length+' Pending Call Report'+(pend.length===1?'':'s'),function(){ var it=pend.sort(function(a,b){ return (b[1].at||0)-(a[1].at||0); })[0]; repOpen(it[0],it[1],logKey); },''); pb.style.cssText+=';width:100%;min-height:44px;font-weight:700;border-color:var(--warn);color:var(--warn)'; bd.append(pb); }
   if(left.length){ var nx=left[0][1], cb=mk('button','btn primary'); cb.type='button'; cb.style.cssText='width:100%;min-height:62px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;border-radius:14px;padding:8px 12px';
     var l1=mk('span',null,'Call Next'); l1.style.cssText='font-size:1.1rem;font-weight:800'; var l2=mk('span',null,(nx.n||'Contact')+(nx.tg?' \u00b7 '+String(nx.tg).split(/[,;\n]+/)[0].trim():'')); l2.style.cssText='font-size:.85rem;font-weight:600;opacity:.9;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap'; cb.append(l1,l2);
