@@ -2643,13 +2643,15 @@ function logEdit(id,e){
     }
     if(!ent.nx) delete ent.nx; if(!ent.o) ent.o='';
     var p={}; p[nid]=ent;
-    if(!(await putDoc('cr/log/'+day+'/'+sid,{cl:p}))) return;
-    if(!isNew&&day!==k0){ var z={}; z[id]=null; if(!(await putDoc('cr/log/'+k0+'/'+sid,{cl:z}))) return; }
-    d.close(); toast('Log saved');
-    if(logPer!=='day'){ logSub(); }
-    else if(day!==logKey){ logKey=day; $('#logDate').value=day; dateSync(); logSub(); }
-    else if(!isNew||true){ logRows[nid]=ent; }
+    var old=logRows[nid], wr=(async function(){
+      if(!(await putDoc('cr/log/'+day+'/'+sid,{cl:p}))) return false;
+      if(!isNew&&day!==k0){ var z={}; z[id]=null; if(!(await putDoc('cr/log/'+k0+'/'+sid,{cl:z}))) return false; }
+      return true; })();
+    d.close(); toast('Saving...',1200);
+    var chg=false; if(logPer!=='day'){ chg=true; } else if(day!==logKey){ logKey=day; $('#logDate').value=day; dateSync(); chg=true; } else { logRows[nid]=ent; }
     sig=''; render();
+    wr.then(function(ok){ if(ok){ toast('Log saved'); if(chg) logSub(); }
+      else { if(old) logRows[nid]=old; else if(day===logKey) delete logRows[nid]; toast('Could not save. Please try again.',4000); sig=''; render(); } });
   });
   openDlg(d);
 }
