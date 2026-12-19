@@ -1725,7 +1725,7 @@ function shMap(){ var m={}, sh=(settings&&settings.sheets)||{}; Object.keys(sh).
 function ctChOf(c,sm){ sm=sm||shMap(); var ov={}, has=false; String(c.tg||'').split(/[,;\n]+/).forEach(function(x){ var v=sm[x.trim().toLowerCase()]; if(v){ ov[v]=1; has=true; } }); if(has) return Object.keys(ov);
   var g=c.g&&groups[c.g]; if(!g||g.all||!(g.to||[]).length) return ['r','k']; var o={}; g.to.forEach(function(id){ var u=users[id]; if((accountOwner&&id===uid)||!u||!u.n){ o.r=1; o.k=1; } else chOf(u).forEach(function(x){ o[x]=1; }); }); return Object.keys(o); }
 function inCh(c,sm){ return ctChOf(c,sm).indexOf(curCh)>=0; }
-function chFilter(list){ var sm=shMap(); return list.filter(function(it){ return inCh(it[1],sm); }); }
+function chFilter(list){ if(isOwner) return list; var sm=shMap(); return list.filter(function(it){ return inCh(it[1],sm); }); }
 function chIdMap(){ var sm=shMap(), m={}; ctAll(true).forEach(function(it){ m[it[0]]=inCh(it[1],sm); }); return m; }
 function chIdOk(m,id){ return id in m?m[id]:curCh==='r'; }
 function chUsers(list){ return list.filter(function(it){ return (accountOwner&&it[0]===uid)||chOf(it[1]).indexOf(curCh)>=0; }); }
