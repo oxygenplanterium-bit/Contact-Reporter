@@ -813,7 +813,7 @@ function outcomeUI(os,nx,er,tx){
   var og=mk('div'); og.style.cssText='display:grid;grid-template-columns:1fr 1fr;gap:8px'; og.setAttribute('role','group'); og.setAttribute('aria-label','What happened');
   var OC={spoke:'#2a78d6',noans:'#eb6834',busy:'#1baf7a',wrong:'#eda100',off:'#e0457b',cb:'#7c5cc4'}, obs={};
   function dayPlus(n){ var t=new Date(); t.setDate(t.getDate()+n); return dayKey(t.getTime()); }
-  var PR=['Feels Interested','Not Interested','Will Share The Contacts Data','Give Me Some Time. Will Get Back To You','I Shall Visit The RO On Tuesdays And Fridays','I Shall Join The Launch Activity','Will Attend The Next Meeting','Needs More Information'], PC=['#1baf7a','#e0457b','#2a78d6','#7c5cc4','#eb6834','#0b8f8f','#eda100','#5b6ee1'], rs=mk('div'); rs.style.cssText='display:flex;gap:6px;flex-wrap:wrap'; var rb=[];
+  var PR=['Feels Interested','Not Interested','Will Share The Contacts Data','Give Me Some Time','Will Get Back To You','I Shall Visit The RO On Tuesdays And Fridays','I Shall Join The Launch Activity','Will Attend The Next Meeting','Needs More Information'], PC=['#1baf7a','#e0457b','#2a78d6','#7c5cc4','#9b59b6','#eb6834','#0b8f8f','#eda100','#5b6ee1'], rs=mk('div'); rs.style.cssText='display:flex;gap:6px;flex-wrap:wrap'; var rb=[];
   function rSync(){ rs.style.display=os.value==='spoke'?'flex':'none'; var ln=tx?tx.value.split('\n'):[], cur=(ln[ln.length-1]||'').trim(); rb.forEach(function(b,i){ var on=cur===PR[i]; b.setAttribute('aria-pressed',on); b.style.background=on?PC[i]:'transparent'; b.style.color=on?'#fff':'var(--ink)'; }); }
   function lbl(k){ return (CALL_OUT.filter(function(x){ return x[0]===k; })[0]||[0,''])[1]; }
   function isLbl(v){ return CALL_OUT.some(function(x){ return x[1]===v; }); }
