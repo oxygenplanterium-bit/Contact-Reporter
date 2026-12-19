@@ -809,8 +809,9 @@ window.addEventListener('focus',function(){ callBack(0); });
 document.addEventListener('resume',function(){ callBack(0); });
 function emptyBox(ic,t,sub){ var e=mk('div','emp'); e.append(mk('div','ic',ic),mk('b',null,t)); if(sub){ var p=mk('div',null,sub); p.style.cssText='font-size:.88rem;text-transform:none'; e.append(p); } return e; }
 function skel(){ var w=mk('div','skel'); w.setAttribute('role','status'); w.setAttribute('aria-label','Loading'); for(var i=0;i<3;i++){ var l=mk('div'); l.style.width=(92-i*18)+'%'; w.append(l); } return w; }
+function ocCard(title,kids){ var c=mk('div'); c.style.cssText='border:1.5px solid var(--line);border-radius:14px;padding:12px;display:flex;flex-direction:column;gap:10px'; var h=mk('b',null,title); h.style.cssText='font-size:1rem;color:var(--ink)'; c.append(h); kids.forEach(function(k){ c.append(k); }); return c; }
 function outcomeUI(os,nx,er,tx){
-  var og=mk('div'); og.style.cssText='display:grid;grid-template-columns:1fr 1fr;gap:8px'; og.setAttribute('role','group'); og.setAttribute('aria-label','What happened');
+  var og=mk('div'); og.style.cssText='display:grid;grid-template-columns:1fr 1fr;gap:8px'; og.setAttribute('role','group'); og.setAttribute('aria-label','Outcome of the call');
   var OC={spoke:'#2a78d6',noans:'#eb6834',busy:'#1baf7a',wrong:'#eda100',off:'#e0457b',cb:'#7c5cc4'}, obs={};
   function dayPlus(n){ var t=new Date(); t.setDate(t.getDate()+n); return dayKey(t.getTime()); }
   var PR=['Feels Interested','Not Interested','Will Share The Contacts Data','Give Me Some Time','Will Get Back To You','I Shall Visit The RO On Tuesdays And Fridays','I Shall Join The Launch Activity','Will Attend The Next Meeting','Needs More Information'], PC=['#1baf7a','#e0457b','#2a78d6','#7c5cc4','#9b59b6','#eb6834','#0b8f8f','#eda100','#5b6ee1'], rs=mk('div'); rs.style.cssText='display:flex;gap:6px;flex-wrap:wrap'; var rb=[];
@@ -829,7 +830,7 @@ function outcomeUI(os,nx,er,tx){
   function oSync(){ rSync(); CALL_OUT.forEach(function(x){ var on=os.value===x[0], bt=obs[x[0]]; bt.setAttribute('aria-pressed',on); bt.style.background=on?OC[x[0]]:'transparent'; bt.style.color=on?'#fff':'var(--ink)'; bt.style.borderColor=OC[x[0]]; }); }
   CALL_OUT.forEach(function(x){ var bt=mk('button','btn',x[1]); bt.type='button'; bt.style.cssText='min-height:46px;font-weight:700;border:2px solid '+OC[x[0]]+';border-radius:12px;font-size:.9rem'; obs[x[0]]=bt; bt.addEventListener('click',function(){ os.value=x[0]; setFirst(x[0]); if(!nx.value&&x[0]!=='spoke') nx.value=dayPlus(x[0]==='wrong'?30:1); er.textContent=''; oSync(); }); og.append(bt); });
   var chips=mk('div'); chips.style.cssText='display:flex;gap:6px;flex-wrap:wrap'; [['Tomorrow',1],['In 3 Days',3],['Next Week',7],['Next Month',30]].forEach(function(x){ var ch=mk('button','btn',x[0]); ch.type='button'; ch.style.cssText='min-height:34px;border-radius:999px;font-size:.8rem;padding:2px 12px'; ch.addEventListener('click',function(){ nx.value=dayPlus(x[1]); er.textContent=''; }); chips.append(ch); });
-  oSync(); var tl=mk('p','pmeta','Tap What Happened. If You Spoke, Tap What The Conversation Was. Otherwise A Short Note Is Filled In For You.'); tl.style.textTransform='none';
+  oSync(); var tl=mk('p','pmeta','Tap The Outcome. If You Spoke, Tap What The Conversation Was. Otherwise A Short Note Is Filled In For You.'); tl.style.textTransform='none';
   return {og:og,chips:chips,tl:tl,rs:rs};
 }
 function repOpen(id,e,k){
@@ -842,7 +843,7 @@ function repOpen(id,e,k){
   var nx=document.createElement('input'); nx.type='date'; nx.value=e.nx||'';
   var er=mk('p','pmeta'); er.style.color='var(--warn)';
   var row=mk('div','two'), sv=mk('button','btn primary','Submit Report'), lt=mk('button','btn','Later'); sv.type=lt.type='button'; row.append(sv,lt);
-  var ou=outcomeUI(os,nx,er,tx); b.append(fld('What Happened',ou.og),ou.tl,ou.rs,fld('Conversation report',tx),fld('Follow-up date',nx),ou.chips,er,row);
+  var ou=outcomeUI(os,nx,er,tx); b.append(ocCard('Outcome Of The Call',[ou.og,ou.tl]),ocCard('Conversation Report',[ou.rs,tx]),fld('Follow-up date',nx),ou.chips,er,row);
   lt.addEventListener('click',function(){ d.close(); });
   sv.addEventListener('click',async function(){
     var o=os.value, t=cleanNote(tx.value);
@@ -2636,7 +2637,7 @@ function logEdit(id,e){
   var nx=document.createElement('input'); nx.type='date'; nx.value=(e&&e.nx)||'';
   var er=mk('p','pmeta'); er.style.color='var(--warn)';
   var row=mk('div','two'), sv=mk('button','btn primary','Save'), cn=mk('button','btn','Cancel'); sv.type=cn.type='button'; row.append(sv,cn);
-  var ou=outcomeUI(os,nx,er,tx); b.append(fld('Date',dt),fld('What Happened',ou.og),ou.tl,ou.rs,fld('Conversation report',tx),fld('Follow-up date',nx),ou.chips,er,row);
+  var ou=outcomeUI(os,nx,er,tx); b.append(fld('Date',dt),ocCard('Outcome Of The Call',[ou.og,ou.tl]),ocCard('Conversation Report',[ou.rs,tx]),fld('Follow-up date',nx),ou.chips,er,row);
   cn.addEventListener('click',function(){ d.close(); });
   sv.addEventListener('click',async function(){
     var o=os.value, t=cleanNote(tx.value), day=dt.value;
