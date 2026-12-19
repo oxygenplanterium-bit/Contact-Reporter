@@ -2232,8 +2232,12 @@ function focusCard(wrap){
     el.append(l,cb); bx.append(el);
   });
 }
+var shTmr=0;
+function shoutLive(){ var sh=sentLog&&sentLog['_shout']; return (sh&&sh.t&&sh.at&&(Date.now()-sh.at)<86400000)?sh:null; }
+function shoutTimer(sh){ clearTimeout(shTmr); if(sh){ var ms=sh.at+86400000-Date.now()+1000; if(ms>0&&ms<2147483000) shTmr=setTimeout(function(){ sig=''; render(); },ms); } }
 function recogCard(body){
-  if(!recogVis()) return;
+  shoutTimer(shoutLive());
+  if(!recogVis()){ var sh0=shoutLive(); if(!sh0) return; var w0=mk('div'); w0.style.cssText='margin:6px 0 4px'; body.append(w0); var b00=rcBox(w0,'Shout Out',['A short message from the Owner or a SuperUser to all captains.','It stays on Home for 24 hours, or until a new one is posted.']); var s00=mk('div',null,sh0.t); s00.style.cssText='font-weight:700;overflow-wrap:anywhere;font-size:1.02rem'; b00.append(s00,rcNote((sh0.by||'Owner')+(sh0.at?' \u00b7 '+fmtIso(dayKey(sh0.at)):''))); return; }
   if((!recog.data||recog.key!==todayKey()||Date.now()-recog.at>120000)&&!recog.busy) recogLoad();
   var canPost=accountOwner||isOwner||isSuUser(), sh=sentLog&&sentLog['_shout'];
   var wrap=mk('div'); wrap.style.cssText='margin:6px 0 4px'; body.append(wrap);
