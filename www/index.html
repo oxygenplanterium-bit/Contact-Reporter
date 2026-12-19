@@ -266,6 +266,7 @@ dialog .dbody{max-height:calc(100vh - 40px); max-height:calc(100dvh - 40px); ove
 #chBar .btn[aria-pressed="false"]{background:#fff!important;color:#0b2540!important}
 .skel{display:flex;flex-direction:column;gap:8px;padding:6px 0}.skel>div{height:14px;border-radius:7px;background:linear-gradient(90deg,var(--line) 25%,var(--field) 50%,var(--line) 75%);background-size:200% 100%;animation:skl 1.2s linear infinite}@keyframes skl{from{background-position:200% 0}to{background-position:-200% 0}}
 .emp{display:flex;flex-direction:column;align-items:center;text-align:center;gap:6px;padding:18px 12px;color:var(--muted)}.emp b{color:var(--ink);font-size:1rem}.emp .ic{font-size:2rem;line-height:1}
+.btn{transition:transform .08s,background .15s,box-shadow .15s}.btn:active{transform:scale(.975)}button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid #6fa8dc;outline-offset:2px}
 </style></head><body>
 <div class="wrap">
   <div class="hdrbox"><div class="brand"><img src="icon-192.png" alt="" id="brandLogo"><div class="btxt"><h1 id="brandTitle">Contact Reporter</h1><p class="pmeta" id="brandTag" hidden></p></div><div class="whorow"><p class="pmeta" id="who"></p><button class="btn small" id="themeBtn" type="button" aria-label="Switch dark or light mode"></button></div></div>
@@ -1961,9 +1962,27 @@ function dashCard(body){
   var ar=mk('div','sline'), dl=btn('Download Captains Report PDF',async function(){ try{ dl.disabled=true; await savePdf(dshPdf(D),'Captains-Report-'+todayKey()+'.pdf',true); }catch(e){ toast('Could not create the PDF'); } dl.disabled=false; },'primary'), rf=btn('Refresh',function(){ dsh.key=''; dsh.data=null; sig=''; render(); },''); ar.append(dl,rf); w.append(ar);
   c.append(w); body.append(c); dshTip(c);
 }
+function setGroup(root,title,key,defOpen){
+  var open=(('g_'+key) in cardOpen)?!!cardOpen['g_'+key]:!!defOpen;
+  var w=mk('div'); w.style.cssText='margin:14px 0 0;border:1px solid var(--line);border-radius:16px;overflow:hidden;background:var(--card)';
+  var h=mk('button'); h.type='button'; h.style.cssText='width:100%;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:14px 16px;border:0;background:var(--accent);color:#fff;font-weight:800;font-size:1.02rem;cursor:pointer;min-height:48px;text-align:left';
+  var t=mk('span',null,title), ch=mk('span',null,'\u25be'); ch.style.cssText='font-size:1.1rem;transition:transform .15s'; h.append(t,ch);
+  var c=mk('div'); c.style.cssText='padding:4px 10px 12px;display:flex;flex-direction:column'; c.hidden=!open;
+  function sync(){ c.hidden=!open; ch.style.transform=open?'none':'rotate(-90deg)'; h.setAttribute('aria-expanded',open); }
+  h.addEventListener('click',function(){ open=!open; cardOpen['g_'+key]=open; sync(); }); sync();
+  w.append(h,c); root.append(w); return c;
+}
 function viewSetOwner(body){
+  var root=body; function G(t,k,o){ body=setGroup(root,t,k,o); }
+  try{ alertCard(body); }catch(er){}
+  G('Team And Access','team',true);
   var uw=mk('div','card'); uw.style.cssText='display:flex;flex-direction:column;gap:8px;margin-top:10px'; usersCard(uw); try{ sheetsCard(uw,true); }catch(er){} body.append(uw);
-  sumCard(body); dashCard(body); try{ goalCard(body); }catch(er){} try{ chaptersCard(body); }catch(er){}
+  aplogCard(body); try{ loginCard(body); }catch(er){}
+  G('Reports And Targets','rep',false);
+  sumCard(body); dashCard(body); try{ goalCard(body); }catch(er){} try{ onlineCard(body); }catch(er){} sentLogCard(body);
+  G('Chapters, Files And Forms','files',false);
+  try{ chaptersCard(body); }catch(er){} catCard(body); pdfLibCard(body);
+  G('App Settings','app',false);
   var sbl=mk('label','sw'), sbi=document.createElement('input'); sbi.type='checkbox'; sbi.checked=subsOn(); sbi.setAttribute('role','switch'); sbi.setAttribute('aria-label','App subscription'); sbl.style.marginTop='8px'; sbl.append(mk('h2',null,'Subscription'),sbi,document.createElement('i')); sbl.style.cssText+=';margin:8px 0 0;padding:0 2px 0 0'; sbl.firstChild.style.margin='0';
       var npay=Object.keys(claims).filter(function(k){ return claims[k]&&claims[k].st==='pending'; }).length, sset=btn('Subscription Settings'+(npay?' ('+npay+')':''),subDlg,''); sset.className+=' bigbtn'; sset.style.marginTop='-8px'; sset.style.cssText+=';width:100%;min-height:42px;font-size:.9rem;font-weight:700;display:flex;align-items:center;justify-content:center;box-sizing:border-box';
       sbi.addEventListener('change',async function(){ var on=sbi.checked, st=settings||{}; try{ sbi.blur(); }catch(e){}
@@ -1971,7 +1990,6 @@ function viewSetOwner(body){
         if(await putDoc('cr/settings',{on:on})) toast(on?'Subscription switched on':'Subscription switched off'); else sbi.checked=!on; });
       var sc=mk('div','card'); sc.style.cssText='display:flex;flex-direction:column;gap:8px;margin-top:10px'; sbl.style.margin='0'; sset.style.marginTop='0'; sc.append(sbl,sset);
   try{ brandCard(body); }catch(er){}
-  alertCard(body); aplogCard(body); try{ loginCard(body); onlineCard(body); }catch(er){} catCard(body); pdfLibCard(body); sentLogCard(body);
   var xb=btn('Download All Contacts',exportDlg,''); xb.className+=' bigbtn'; xb.style.cssText+=';width:100%;min-height:42px;font-size:.9rem;font-weight:700;display:flex;align-items:center;justify-content:center;box-sizing:border-box;margin-top:10px'; body.append(xb); body.append(sc);
   var dz=mk('div','card'); dz.style.cssText='display:flex;flex-direction:column;gap:8px;margin-top:10px'; dz.append(mk('b',null,'Delete Everything'),mk('p','pmeta','Remove call logs, contacts and groups from the database. Choose what to remove in the next window.')); var wb=btn('Delete Everything',function(){ wipeDlg(); },'danger'); wb.style.alignSelf='flex-end'; dz.append(wb); colCard(dz,'wipe'); body.append(dz);
 }
