@@ -819,7 +819,9 @@ function outcomeUI(os,nx,er,tx){
   function isLbl(v){ return CALL_OUT.some(function(x){ return x[1]===v; }); }
   function setFirst(k){ if(!tx||!k) return; var ln=String(tx.value||'').replace(/\s+$/,'').split('\n'), L=lbl(k), rest;
     if(!ln.join('').trim()) rest=[]; else if(isLbl(ln[0].trim())) rest=ln.slice(1); else rest=ln;
-    if(k!=='spoke'&&rest.length===1&&PR.indexOf(rest[0].trim())>=0) rest=[];
+    var AU={noans:'Will Call Back Again',busy:'Will Call Back Again',off:'Will Call Back Again',cb:'Will Call Back Again',wrong:'Will Check The Number And Call Again'}, AV=['Will Call Back Again','Will Check The Number And Call Again'];
+    if(rest.length===1&&(PR.indexOf(rest[0].trim())>=0||AV.indexOf(rest[0].trim())>=0)) rest=[];
+    if(k!=='spoke'&&!rest.length) rest=[AU[k]];
     tx.value=L+(rest.length?'\n'+rest.join('\n'):''); }
   PR.forEach(function(t,i){ var b=mk('button','btn',t); b.type='button'; b.style.cssText='min-height:40px;border-radius:12px;font-size:.85rem;font-weight:700;border:2px solid '+PC[i]+';padding:4px 12px'; b.addEventListener('click',function(){ if(!tx) return; try{ document.activeElement.blur(); }catch(e){} tx.value=lbl('spoke')+'\n'+t; er.textContent=''; rSync(); }); rb.push(b); rs.append(b); });
   if(tx&&os.value&&!tx.value.trim()) setFirst(os.value);
