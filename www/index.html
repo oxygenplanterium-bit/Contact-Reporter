@@ -297,6 +297,7 @@ dialog .dbody{max-height:calc(100vh - 40px); max-height:calc(100dvh - 40px); ove
 function $(s){ return document.querySelector(s); }
 function mk(tag,cls,text){ var e=document.createElement(tag); if(cls) e.className=cls; if(text!=null) e.textContent=text; return e; }
 function mkIn(type,ph,v){ var i=document.createElement('input'); i.type=type; if(ph) i.placeholder=ph; if(v!==undefined) i.value=v; return i; }
+function cleanNote(s){ return String(s||'').replace(/[ \t]+/g,' ').replace(/ ?\n ?/g,'\n').replace(/\n{2,}/g,'\n').trim(); }
 function cleanName(s){ return String(s||'').trim().replace(/\s+/g,' '); }
 function hdrSync(){ try{ var h=document.querySelector('.hdrbox'); if(!h) return; var mob=window.innerWidth<1000; document.documentElement.style.setProperty('--hdrH',(mob?Math.ceil(h.getBoundingClientRect().height)+10:13)+'px'); }catch(e){} }
 setTimeout(function(){ hdrSync(); try{ new ResizeObserver(hdrSync).observe(document.querySelector('.hdrbox')); }catch(e){} window.addEventListener('resize',hdrSync); },0);
@@ -813,11 +814,13 @@ function outcomeUI(os,nx,er,tx){
   var OC={spoke:'#2a78d6',noans:'#eb6834',busy:'#1baf7a',wrong:'#eda100',off:'#e0457b',cb:'#7c5cc4'}, obs={};
   function dayPlus(n){ var t=new Date(); t.setDate(t.getDate()+n); return dayKey(t.getTime()); }
   var PR=['Feels Interested','Not Interested','Will Share The Contacts Data','Give Me Some Time. Will Get Back To You'], rs=mk('div'); rs.style.cssText='display:flex;gap:6px;flex-wrap:wrap'; var rb=[];
-  function rSync(){ rs.style.display=os.value==='spoke'?'flex':'none'; var cur=tx?tx.value.trim():''; rb.forEach(function(b,i){ var on=cur===PR[i]; b.setAttribute('aria-pressed',on); b.style.background=on?'#2a78d6':'transparent'; b.style.color=on?'#fff':'var(--ink)'; }); }
-  PR.forEach(function(t){ var b=mk('button','btn',t); b.type='button'; b.style.cssText='min-height:40px;border-radius:12px;font-size:.85rem;font-weight:700;border:2px solid #2a78d6;padding:4px 12px'; b.addEventListener('click',function(){ if(!tx) return; try{ document.activeElement.blur(); }catch(e){} tx.value=t; er.textContent=''; rSync(); }); rb.push(b); rs.append(b); });
+  function rSync(){ rs.style.display=os.value==='spoke'?'flex':'none'; var ln=tx?tx.value.split('\n'):[], cur=(ln[ln.length-1]||'').trim(); rb.forEach(function(b,i){ var on=cur===PR[i]; b.setAttribute('aria-pressed',on); b.style.background=on?'#2a78d6':'transparent'; b.style.color=on?'#fff':'var(--ink)'; }); }
+  function isAuto(v){ v=String(v||'').trim(); if(!v||v==='Spoke') return true; return v.indexOf('Spoke\n')===0&&PR.indexOf(v.slice(6).trim())>=0||PR.indexOf(v)>=0; }
+  PR.forEach(function(t){ var b=mk('button','btn',t); b.type='button'; b.style.cssText='min-height:40px;border-radius:12px;font-size:.85rem;font-weight:700;border:2px solid #2a78d6;padding:4px 12px'; b.addEventListener('click',function(){ if(!tx) return; try{ document.activeElement.blur(); }catch(e){} tx.value='Spoke\n'+t; er.textContent=''; rSync(); }); rb.push(b); rs.append(b); });
+  if(tx&&os.value==='spoke'&&!tx.value.trim()) tx.value='Spoke';
   if(tx) tx.addEventListener('input',rSync);
   function oSync(){ rSync(); CALL_OUT.forEach(function(x){ var on=os.value===x[0], bt=obs[x[0]]; bt.setAttribute('aria-pressed',on); bt.style.background=on?OC[x[0]]:'transparent'; bt.style.color=on?'#fff':'var(--ink)'; bt.style.borderColor=OC[x[0]]; }); }
-  CALL_OUT.forEach(function(x){ var bt=mk('button','btn',x[1]); bt.type='button'; bt.style.cssText='min-height:46px;font-weight:700;border:2px solid '+OC[x[0]]+';border-radius:12px;font-size:.9rem'; obs[x[0]]=bt; bt.addEventListener('click',function(){ os.value=x[0]; if(tx&&x[0]!=='spoke'&&PR.indexOf(tx.value.trim())>=0) tx.value=''; if(!nx.value&&x[0]!=='spoke') nx.value=dayPlus(x[0]==='wrong'?30:1); er.textContent=''; oSync(); }); og.append(bt); });
+  CALL_OUT.forEach(function(x){ var bt=mk('button','btn',x[1]); bt.type='button'; bt.style.cssText='min-height:46px;font-weight:700;border:2px solid '+OC[x[0]]+';border-radius:12px;font-size:.9rem'; obs[x[0]]=bt; bt.addEventListener('click',function(){ os.value=x[0]; if(tx){ if(x[0]!=='spoke'){ if(isAuto(tx.value)) tx.value=''; } else if(isAuto(tx.value)&&tx.value.trim().indexOf('\n')<0) tx.value='Spoke'; } if(!nx.value&&x[0]!=='spoke') nx.value=dayPlus(x[0]==='wrong'?30:1); er.textContent=''; oSync(); }); og.append(bt); });
   var chips=mk('div'); chips.style.cssText='display:flex;gap:6px;flex-wrap:wrap'; [['Tomorrow',1],['In 3 Days',3],['Next Week',7],['Next Month',30]].forEach(function(x){ var ch=mk('button','btn',x[0]); ch.type='button'; ch.style.cssText='min-height:34px;border-radius:999px;font-size:.8rem;padding:2px 12px'; ch.addEventListener('click',function(){ nx.value=dayPlus(x[1]); er.textContent=''; }); chips.append(ch); });
   oSync(); var tl=mk('p','pmeta','Tap What Happened. If You Spoke, Tap What The Conversation Was. Otherwise A Short Note Is Filled In For You.'); tl.style.textTransform='none';
   return {og:og,chips:chips,tl:tl,rs:rs};
@@ -835,10 +838,10 @@ function repOpen(id,e,k){
   var ou=outcomeUI(os,nx,er,tx); b.append(fld('What Happened',ou.og),ou.tl,ou.rs,fld('Conversation report',tx),fld('Follow-up date',nx),ou.chips,er,row);
   lt.addEventListener('click',function(){ d.close(); });
   sv.addEventListener('click',async function(){
-    var o=os.value, t=cleanName(tx.value);
+    var o=os.value, t=cleanNote(tx.value);
     if(!o){ er.textContent='Tap what happened.'; return; }
     if(!t&&o!=='spoke'){ t=(CALL_OUT.filter(function(x){ return x[0]===o; })[0]||[0,'Call'])[1]+'.'; }
-    if(!t){ er.textContent='Write a short report of the conversation.'; return; }
+    if(!t||t==='Spoke'){ er.textContent='Tap what the conversation was, or write it.'; return; }
     if(!nx.value){ er.textContent='Choose the follow-up date, or tap Tomorrow.'; return; }
     var p={}; p[id]={o:o,r:t.slice(0,600),nx:nx.value,ra:Date.now()};
     if(await putDoc('cr/log/'+(k||todayKey())+'/'+(e.sid||uid),{cl:p})){ d.close(); toast('\u2713 Report submitted'); }
@@ -2629,12 +2632,12 @@ function logEdit(id,e){
   var ou=outcomeUI(os,nx,er,tx); b.append(fld('Date',dt),fld('What Happened',ou.og),ou.tl,ou.rs,fld('Conversation report',tx),fld('Follow-up date',nx),ou.chips,er,row);
   cn.addEventListener('click',function(){ d.close(); });
   sv.addEventListener('click',async function(){
-    var o=os.value, t=cleanName(tx.value), day=dt.value;
+    var o=os.value, t=cleanNote(tx.value), day=dt.value;
     if(!day){ er.textContent='Choose a date.'; return; }
     if(isNew&&!cs.value){ er.textContent='Choose a contact.'; return; }
     if(!o){ er.textContent='Tap what happened.'; return; }
     if(!t&&o!=='spoke'){ t=(CALL_OUT.filter(function(x){ return x[0]===o; })[0]||[0,'Call'])[1]+'.'; }
-    if(!t){ er.textContent='Write a short report of the conversation.'; return; }
+    if(!t||t==='Spoke'){ er.textContent='Tap what the conversation was, or write it.'; return; }
     if(!nx.value){ er.textContent='Choose the follow-up date, or tap Tomorrow.'; return; }
     var sid=isNew?uid:(e.sid||uid), ent, nid=id;
     if(isNew){
