@@ -1948,7 +1948,7 @@ function dashCard(body){
 }
 function viewSetOwner(body){
   var uw=mk('div','card'); uw.style.cssText='display:flex;flex-direction:column;gap:8px;margin-top:10px'; usersCard(uw); try{ sheetsCard(uw,true); }catch(er){} body.append(uw);
-  sumCard(body); dashCard(body); try{ chaptersCard(body); }catch(er){}
+  sumCard(body); dashCard(body); try{ goalCard(body); }catch(er){} try{ chaptersCard(body); }catch(er){}
   var sbl=mk('label','sw'), sbi=document.createElement('input'); sbi.type='checkbox'; sbi.checked=subsOn(); sbi.setAttribute('role','switch'); sbi.setAttribute('aria-label','App subscription'); sbl.style.marginTop='8px'; sbl.append(mk('h2',null,'Subscription'),sbi,document.createElement('i')); sbl.style.cssText+=';margin:8px 0 0;padding:0 2px 0 0'; sbl.firstChild.style.margin='0';
       var npay=Object.keys(claims).filter(function(k){ return claims[k]&&claims[k].st==='pending'; }).length, sset=btn('Subscription Settings'+(npay?' ('+npay+')':''),subDlg,''); sset.className+=' bigbtn'; sset.style.marginTop='-8px'; sset.style.cssText+=';width:100%;min-height:42px;font-size:.9rem;font-weight:700;display:flex;align-items:center;justify-content:center;box-sizing:border-box';
       sbi.addEventListener('change',async function(){ var on=sbi.checked, st=settings||{}; try{ sbi.blur(); }catch(e){}
@@ -2208,7 +2208,34 @@ function recogCard(body){
   }
   [b3,b1&&!canPost?b1:null,b2,b5,b0,canPost?b1:null,b4].forEach(function(x){ if(x) wrap.append(x.parentNode); });
 }
+function goalN(){ var g=Number(settings&&settings.goal); return g>0?Math.min(500,Math.round(g)):20; }
+function goalCard(body){
+  var c=mk('div','card'); c.style.cssText='display:flex;flex-direction:column;gap:8px;margin-top:10px'; c.append(mk('h2',null,'Daily Call Goal'));
+  c.append(mk('p','pmeta','The number of calls each captain aims to make every day. It shows as a progress bar on their Home screen.'));
+  var ni=document.createElement('input'); ni.type='number'; ni.inputMode='numeric'; ni.min='1'; ni.max='500'; ni.value=String(goalN()); ni.setAttribute('aria-label','Daily call goal');
+  var sv=btn('Save Goal',async function(){ try{ ni.blur(); }catch(e){} var v=Math.round(Number(ni.value)); if(!(v>=1&&v<=500)){ toast('Enter a number from 1 to 500'); return; } if(await putDoc('cr/settings',{goal:v})) toast('Daily goal saved: '+v+' calls'); },'primary');
+  var r=mk('div'); r.style.cssText='display:grid;grid-template-columns:1fr auto;gap:8px;align-items:center'; r.append(ni,sv); c.append(r); body.append(c);
+}
+function todayCard(body){
+  if(isOwner||!approved()) return;
+  var live=logKey===todayKey(), rows=live?Object.keys(logRows||{}).map(function(id){ return [id,logRows[id]]; }).filter(function(it){ return it[1]&&(!it[1].sid||it[1].sid===uid); }):[];
+  var done=rows.length, G=goalN(), called={}; rows.forEach(function(it){ if(it[1].c) called[it[1].c]=1; });
+  var pend=rows.filter(function(it){ return !it[1].o; });
+  var mine=chFilter(ctAll()).filter(function(it){ return it[1]&&telNum(it[1].p); }), left=mine.filter(function(it){ return !called[it[0]]; }).sort(function(a,b){ return String(a[1].n||'').localeCompare(String(b[1].n||'')); });
+  var c=mk('div','card'); c.style.cssText='padding:0;margin:0 0 14px;overflow:hidden;display:flex;flex-direction:column;border:1px solid var(--line)';
+  var h=mk('div',null,'Today'); h.style.cssText='background:var(--accent);color:#fff;font-weight:800;padding:10px 14px;font-size:1rem;display:flex;justify-content:space-between;align-items:center'; var dt=mk('span',null,fmtIso(todayKey())); dt.style.cssText='font-weight:600;font-size:.85rem;opacity:.95'; h.append(dt);
+  var bd=mk('div'); bd.style.cssText='display:flex;flex-direction:column;gap:10px;padding:12px 14px';
+  if(live){ var top=mk('div'); top.style.cssText='display:flex;justify-content:space-between;align-items:baseline;gap:8px'; var big=mk('b',null,done+' Of '+G+' Calls'); big.style.fontSize='1.15rem'; var pc=mk('span','pmeta',done>=G?'Goal Reached':Math.max(0,G-done)+' To Go'); pc.style.cssText='font-weight:700;text-transform:none'; if(done>=G) pc.style.color='#2e9e5b'; top.append(big,pc); bd.append(top,recogBar(done,G,done>=G?'#2e9e5b':'#f5b301')); }
+  if(pend.length){ var pb=btn('Finish '+pend.length+' Pending Call Report'+(pend.length===1?'':'s'),function(){ var it=pend.sort(function(a,b){ return (b[1].at||0)-(a[1].at||0); })[0]; repOpen(it[0],it[1],logKey); },''); pb.style.cssText+=';width:100%;min-height:44px;font-weight:700;border-color:var(--warn);color:var(--warn)'; bd.append(pb); }
+  if(left.length){ var nx=left[0][1], cb=mk('button','btn primary'); cb.type='button'; cb.style.cssText='width:100%;min-height:62px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;border-radius:14px;padding:8px 12px';
+    var l1=mk('span',null,'Call Next'); l1.style.cssText='font-size:1.1rem;font-weight:800'; var l2=mk('span',null,(nx.n||'Contact')+(nx.tg?' \u00b7 '+String(nx.tg).split(/[,;\n]+/)[0].trim():'')); l2.style.cssText='font-size:.85rem;font-weight:600;opacity:.9;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap'; cb.append(l1,l2);
+    cb.addEventListener('click',function(){ callStart(left[0][0]); }); bd.append(cb); bd.append(mk('p','pmeta',left.length+' Contact'+(left.length===1?'':'s')+' Not Called Yet Today'));
+  } else if(mine.length){ var all=mk('div',null,'All Your Contacts Are Called Today. Well Done!'); all.style.cssText='font-weight:700;color:#2e9e5b;text-align:center;padding:6px 0'; bd.append(all); }
+  else { var em=mk('div'); em.style.cssText='text-align:center;padding:8px 0;color:var(--muted)'; em.append(mk('div',null,'No Contacts Assigned To You Yet'),mk('div','pmeta','The Owner Will Assign Contacts To You. They Will Appear Here.')); bd.append(em); }
+  c.append(h,bd); body.append(c);
+}
 function viewHm(body){
+  try{ todayCard(body); }catch(er){}
   if(aprOk()){
     var pl=userList().filter(function(it){ return it[1].st!=='ok'; });
     if(pl.length){ var pc=mk('div','card'); pc.style.cssText='display:flex;flex-direction:column;gap:8px;padding:10px 12px;margin-bottom:8px;border-color:var(--warn)';
