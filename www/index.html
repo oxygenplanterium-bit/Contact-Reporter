@@ -559,8 +559,17 @@ async function rawPut(path,patch,base){
   var d=db.doc(path), s=await d.get();
   if(s.exists) await d.update(patch); else await d.set(stripNull(Object.assign({},base||{},patch)));
 }
-async function putDoc(path,patch,base){
-  try{ await rawPut(path,patch,base); return true; }
+var wq=Promise.resolve();
+function putDoc(path,patch,base){
+  if(String(path).indexOf('cr/log/')!==0) return putDoc0(path,patch,base);
+  var prev=wq, rel, mine=new Promise(function(r){ rel=r; }); wq=mine;
+  return prev.then(function(){ return putDoc0(path,patch,base); }).then(function(v){ rel(); return v; },function(e){ rel(); throw e; });
+}
+async function putDoc0(path,patch,base){
+  try{
+    if(String(path).indexOf('cr/log/')===0){ await Promise.race([rawPut(path,patch,base),new Promise(function(_,no){ setTimeout(function(){ no({message:'network timeout'}); },15000); })]); }
+    else await rawPut(path,patch,base);
+    return true; }
   catch(e){
     if(String(path).indexOf('cr/log/')===0&&e&&e.code!=='revoked'&&isNet(e)){ obAdd(path,patch,base); toast('No internet. Saved on this phone and will send when you are back online.',4500); return true; }
     return writeErr(e); }
@@ -799,7 +808,8 @@ async function callBack(tries){
   pendSet(null);
   var e={c:p.c,n:p.n,p:p.p,g:p.g||'',gn:p.gn||'',by:p.by||'',sid:uid,at:p.at,d:Math.max(0,Math.round((Date.now()-p.hid)/1000)),o:''};
   var o={}, k=dayKey(p.at); o[p.id]=e;
-  if(await putDoc('cr/log/'+k+'/'+uid,{cl:o})){ if(k===logKey){ logRows[p.id]=e; render(); } repOpen(p.id,e,k); recogMile(e); }
+  if(k===logKey){ logRows[p.id]=e; sig=''; render(); } repOpen(p.id,e,k); recogMile(e);
+  putDoc('cr/log/'+k+'/'+uid,{cl:o}).then(function(ok){ if(!ok){ obAdd('cr/log/'+k+'/'+uid,{cl:o}); toast('Saved on this phone. Will retry in the background.',4000); } });
 }
 document.addEventListener('visibilitychange',function(){ if(document.hidden) callHidden(); else callBack(0); });
 window.addEventListener('pagehide',callHidden);
@@ -851,8 +861,9 @@ function repOpen(id,e,k){
     if(!t&&o!=='spoke'){ t=(CALL_OUT.filter(function(x){ return x[0]===o; })[0]||[0,'Call'])[1]+'.'; }
     if(!t||(o==='spoke'&&t==='Spoke')){ er.textContent='Tap what the conversation was, or write it.'; return; }
     if(!nx.value){ er.textContent='Choose the follow-up date, or tap Tomorrow.'; return; }
-    var p={}; p[id]={o:o,r:t.slice(0,600),nx:nx.value,ra:Date.now()};
-    if(await putDoc('cr/log/'+(k||todayKey())+'/'+(e.sid||uid),{cl:p})){ d.close(); toast('\u2713 Report submitted'); }
+    var ent=Object.assign({},e,{o:o,r:t.slice(0,600),nx:nx.value,ra:Date.now()}), p={}; p[id]=ent; var pth='cr/log/'+(k||todayKey())+'/'+(e.sid||uid);
+    d.close(); toast('\u2713 Report saved'); try{ if((k||todayKey())===logKey){ logRows[id]=ent; sig=''; render(); } }catch(x){}
+    putDoc(pth,{cl:p}).then(function(ok){ if(!ok){ obAdd(pth,{cl:p}); toast('Saved on this phone. Will retry in the background.',4000); } });
   });
   openDlg(d);
 }
