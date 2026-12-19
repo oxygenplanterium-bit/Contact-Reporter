@@ -2015,7 +2015,7 @@ function viewSetOwner(body){
   try{ alertCard(body); }catch(er){}
   G('Team And Access','team',true);
   var uw=mk('div','card'); uw.style.cssText='display:flex;flex-direction:column;gap:8px;margin-top:10px'; usersCard(uw); try{ sheetsCard(uw,true); }catch(er){} body.append(uw);
-  aplogCard(body); try{ loginCard(body); }catch(er){}
+  aplogCard(body); try{ body.lastChild.style.marginBottom='14px'; }catch(er){} try{ loginCard(body); }catch(er){}
   G('Reports And Targets','rep',false);
   sumCard(body); dashCard(body); try{ goalCard(body); body.lastChild.style.marginBottom='14px'; }catch(er){} try{ onlineCard(body); }catch(er){} sentLogCard(body);
   G('Chapters, Files And Forms','files',false);
