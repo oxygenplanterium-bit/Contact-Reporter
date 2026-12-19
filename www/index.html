@@ -813,15 +813,15 @@ function outcomeUI(os,nx,er,tx){
   var og=mk('div'); og.style.cssText='display:grid;grid-template-columns:1fr 1fr;gap:8px'; og.setAttribute('role','group'); og.setAttribute('aria-label','What happened');
   var OC={spoke:'#2a78d6',noans:'#eb6834',busy:'#1baf7a',wrong:'#eda100',off:'#e0457b',cb:'#7c5cc4'}, obs={};
   function dayPlus(n){ var t=new Date(); t.setDate(t.getDate()+n); return dayKey(t.getTime()); }
-  var PR=['Feels Interested','Not Interested','Will Share The Contacts Data','Give Me Some Time. Will Get Back To You'], rs=mk('div'); rs.style.cssText='display:flex;gap:6px;flex-wrap:wrap'; var rb=[];
-  function rSync(){ rs.style.display=os.value==='spoke'?'flex':'none'; var ln=tx?tx.value.split('\n'):[], cur=(ln[ln.length-1]||'').trim(); rb.forEach(function(b,i){ var on=cur===PR[i]; b.setAttribute('aria-pressed',on); b.style.background=on?'#2a78d6':'transparent'; b.style.color=on?'#fff':'var(--ink)'; }); }
+  var PR=['Feels Interested','Not Interested','Will Share The Contacts Data','Give Me Some Time. Will Get Back To You','I Shall Visit The RO On Tuesdays And Fridays','I Shall Join The Launch Activity','Will Attend The Next Meeting','Needs More Information'], PC=['#1baf7a','#e0457b','#2a78d6','#7c5cc4','#eb6834','#0b8f8f','#eda100','#5b6ee1'], rs=mk('div'); rs.style.cssText='display:flex;gap:6px;flex-wrap:wrap'; var rb=[];
+  function rSync(){ rs.style.display=os.value==='spoke'?'flex':'none'; var ln=tx?tx.value.split('\n'):[], cur=(ln[ln.length-1]||'').trim(); rb.forEach(function(b,i){ var on=cur===PR[i]; b.setAttribute('aria-pressed',on); b.style.background=on?PC[i]:'transparent'; b.style.color=on?'#fff':'var(--ink)'; }); }
   function lbl(k){ return (CALL_OUT.filter(function(x){ return x[0]===k; })[0]||[0,''])[1]; }
   function isLbl(v){ return CALL_OUT.some(function(x){ return x[1]===v; }); }
   function setFirst(k){ if(!tx||!k) return; var ln=String(tx.value||'').replace(/\s+$/,'').split('\n'), L=lbl(k), rest;
     if(!ln.join('').trim()) rest=[]; else if(isLbl(ln[0].trim())) rest=ln.slice(1); else rest=ln;
     if(k!=='spoke'&&rest.length===1&&PR.indexOf(rest[0].trim())>=0) rest=[];
     tx.value=L+(rest.length?'\n'+rest.join('\n'):''); }
-  PR.forEach(function(t){ var b=mk('button','btn',t); b.type='button'; b.style.cssText='min-height:40px;border-radius:12px;font-size:.85rem;font-weight:700;border:2px solid #2a78d6;padding:4px 12px'; b.addEventListener('click',function(){ if(!tx) return; try{ document.activeElement.blur(); }catch(e){} tx.value=lbl('spoke')+'\n'+t; er.textContent=''; rSync(); }); rb.push(b); rs.append(b); });
+  PR.forEach(function(t,i){ var b=mk('button','btn',t); b.type='button'; b.style.cssText='min-height:40px;border-radius:12px;font-size:.85rem;font-weight:700;border:2px solid '+PC[i]+';padding:4px 12px'; b.addEventListener('click',function(){ if(!tx) return; try{ document.activeElement.blur(); }catch(e){} tx.value=lbl('spoke')+'\n'+t; er.textContent=''; rSync(); }); rb.push(b); rs.append(b); });
   if(tx&&os.value&&!tx.value.trim()) setFirst(os.value);
   if(tx) tx.addEventListener('input',rSync);
   function oSync(){ rSync(); CALL_OUT.forEach(function(x){ var on=os.value===x[0], bt=obs[x[0]]; bt.setAttribute('aria-pressed',on); bt.style.background=on?OC[x[0]]:'transparent'; bt.style.color=on?'#fff':'var(--ink)'; bt.style.borderColor=OC[x[0]]; }); }
