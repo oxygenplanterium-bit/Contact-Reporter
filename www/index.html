@@ -2233,34 +2233,18 @@ function focusCard(wrap){
   });
 }
 var shTmr=0;
-function agoTxt(ms){ var m=Math.max(1,Math.round(ms/60000)); if(m<60) return m+' min ago'; var h=Math.floor(m/60); return h+' hr'+(h===1?'':'s')+' ago'; }
-function shoutCard(wrap,sh){
-  var c=mk('div'); c.style.cssText='position:relative;margin:0 0 14px;border-radius:18px;overflow:hidden;background:linear-gradient(135deg,#0a5c32 0%,#14804a 55%,#1f9a5a 100%);color:#fff;box-shadow:0 6px 18px rgba(10,92,50,.28)';
-  var dec=mk('div'); dec.style.cssText='position:absolute;right:-30px;top:-30px;width:130px;height:130px;border-radius:50%;background:rgba(255,255,255,.08)'; c.append(dec);
-  var in1=mk('div'); in1.style.cssText='position:relative;padding:16px 18px 14px;display:flex;flex-direction:column;gap:12px';
-  var top=mk('div'); top.style.cssText='display:flex;align-items:center;gap:10px';
-  var ic=mk('div',null,'\ud83d\udce3'); ic.style.cssText='flex:0 0 38px;width:38px;height:38px;border-radius:12px;background:rgba(255,255,255,.18);display:flex;align-items:center;justify-content:center;font-size:1.2rem';
-  var lb=mk('div'); lb.style.cssText='flex:1 1 auto;min-width:0;line-height:1.15'; var l1=mk('div',null,'Shout Out'); l1.style.cssText='font-size:.72rem;font-weight:800;letter-spacing:.14em;text-transform:uppercase;opacity:.85'; var l2=mk('div',null,'From The Leadership Team'); l2.style.cssText='font-size:.9rem;font-weight:700'; lb.append(l1,l2);
-  var left=Math.max(0,sh.at+86400000-Date.now()), hl=Math.ceil(left/3600000); var pill=mk('div',null,hl>1?hl+' Hrs Left':'Ends Soon'); pill.style.cssText='flex:0 0 auto;font-size:.72rem;font-weight:800;padding:4px 10px;border-radius:999px;background:rgba(255,255,255,.2);white-space:nowrap';
-  top.append(ic,lb,pill);
-  var msg=mk('div',null,sh.t); msg.style.cssText='font-size:1.18rem;font-weight:800;line-height:1.35;overflow-wrap:anywhere;text-transform:none;padding-left:12px;border-left:3px solid rgba(255,255,255,.7)';
-  var ft=mk('div'); ft.style.cssText='display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:.8rem;opacity:.9;padding-top:10px;border-top:1px solid rgba(255,255,255,.22)';
-  var by=mk('span',null,'\u2014 '+(sh.by||'Owner')); by.style.fontWeight='700'; ft.append(by,mk('span',null,'Posted '+agoTxt(Date.now()-sh.at)));
-  var bar=mk('div'); bar.style.cssText='height:4px;background:rgba(255,255,255,.18)'; var fill=mk('div'); fill.style.cssText='height:100%;background:#fff;opacity:.75;width:'+Math.round(left/864000)+'%'; bar.append(fill);
-  in1.append(top,msg,ft); c.append(in1,bar); wrap.append(c); return in1;
-}
 function shoutLive(){ var sh=sentLog&&sentLog['_shout']; return (sh&&sh.t&&sh.at&&(Date.now()-sh.at)<86400000)?sh:null; }
 function shoutTimer(sh){ clearTimeout(shTmr); if(sh){ var ms=sh.at+86400000-Date.now()+1000; if(ms>0&&ms<2147483000) shTmr=setTimeout(function(){ sig=''; render(); },ms); } }
 function recogCard(body){
   shoutTimer(shoutLive());
-  if(!recogVis()){ var sh0=shoutLive(); if(!sh0) return; var w0=mk('div'); w0.style.cssText='margin:6px 0 4px'; body.append(w0); shoutCard(w0,sh0); return; }
+  if(!recogVis()){ var sh0=shoutLive(); if(!sh0) return; var w0=mk('div'); w0.style.cssText='margin:6px 0 4px'; body.append(w0); var b00=rcBox(w0,'Shout Out',['A short message from the Owner or a SuperUser to all captains.','It stays on Home for 24 hours, or until a new one is posted.']); var s00=mk('div',null,sh0.t); s00.style.cssText='font-weight:700;overflow-wrap:anywhere;font-size:1.02rem'; b00.append(s00,rcNote((sh0.by||'Owner')+(sh0.at?' \u00b7 '+fmtIso(dayKey(sh0.at)):''))); return; }
   if((!recog.data||recog.key!==todayKey()||Date.now()-recog.at>120000)&&!recog.busy) recogLoad();
   var canPost=accountOwner||isOwner||isSuUser(), sh=sentLog&&sentLog['_shout'];
   var wrap=mk('div'); wrap.style.cssText='margin:6px 0 4px'; body.append(wrap);
   if(!recog.data){ rcBox(wrap,'Visibility And Recognition').append(skel()); return; }
   var list=recogAll(), b0, b1, b4;
   var shLive=sh&&sh.t&&sh.at&&(Date.now()-sh.at)<86400000;
-  if(shLive){ b0=shoutCard(wrap,sh); }
+  if(shLive){ b0=rcBox(wrap,'Shout Out',['A short message from the Owner or a SuperUser to all captains.','It stays on Home for 24 hours, or until the Owner or a SuperUser posts a new one or clears it.']); var st0=mk('div',null,sh.t); st0.style.cssText='font-weight:700;overflow-wrap:anywhere;font-size:1.02rem'; b0.append(st0,rcNote((sh.by||'Owner')+(sh.at?' · '+fmtIso(dayKey(sh.at)):''))); }
   if(!accountOwner){
     var me=recogInfo(uid), T=recogTg(me), td=(me.d[todayKey()]||[0])[0], sk=recogStreak(me), mine=recogScore(recogRange(me,recogKeys(0,(new Date().getDay()+6)%7+1))), lead=recogBest(list,recogKeys(0,(new Date().getDay()+6)%7+1));
     b1=rcBox(wrap,canPost?'Your Day':'Captains Today',['Daily Target is the number of contacts assigned to you. Each call you make today counts towards it, whatever the outcome.','Daily Streak is the number of days in a row you reached your target.','The Set bar shows how many of your assigned contacts you have called in your current set. A full set earns a gold star.','Points: each call 1, each outcome 2, each conversation 5.'],'ct1');
@@ -2323,7 +2307,7 @@ function recogCard(body){
     sr.append(btn('Post Shout Out',async function(){ var t=cleanName(sin.value).slice(0,140); if(!t){ toast('Write the shout out first'); return; } if(await putDoc('cr/sent/_shout',{t:t,by:callerName(),at:Date.now()})){ sin.value=''; toast('Shout out posted'); } },'primary'));
     if(shLive) sr.append(btn('Clear Shout Out',async function(){ if(await putDoc('cr/sent/_shout',{t:'',by:callerName(),at:Date.now()})) toast('Shout out cleared'); },''));
     b4.append(sin,sr);
-    try{ var shg=shoutIdeas(); if(shg.length){ var sh2=mk('b',null,'Suggested Shout Outs'); sh2.style.marginTop='6px'; b4.append(sh2,mk('p','pmeta','Made from this week\'s calls. Tap Approve And Post to send one to all captains.')); shg.forEach(function(t){ var bx=mk('div'); bx.style.cssText='border:1px solid var(--line);border-left:4px solid #14804a;border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:10px;background:var(--card,transparent)'; var tt=mk('div',null,t); tt.style.cssText='font-weight:600;line-height:1.4;text-transform:none;overflow-wrap:anywhere'; var ab=btn('Approve And Post',async function(){ ab.disabled=true; if(await putDoc('cr/sent/_shout',{t:t,by:callerName(),at:Date.now()})) toast('\u2713 Shout out posted'); ab.disabled=false; },'primary'); bx.append(tt,ab); b4.append(bx); }); } }catch(er){}
+    try{ var shg=shoutIdeas(); if(shg.length){ var sh2=mk('b',null,'Suggested Shout Outs'); sh2.style.marginTop='6px'; b4.append(sh2,mk('p','pmeta','Made from this week\'s calls. Tap Approve And Post to send one to all captains.')); shg.forEach(function(t){ var bx=mk('div'); bx.style.cssText='border:1.5px solid var(--line);border-radius:12px;padding:10px;display:flex;flex-direction:column;gap:8px'; var tt=mk('div',null,t); tt.style.cssText='font-weight:600;text-transform:none;overflow-wrap:anywhere'; var ab=btn('Approve And Post',async function(){ ab.disabled=true; if(await putDoc('cr/sent/_shout',{t:t,by:callerName(),at:Date.now()})) toast('\u2713 Shout out posted'); ab.disabled=false; },'primary'); bx.append(tt,ab); b4.append(bx); }); } }catch(er){}
     if(accountOwner||isOwner){ var on=settings&&settings.rcv===true, vr=mk('div','sline'); vr.append(btn(on?'Show To Owner And SuperUsers Only':'Show To All Users',async function(){ if(await putDoc('cr/settings',{rcv:!on})) toast(on?'Card hidden from users':'Card visible to all users'); },on?'':'primary')); b4.append(vr); }
   }
   [b0,b3,b1&&!canPost?b1:null,b2,b5,canPost?b1:null,b4].forEach(function(x){ if(x) wrap.append(x.parentNode); });
@@ -2331,11 +2315,11 @@ function recogCard(body){
 function waShare(msg){ try{ window.open('https://wa.me/?text='+encodeURIComponent(msg),'_blank','noopener'); }catch(e){ try{ navigator.clipboard.writeText(msg); toast('Copied. Paste it in WhatsApp.'); }catch(x){} } }
 function shoutIdeas(){
   var out=[], wk=weekBoard(true), nm=function(r){ return String(r.n||'').split(' ')[0]; };
-  if(wk[0]) out.push(('Captain Of The Week: '+wk[0].n+'. '+wk[0].c+' calls and '+wk[0].v+' quality conversations. Outstanding commitment.').slice(0,140));
-  if(wk.length>2) out.push(('This week\'s top performers: '+wk.slice(0,3).map(nm).join(', ')+'. Thank you for leading by example.').slice(0,140));
+  if(wk[0]) out.push(('\ud83c\udfc6 Captain of the week: '+wk[0].n+' - '+wk[0].c+' calls and '+wk[0].v+' conversations. Great work!').slice(0,140));
+  if(wk.length>2) out.push(('\ud83c\udf1f Top 3 this week: '+wk.slice(0,3).map(nm).join(', ')+'. Keep calling, team!').slice(0,140));
   var best=null; recogAll().forEach(function(r){ var k=recogStreak(r.i); if(k>=3&&(!best||k>best.k)) best={n:r.n,k:k}; });
-  if(best) out.push(('Consistency matters. '+best.n+' has met the daily target '+best.k+' days in a row. Well done.').slice(0,140));
-  var tot=wk.reduce(function(a,r){ return a+r.c; },0); if(tot>0) out.push(('Team update: '+tot+' calls completed this week. Thank you, everyone. Let us keep the momentum going.').slice(0,140));
+  if(best) out.push(('\ud83d\udd25 '+best.n+' has hit the daily target '+best.k+' days in a row. Well done!').slice(0,140));
+  var tot=wk.reduce(function(a,r){ return a+r.c; },0); if(tot>0) out.push(('\ud83d\udcde Team made '+tot+' calls this week. Thank you all - let us keep the momentum!').slice(0,140));
   return out;
 }
 function weekBoard(all){ var keys=recogKeys(0,7); return recogAll().map(function(r){ var a=recogRange(r.i,keys); return {n:r.n,c:a[0],o:a[1],v:a[2],p:a[0]+a[1]*2+a[2]*5}; }).filter(function(r){ return r.c>0; }).sort(function(a,b){ return b.p-a.p||b.c-a.c; }).slice(0,all?999:5); }
