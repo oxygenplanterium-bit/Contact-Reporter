@@ -2495,13 +2495,14 @@ function shContacts(name,none){ var sm=shMap(), W=function(l){ return l.filter(f
 function shCaptain(cts){ var by={}; cts.forEach(function(it){ var g=it[1].g&&groups[it[1].g], w=g?whoNames(g).join(' + '):''; w=w||'Nobody yet'; by[w]=(by[w]||0)+1; }); var k=Object.keys(by); if(!k.length) return 'No Contacts'; if(k.length===1) return k[0]; return k.map(function(w){ return w+' ('+by[w]+')'; }).join(', '); }
 function shCapDlg(id,sh){
   var cts=shContacts(sh.n,sh.none), r=dlg('dlgShCap'), d=r[0], b=r[1]; b.append(mk('h2',null,'Change Captain - '+sh.n));
-  var sel=document.createElement('select'), o0=mk('option',null,'Choose a captain'); o0.value=''; sel.append(o0);
+  var sel=document.createElement('select'), o0=mk('option',null,'Choose a captain'); o0.value=''; sel.append(o0); var o1=mk('option',null,'No Captain Yet (Unassign)'); o1.value='-'; sel.append(o1);
   if(accountOwner&&uid){ var oo=mk('option',null,'Owner (me)'); oo.value=uid; sel.append(oo); }
   okUsers().filter(function(it){ return chOf(it[1]).indexOf(curCh)>=0; }).forEach(function(it){ var o=mk('option',null,it[1].n+' \u00b7 '+fmtPhone(it[1].ph)); o.value=it[0]; sel.append(o); });
   var er=mk('p','pmeta'); er.style.color='var(--warn)'; var row=mk('div','two'), go=mk('button','btn primary','Change Captain'), cn=mk('button','btn','Cancel'); go.type=cn.type='button'; row.append(go,cn);
   b.append(mk('p','pmeta','Now with: '+shCaptain(cts)),mk('p','pmeta','All '+cts.length+' contact'+(cts.length===1?'':'s')+' of this sheet go to the chosen captain in one tap.'),fld('New captain',sel),er,row);
   cn.addEventListener('click',function(){ d.close(); });
-  go.addEventListener('click',async function(){ if(!sel.value){ er.textContent='Choose a captain.'; return; } if(!cts.length){ er.textContent='No contacts have this tag.'; return; } go.disabled=true; var ok=await assignContacts(sel.value,cts.map(function(x){ return x[0]; })); go.disabled=false; if(ok){ d.close(); toast(cts.length+' contact'+(cts.length===1?'':'s')+' moved'); sig=''; render(); } });
+  go.addEventListener('click',async function(){ if(!sel.value){ er.textContent='Choose a captain.'; return; } if(!cts.length){ er.textContent='No contacts have this tag.'; return; } go.disabled=true; var ok=await assignContacts(sel.value,cts.map(function(x){ return x[0]; })); go.disabled=false; if(ok){ d.close(); toast(sel.value==='-'?cts.length+' contact'+(cts.length===1?'':'s')+' unassigned':cts.length+' contact'+(cts.length===1?'':'s')+' moved'); sig=''; render(); } });
+  sel.addEventListener('change',function(){ go.textContent=sel.value==='-'?'Unassign Sheet':'Change Captain'; go.className=sel.value==='-'?'btn danger':'btn primary'; });
   openDlg(d);
 }
 /* ---------- Launching Chapters card (Settings, Owner) ---------- */
