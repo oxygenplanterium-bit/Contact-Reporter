@@ -1044,7 +1044,20 @@ function groupSel(cur,withAll){
   grList().forEach(function(it){ var o=mk('option',null,it[1].n); o.value=it[0]; s.append(o); });
   s.value=cur||''; return s;
 }
+var removedU={};
+function removedPut(id,u){ try{ var g=groups['u'+id], nc=g&&g.ct?Object.keys(g.ct).length:0; putDoc('cr/removed/'+id,{n:u.n||'',ph:u.ph||'',rl:u.rl||'',sp:u.sp||'',pm:u.pm||'',nc:nc,by:'Owner',at:Date.now()},{}); }catch(e){} }
+function remWatch(){ if(remWatch.d) return; remWatch.d=1; try{ watchPrefix('cr/removed/',function(list){ removedU=listToMap(list,'cr/removed/'); sig=''; render(); }); }catch(e){} }
+function removedCard(body,team){
+  remWatch();
+  var l=Object.keys(removedU).map(function(k){ return removedU[k]; }).filter(function(e){ return e&&e.at; }).sort(function(a,b){ return b.at-a.at; });
+  var c=mk('div','card'+(team?' shcard':'')); c.style.cssText='display:flex;flex-direction:column;gap:6px;margin-top:'+(team?'0':'10px')+(team?';padding:12px 14px':''); c.append(mk('b',null,'Removed Users ('+l.length+')'));
+  if(!l.length) c.append(mk('p','pmeta','No removed users yet. When a user is deleted, their name, phone and date are kept here.'));
+  var bx=mk('div'); bx.style.cssText='display:flex;flex-direction:column;gap:5px;max-height:320px;overflow-y:auto';
+  l.slice(0,200).forEach(function(e,i){ var d=mk('div'); d.style.cssText='padding:6px 10px;border:1px solid var(--line);border-radius:10px'; tint(d,i); var b=mk('b'); b.append(snoBadge(i+1),document.createTextNode((e.n||'User')+(e.ph?' \u00b7 '+fmtPhone(e.ph):''))); d.append(b,mk('div','pmeta','Removed by '+(e.by||'Owner')+' on '+fmtIso(dayKey(e.at))+' at '+fmtTime(e.at)+(e.rl==='su'?' \u00b7 Was a SuperUser':'')+(e.nc?' \u00b7 '+e.nc+' contacts were assigned':''))); bx.append(d); });
+  c.append(bx); colCard(c,'removed'); addInfo(c,'Removed Users',['Every user you delete is kept here with the name, phone number, date and time.','Their contacts and call reports are not deleted.']); body.append(c);
+}
 async function userDelete(id,u){
+  if(accountOwner) removedPut(id,u);
   var good=await delDoc('cr/users/'+id); if(good) await delDoc('cr/pay/'+id);
   if(good){ var gl=grList(); for(var i=0;i<gl.length;i++){ var to=gl[i][1].to||[]; if(to.indexOf(id)>=0) await putDoc('cr/g/'+gl[i][0],{to:to.filter(function(x){ return x!==id; })}); } toast(u.n+' deleted'); }
 }
@@ -1693,7 +1706,7 @@ function captainsCard(body){
     wrap.append(r); });
   grp.append(wrap);
 }
-function viewSet(body){ if(isOwner) viewSetOwner(body); else { captainsCard(body); if(acOk('apr')) alertCard(body); if(acOk('sum')) sumCard(body); if(acOk('dash')) dashCard(body); if(acOk('cats')) catCard(body); if(acOk('shts')) try{ sheetsCard(body,false,true); }catch(er){} pdfLibCard(body); sentLogCard(body); } acctCard(body); }
+function viewSet(body){ if(isOwner) viewSetOwner(body); else { captainsCard(body); if(acOk('apr')) alertCard(body); if(acOk('sum')) sumCard(body); if(acOk('dash')) dashCard(body); if(acOk('cats')) catCard(body); if(acOk('shts')) try{ sheetsCard(body,false,true); }catch(er){} pdfLibCard(body); sentLogCard(body); if(me&&me.rl==='su'){ try{ removedCard(body); }catch(er){} } } acctCard(body); }
 var IC_AC='<path d="M12 3l8 3v5c0 5-3.4 8.4-8 10-4.6-1.6-8-5-8-10V6z"/><path d="M9 12l2 2 4-4"/>';
 var AC_LIST=[['shts','Sheets','See all sheets with their captains and use Change Captain to move a sheet to another captain. Adding or deleting a sheet and the chapter choice stay with the owner.'],['apr','Approve New Users','Get the new sign-up alert on the home screen and approve or reject new users, the same as the owner'],['sum','Daily And Weekly Summary','The daily and weekly summary of calls for all users'],['dash','Captains Dashboard','The whole dashboard with all captains and charts'],['logs','All Call Logs','See every user and captain call log, including their own'],['cats','Edit Categories','Edit Open Categories and Closed Categories and make their flyers'],['grp','Group Call Logs Report','See all call logs by group, with the group filter, and download the group report'],['cts','All Contacts','See all contacts and groups, the same as the owner sees them (view only)'],['cadd','Add Contacts','Add new contacts. Also shows them all contacts'],['casg','Assign Contacts','Assign contacts to users. Also shows them all contacts'],['tgasg','Assign Contacts By Tag','Assign all contacts that carry a chosen tag to any user in one tap. Also shows them all contacts'],['cimp','Import Contacts','Import contacts from the phone or a file. Also shows them all contacts'],['pdf','Add PDF Or JPG Files','Add and delete PDF or JPG files in the Files To Share list'],['both','View Both Chapters','Shows the {R} and {K} switch at the top and lets this person work in both chapters. This does not make the person a SuperUser'],['frm','Received Forms','See the Open Categories form replies of all users, view them and share them as PDF'],['rep','Download Full Report','Download the whole detailed report of all users and captains, including their own']];
 function acText(u){ var a=(u&&u.ac)||{}, n=AC_LIST.filter(function(x){ return a[x[0]]===true; }).map(function(x){ return x[1]; }); return n.length?'Access: '+n.join(', '):''; }
@@ -2246,7 +2259,7 @@ function viewSetOwner(body){
   var root=body; function G(t,k,o){ body=setGroup(root,t,k,o); }
   try{ alertCard(body); }catch(er){}
   G('Team And Access','team',true);
-  var uw=mk('div','card'); uw.style.cssText='display:flex;flex-direction:column;gap:8px;margin-top:10px'; usersCard(uw); try{ sheetsCard(uw,true); }catch(er){} rcTeam=true; try{ loginCard(uw); }catch(er){} try{ onlineCard(uw); }catch(er){} rcTeam=false; try{ aplogCard(uw,true); }catch(er){} body.append(uw);
+  var uw=mk('div','card'); uw.style.cssText='display:flex;flex-direction:column;gap:8px;margin-top:10px'; usersCard(uw); try{ sheetsCard(uw,true); }catch(er){} rcTeam=true; try{ loginCard(uw); }catch(er){} try{ onlineCard(uw); }catch(er){} rcTeam=false; try{ aplogCard(uw,true); }catch(er){} try{ removedCard(uw,true); }catch(er){} body.append(uw);
   
   G('Reports And Targets','rep',false);
   sumCard(body); dashCard(body); try{ goalCard(body); body.lastChild.style.marginBottom='14px'; }catch(er){} sentLogCard(body);
@@ -3379,6 +3392,7 @@ function startData(){
   if(accountOwner){ try{ watchPrefix('cr/policy/',function(list){ policyLog=listToMap(list,'cr/policy/'); sig=''; render(); }); }catch(e){} } else { try{ var pr=db.doc('cr/policy/'+uid); pr.get().then(function(s){ if(!s.exists&&policyOk()) policyRecord(); }).catch(function(){}); }catch(e){} }
   watchCats(); formsPollStart();
   try{ db.doc('cr/pdfs').onSnapshot(function(sn){ var d=sn.exists&&sn.data(); pdfLib=(d&&d.l)||{}; sig=''; render(); },function(){}); }catch(e){}
+  if(accountOwner) remWatch();
   if(accountOwner){ try{ watchPrefix('cr/aplog/',function(list){ aplog=listToMap(list,'cr/aplog/'); sig=''; render(); }); }catch(e){} }
   if(accountOwner) watchPrefix('cr/pay/',function(list){ claims=listToMap(list,'cr/pay/'); alertCheck(); render(); });
   logSub();
