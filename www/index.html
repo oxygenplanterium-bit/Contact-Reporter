@@ -1869,7 +1869,7 @@ function sheetsCapPdf(both){
   var sh=(settings&&settings.sheets)||{}, doc=new PDF.Doc(), keep=curCh, chs=both?['r','k']:[curCh], blocks=[], ns=0;
   chs.forEach(function(ch){ curCh=ch;
     var ids=Object.keys(sh).filter(function(k){ return sh[k]&&sh[k].n&&(sh[k].ch?sh[k].ch===curCh:(shContacts(sh[k].n).length>0||!shAny(sh[k].n))); }).sort(function(a,b){ return String(sh[a].n).localeCompare(String(sh[b].n),undefined,{numeric:true}); });
-    ns+=ids.length; blocks.push({t:chTitle(ch),d:ids.map(function(k){ var s1=sh[k]; return [s1.n,shCaptain(shContacts(s1.n))]; })}); });
+    ns+=ids.length; blocks.push({t:chTitle(ch),d:ids.map(function(k){ var s1=sh[k], c=shContacts(s1.n); return [s1.n,shCaptain(c),c.length]; })}); });
   curCh=keep;
   pdfHead(doc,'Sheets Allotted To Captains',!both);
   doc.text('Prepared on '+fmtIso(todayKey())+' at '+fmtTime(Date.now()),{size:9});
@@ -1878,7 +1878,7 @@ function sheetsCapPdf(both){
     if(both){ doc.rule(); doc.text(bl.t,{size:14,bold:true,before:10,color:'0 0.4 0.15'}); }
     doc.rule();
     if(!bl.d.length) doc.text('No sheets.',{size:9,indent:12});
-    bl.d.forEach(function(x,i){ doc.text((i+1)+'. '+x[0]+'  -  Captain: '+x[1],{size:11,before:6}); }); });
+    bl.d.forEach(function(x,i){ doc.text((i+1)+'. '+x[0]+' ('+x[2]+')  -  Captain: '+x[1],{size:11,before:6}); }); });
   return doc.build(brandName()+' - Sheets Allotted To Captains');
 }
 function sumPdf(){
