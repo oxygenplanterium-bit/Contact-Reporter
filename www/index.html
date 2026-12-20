@@ -306,6 +306,14 @@ html.hd10 .pickopt[aria-pressed="true"]{border-color:#2E8B57!important;box-shado
 html.hd10 .pdfshare{background:#F4EBD0!important;color:#1F4D36!important}
 html.hd10 .pdfshare svg,html.hd10 .pdfshare svg *{stroke:#1F4D36!important;color:#1F4D36!important}
 html.hd10 #pdfNote{color:#F4EBD0!important}
+
+html.hd10{--pk:#1F4D36;--pk-ink:#F4EBD0}
+html.hd10[data-theme="dark"]{--pk:#2E6849;--pk-ink:#F4EBD0}
+html.hd10 .btn.primary:not(.call),html.hd10 .aseg .btn[aria-pressed="true"]:not(#seg *){background:#1F4D36!important;color:#F4EBD0!important;border-color:#1F4D36!important}
+html.hd10 input:focus,html.hd10 textarea:focus,html.hd10 select:focus{border-color:#1F4D36!important}
+html.hd10 [style*="rgb(226, 122, 166)"]{border-color:#1F4D36!important;accent-color:#1F4D36!important}
+html.hd10 input,html.hd10 select,html.hd10 textarea{accent-color:#1F4D36}
+html.hd10 #botSearch input,html.hd10 #botSearch input:focus,html.hd10 input[type=search],html.hd10 input[type=search]:focus{border-color:#1F4D36!important}
 </style></head><body>
 <div class="wrap">
   <div class="hdrbox"><div class="brand"><img src="icon-192.png" alt="" id="brandLogo"><div class="btxt"><h1 id="brandTitle">Contact Reporter</h1><p class="pmeta" id="brandTag" hidden></p></div><div class="whorow"><p class="pmeta" id="who"></p><button class="btn small" id="themeBtn" type="button" aria-label="Switch dark or light mode"></button><button class="btn small" id="helpBtn" type="button" aria-label="Help for this screen">Help</button></div></div>
@@ -575,7 +583,7 @@ function callerName(){ return accountOwner?'Owner':((me&&me.n)||myName||'User');
 function clGroup(e){ if(e.gn) return e.gn; var c=ctGet(e.c); return c&&c.g&&groups[c.g]?groups[c.g].n:''; }
 function callDur(s){ s=Number(s)||0; if(s<60) return s+' sec'; var m=Math.floor(s/60); return m<60 ? m+' min '+(s%60)+' sec' : Math.floor(m/60)+' hr '+(m%60)+' min'; }
 function fld(t,el){ var l=mk('label','f'); l.append(mk('span',null,t),el); return l; }
-function tint(el,i){ el.style.background=i%2?'color-mix(in srgb,var(--accent) 14%,var(--card))':'color-mix(in srgb,var(--loss) 16%,var(--card))'; }
+function tint(el,i){ if(document.documentElement.classList.contains('hd10')){ el.style.background=i%2?'color-mix(in srgb,#1F4D36 7%,var(--card))':'color-mix(in srgb,#1F4D36 15%,var(--card))'; return; } el.style.background=i%2?'color-mix(in srgb,var(--accent) 14%,var(--card))':'color-mix(in srgb,var(--loss) 16%,var(--card))'; }
 function btn(label,fn,cls){ var b=mk('button','btn small'+(cls?' '+cls:''),label); b.type='button'; b.addEventListener('click',fn); return b; }
 function dlg(id){ var d=$('#'+id); if(!d){ d=document.createElement('dialog'); d.id=id; document.body.append(d); d.addEventListener('click',function(e){ if(!e.target.isConnected||e.target.closest('#pickDrop')) return; if(!e.target.closest('.dbody')) d.close(); }); } d.textContent=''; var b=mk('div','dbody'); d.append(b); return [d,b]; }
 function openDlg(d){ if(!d.open) d.showModal(); setTimeout(function(){ var a=document.activeElement; if(a&&d.contains(a)&&/^(INPUT|TEXTAREA)$/.test(a.tagName)) a.blur(); },0); }
