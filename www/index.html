@@ -2218,10 +2218,10 @@ function viewSetOwner(body){
   var root=body; function G(t,k,o){ body=setGroup(root,t,k,o); }
   try{ alertCard(body); }catch(er){}
   G('Team And Access','team',true);
-  var uw=mk('div','card'); uw.style.cssText='display:flex;flex-direction:column;gap:8px;margin-top:10px'; usersCard(uw); try{ sheetsCard(uw,true); }catch(er){} body.append(uw);
-  aplogCard(body); try{ body.lastChild.style.marginBottom='14px'; }catch(er){} try{ loginCard(body); }catch(er){}
+  var uw=mk('div','card'); uw.style.cssText='display:flex;flex-direction:column;gap:8px;margin-top:10px'; usersCard(uw); try{ sheetsCard(uw,true); }catch(er){} rcTeam=true; try{ loginCard(uw); }catch(er){} try{ onlineCard(uw); }catch(er){} rcTeam=false; body.append(uw);
+  aplogCard(body); try{ body.lastChild.style.marginBottom='14px'; }catch(er){}
   G('Reports And Targets','rep',false);
-  sumCard(body); dashCard(body); try{ goalCard(body); body.lastChild.style.marginBottom='14px'; }catch(er){} try{ onlineCard(body); }catch(er){} sentLogCard(body);
+  sumCard(body); dashCard(body); try{ goalCard(body); body.lastChild.style.marginBottom='14px'; }catch(er){} sentLogCard(body);
   G('Chapters, Files And Forms','files',false);
   try{ chaptersCard(body); }catch(er){} catCard(body); pdfLibCard(body);
   G('App Settings','app',false);
@@ -2319,7 +2319,19 @@ function recogMile(e){
 function recogBar(v,mx,col){ var t=mk('div'); t.style.cssText='height:10px;border-radius:6px;background:var(--line);overflow:hidden'; var f=mk('div'); f.style.cssText='height:100%;border-radius:6px;background:'+(col||'var(--accent)')+';width:'+Math.min(100,mx>0?Math.round(v*100/mx):0)+'%'; t.append(f); return t; }
 function recogStarEl(n,size){ var el=mk('span'); el.style.cssText='white-space:nowrap;letter-spacing:3px;font-size:'+size+';line-height:1'; el.setAttribute('aria-label',n+' of 5 gold stars'); for(var q=0;q<5;q++){ var sp=mk('span',null,q<n?'★':'☆'); sp.style.color=q<n?'#f5b301':'var(--muted)'; el.append(sp); } return el; }
 function rcHelp(title,lines){ var r=dlg('dlgRcHelp'), d=r[0], b=r[1]; b.append(mk('h2',null,title)); lines.forEach(function(t){ var p=mk('p',null,t); p.style.cssText='margin:6px 0;text-transform:none'; b.append(p); }); var x=btn('Close',function(){ d.close(); },'primary'); x.style.marginTop='8px'; b.append(x); d.showModal(); }
+var rcTeam=false;
+function rcBoxTeam(body,title,help,key){
+  var el=mk('div','card shcard'); el.style.cssText='display:flex;flex-direction:column;gap:8px;padding:12px 14px;margin:0';
+  var on=true; try{ on=localStorage.getItem('crCard_'+key)==='1'; }catch(e){}
+  var hl=mk('label','sw'); hl.style.cssText+=';margin:0'; var ck=document.createElement('input'); ck.type='checkbox'; ck.checked=on; ck.setAttribute('role','switch'); ck.setAttribute('aria-label','Show or hide '+title);
+  var tt=mk('b',null,title); hl.append(tt,ck,document.createElement('i'));
+  var bd=mk('div'); bd.style.cssText='display:flex;flex-direction:column;gap:8px'; bd.hidden=!on;
+  ck.addEventListener('change',function(){ try{ localStorage.setItem('crCard_'+key,ck.checked?'1':'0'); }catch(e){} bd.hidden=!ck.checked; try{ ck.blur(); }catch(e){} });
+  if(help){ var hr=mk('div'); hr.style.cssText='display:flex;align-items:center;gap:8px'; hl.style.flex='1 1 auto'; var ib=mk('button',null,'i'); ib.type='button'; ib.setAttribute('aria-label','Help for '+title); ib.style.cssText='flex:0 0 26px;width:26px;height:26px;border-radius:50%;border:2px solid #F4EBD0;background:transparent;color:#F4EBD0!important;font-weight:800;font-style:italic;font-family:Georgia,serif;font-size:.95rem;line-height:1;padding:0;cursor:pointer;display:flex;align-items:center;justify-content:center'; ib.addEventListener('click',function(){ rcHelp(title,help); }); hr.append(hl,ib); el.append(hr); } else el.append(hl);
+  el.append(bd); body.append(el); return bd;
+}
 function rcBox(body,title,help,key){
+  if(rcTeam) return rcBoxTeam(body,title,help,key);
   var el=mk('div','card'); el.style.cssText='padding:0;margin:0 0 14px;overflow:hidden;display:flex;flex-direction:column';
   var h=mk('div',null,title); h.style.cssText='background:var(--accent);color:#fff;font-weight:800;padding:10px 14px;font-size:1rem';
   var bd=mk('div'); bd.style.cssText='display:flex;flex-direction:column;gap:8px;padding:12px 14px';
