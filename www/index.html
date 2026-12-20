@@ -2324,7 +2324,7 @@ function abRestoreDlg(){
 }
 function abCard(body){
   var c=mk('div','card shcard'); c.id='abCard'; c.style.cssText='display:flex;flex-direction:column;gap:8px;margin-top:10px';
-  var sw=mk('label','sw'), cb=document.createElement('input'); cb.type='checkbox'; cb.checked=abLS('on')==='1'; cb.setAttribute('role','switch'); cb.setAttribute('aria-label','Auto Backup'); sw.append(mk('h2',null,'Auto Backup Of All Data'),cb,document.createElement('i'));
+  var sw=mk('label','sw'), cb=document.createElement('input'); cb.type='checkbox'; cb.checked=abLS('on')==='1'; cb.setAttribute('role','switch'); cb.setAttribute('aria-label','Auto Backup'); sw.append(mk('b',null,'Switch On Auto Backup'),cb,document.createElement('i'));
   var fq=document.createElement('select'); fq.setAttribute('aria-label','Backup Frequency'); [['d','Every Day'],['w','Every Week']].forEach(function(o){ var op=document.createElement('option'); op.value=o[0]; op.textContent=o[1]; fq.append(op); }); fq.value=abLS('freq')==='w'?'w':'d'; fq.style.minHeight='44px';
   var last=+abLS('last')||0, st=mk('p','pmeta',last?'Last backup: '+new Date(last).toLocaleDateString()+' '+fmtTime(last)+(abLS('info')?' ('+abLS('info')+')':''):'No backup taken on this phone yet.');
   cb.addEventListener('change',function(){ abLS('on',cb.checked?'1':'0'); if(cb.checked) abRun(true).then(function(){ sig=''; render(); }); else toast('Auto Backup switched off'); });
@@ -2333,10 +2333,11 @@ function abCard(body){
   [now,sv,rs].forEach(function(x){ x.className+=' shpdf'; });
   var row=mk('div','two'); row.append(now,sv);
   var wh=abLS('where'), pend=abLS('pend')==='1', ws=mk('p','pmeta',wh?'Saved to '+wh:(pend?'Backup is ready. Tap Save Latest To Phone to keep it in your phone Files.':'Not saved to phone storage yet.'));
-  c.append(sw,fq,st,ws,row);
+  c.append(mk('h2',null,'Auto Backup Of All Data'),sw,fq,st,ws,row);
   if(!abNative()&&window.showDirectoryPicker){ var pf=btn('Choose Phone Folder For Auto Save',abPickFolder,''); pf.className+=' shpdf'; c.append(pf); }
   var wa=btn('Send Backup To WhatsApp',async function(){ var b=(await abAll())[0]||await abRun(false); if(!b){ toast('No backup yet'); return; } toast('Choose WhatsApp in the list',3500); await abSaveFile(b); },''); wa.className+=' shpdf'; c.append(wa);
   c.append(rs,mk('p','pmeta',abNative()?'On Android the backup file is saved in the Documents folder of your phone storage (ContactReporter-Backup), so it stays even if the app is cleared or reinstalled. Allow storage access if the phone asks. You can also send the file to WhatsApp, and the last 7 copies are kept inside the app.':'Backups are saved to the phone storage folder you choose, can be sent to WhatsApp, and a copy is kept inside the app. On iPhone the system does not allow silent saving, so when a backup is due tap Save Latest To Phone and choose On My iPhone or iCloud Drive. A temporary copy (last 7) is also kept inside the app.'));
+  try{ colCard(c,'ab',false); }catch(e){}
   try{ addInfo(c,'Auto Backup','Backs up all contacts, users, groups, call logs, sheets, categories and settings. It runs only on the phone where you switch it on. Save Backup File puts a copy outside the app. Restore From File writes the records in a backup file back.'); }catch(e){}
   body.append(c);
 }
