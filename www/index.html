@@ -368,6 +368,8 @@ html.hd10 #dlgTagAsg input:not([type=checkbox]),html.hd10 #dlgTagAsg select{back
 html.hd10 #dlgTagAsg .btn{background:#2E6849!important;color:#F4EBD0!important;border:1.5px solid #F4EBD0!important}
 html.hd10 #dlgTagAsg .btn.primary{background:#F4EBD0!important;color:#1F4D36!important;border-color:#F4EBD0!important}
 html.hd10 #dlgTagAsg input[type=checkbox]{accent-color:#2E8B57}
+html.hd10 #dlgTagAsg .uchk label,html.hd10 #dlgTagAsg .uchk label>span,html.hd10 #dlgAsg .uchk label,html.hd10 #dlgAsg .uchk label>span,html.hd10 dialog .uchk label,html.hd10 .uchk label span,html.hd10 .uchk label,html.hd10 dialog .uchk label>span{color:#1F4D36!important;font-weight:600}
+html.hd10 .uchk label{border-color:#F4EBD0!important}
 </style></head><body>
 <div class="wrap">
   <div class="hdrbox"><div class="brand"><img src="icon-192.png" alt="" id="brandLogo"><div class="btxt"><h1 id="brandTitle">Contact Reporter</h1><p class="pmeta" id="brandTag" hidden></p></div><div class="whorow"><p class="pmeta" id="who"></p><button class="btn small" id="themeBtn" type="button" aria-label="Switch dark or light mode"></button><button class="btn small" id="helpBtn" type="button" aria-label="Help for this screen">Help</button></div></div>
@@ -1014,7 +1016,7 @@ async function assignMulti(uidsIn,ids){
   return grVerify(gid,Object.keys(add.ct),us);
 }
 function usersChecklist(cur){
-  var box=mk('div'); box.style.cssText='display:flex;flex-direction:column;gap:6px;max-height:42vh;overflow-y:auto'; var checks=[];
+  var box=mk('div','uchk'); box.style.cssText='display:flex;flex-direction:column;gap:6px;max-height:42vh;overflow-y:auto'; var checks=[];
   var list=[]; if(accountOwner&&uid) list.push([uid,'Owner (me)']); okUsers().forEach(function(it){ list.push([it[0],it[1].n+' \u00b7 '+fmtPhone(it[1].ph)]); });
   list.forEach(function(it,i){ var l=mk('label'); l.style.cssText='display:flex;flex-direction:row;align-items:center;gap:10px;margin:0;padding:8px 10px;border:1px solid var(--line);border-radius:10px;cursor:pointer'; tint(l,i); var c=document.createElement('input'); c.type='checkbox'; c.checked=cur.indexOf(it[0])>=0; c.style.cssText='width:20px;height:20px;margin:0;flex:none'; l.append(c,mk('span',null,it[1])); box.append(l); checks.push([it[0],c]); });
   return {box:box,get:function(){ return checks.filter(function(x){ return x[1].checked; }).map(function(x){ return x[0]; }); }};
