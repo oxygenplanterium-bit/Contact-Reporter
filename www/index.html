@@ -347,6 +347,27 @@ html.hd10 #dlgCt input,html.hd10 #dlgCt select,html.hd10 #dlgCt textarea{backgro
 html.hd10 #dlgCt input::placeholder,html.hd10 #dlgCt textarea::placeholder{color:#6B8A74!important}
 html.hd10 #dlgCt .btn{background:#2E6849!important;color:#F4EBD0!important;border:1.5px solid #F4EBD0!important}
 html.hd10 #dlgCt .btn.primary{background:#F4EBD0!important;color:#1F4D36!important;border-color:#F4EBD0!important}
+
+dialog.fpick{width:100%;max-width:100%;height:100%;max-height:100%;margin:0;border:0;border-radius:0;padding:0;background:var(--card);color:var(--ink)}
+dialog.fpick .fp{display:flex;flex-direction:column;gap:10px;height:100%;padding:max(14px,env(safe-area-inset-top)) 14px max(14px,env(safe-area-inset-bottom));box-sizing:border-box}
+dialog.fpick .fpl{display:flex;flex-direction:column;gap:6px;overflow-y:auto;flex:1 1 auto;min-height:0}
+dialog.fpick .fpo{min-height:50px;text-align:left;padding:10px 14px;font-size:1.05rem!important;font-weight:600}
+dialog.fpick .fpo[aria-pressed="true"]{border:2px solid var(--accent);font-weight:800}
+dialog.fpick h2{margin:0;padding:10px 14px;border-radius:12px;background:var(--accent);color:var(--accent-ink)}
+html.hd10 dialog.fpick{background:#1F4D36;color:#F4EBD0}
+html.hd10 dialog.fpick h2{background:#2E6849;color:#F4EBD0}
+html.hd10 dialog.fpick input{background:#F4EBD0!important;color:#1F4D36!important;border-color:#F4EBD0!important}
+html.hd10 dialog.fpick .fpo{background:#F4EBD0!important;color:#1F4D36!important;border:2px solid #F4EBD0!important}
+html.hd10 dialog.fpick .fpo[aria-pressed="true"]{border-color:#2E8B57!important;box-shadow:inset 0 0 0 2px #2E8B57}
+html.hd10 dialog.fpick .fpc{background:#2E6849!important;color:#F4EBD0!important;border:1.5px solid #F4EBD0!important}
+html.hd10 dialog.fpick .pmeta{color:#F4EBD0}
+html.hd10 #dlgTagAsg{background:#1F4D36!important;color:#F4EBD0!important;border:2px solid #1F4D36}
+html.hd10 #dlgTagAsg h2{background:#2E6849!important;color:#F4EBD0!important}
+html.hd10 #dlgTagAsg label,html.hd10 #dlgTagAsg label>span,html.hd10 #dlgTagAsg .pmeta,html.hd10 #dlgTagAsg .f>span{color:#F4EBD0!important}
+html.hd10 #dlgTagAsg input:not([type=checkbox]),html.hd10 #dlgTagAsg select{background:#F4EBD0!important;color:#1F4D36!important;border-color:#F4EBD0!important}
+html.hd10 #dlgTagAsg .btn{background:#2E6849!important;color:#F4EBD0!important;border:1.5px solid #F4EBD0!important}
+html.hd10 #dlgTagAsg .btn.primary{background:#F4EBD0!important;color:#1F4D36!important;border-color:#F4EBD0!important}
+html.hd10 #dlgTagAsg input[type=checkbox]{accent-color:#2E8B57}
 </style></head><body>
 <div class="wrap">
   <div class="hdrbox"><div class="brand"><img src="icon-192.png" alt="" id="brandLogo"><div class="btxt"><h1 id="brandTitle">Contact Reporter</h1><p class="pmeta" id="brandTag" hidden></p></div><div class="whorow"><p class="pmeta" id="who"></p><button class="btn small" id="themeBtn" type="button" aria-label="Switch dark or light mode"></button><button class="btn small" id="helpBtn" type="button" aria-label="Help for this screen">Help</button></div></div>
@@ -1018,6 +1039,16 @@ function ctAssignDlg(id,c){
   ua.addEventListener('click',async function(){ if(await assignContacts('-',[id])){ d.close(); toast('Unassigned'); } });
   openDlg(d);
 }
+function fullPick(title,opts,cur,cb){
+  var d=document.createElement('dialog'); d.className='fpick'; var w=mk('div','fp'); 
+  var hd=mk('h2',null,title), sr=document.createElement('input'); sr.type='search'; sr.placeholder='Search'; sr.setAttribute('aria-label','Search'); sr.autocomplete='off';
+  var ls=mk('div','fpl'), none=mk('p','pmeta','No match.'); none.hidden=true;
+  opts.forEach(function(o){ var b=mk('button','btn fpo',o[1]); b.type='button'; b.dataset.q=String(o[1]).toLowerCase(); if(o[0]===cur) b.setAttribute('aria-pressed','true'); b.addEventListener('click',function(){ d.close(); cb(o[0],o[1]); }); ls.append(b); });
+  sr.addEventListener('input',function(){ var q=sr.value.trim().toLowerCase(), n=0; Array.prototype.forEach.call(ls.children,function(b){ var ok=!q||b.dataset.q.indexOf(q)>=0; b.hidden=!ok; if(ok) n++; }); none.hidden=n>0; });
+  var cn=mk('button','btn fpc','Cancel'); cn.type='button'; cn.addEventListener('click',function(){ d.close(); });
+  w.append(hd,sr,ls,none,cn); d.append(w); document.body.append(d); d.addEventListener('close',function(){ d.remove(); });
+  d.showModal(); var c=ls.querySelector('[aria-pressed="true"]'); if(c) ls.scrollTop=Math.max(0,c.offsetTop-ls.offsetTop-60);
+}
 function tagAsgDlg(){
   var r=dlg('dlgTagAsg'), d=r[0], b=r[1]; b.append(mk('h2',null,'Assign By Tag'));
   var all=ctAll(true), tags={}; all.forEach(function(it){ String(it[1].tg||'').split(/[,;\n]+/).forEach(function(x){ x=x.trim(); var k=x.toLowerCase(); if(!k) return; (tags[k]=tags[k]||{n:x,ids:[]}).ids.push(it[0]); }); });
@@ -1032,7 +1063,11 @@ function tagAsgDlg(){
   function pick(){ var k=ts.value; if(!k) return []; return tags[k].ids.filter(function(id){ if(!ck.checked) return true; var c=ctGet(id), g=c&&c.g&&groups[c.g]; return !(g&&(g.all||(g.to||[]).length)); }); }
   function upd(){ var n=pick().length; info.textContent=ts.value?(n+' contact'+(n===1?'':'s')+' will be assigned.'):'Choose a tag.'; go.textContent=n?('Assign '+n+' Contact'+(n===1?'':'s')):'Assign'; }
   ts.addEventListener('change',function(){ er.textContent=''; upd(); }); ck.addEventListener('change',upd); upd();
-  b.append(mk('p','pmeta','Choose a tag, then tick one or more users. Every contact with that tag is assigned in one tap.'),fld('Tag',ts),cl,mk('p','pmeta','Assign to'),us.box,info,er,row);
+  var tb=mk('button','btn tagbtn','Choose a tag'); tb.type='button'; tb.style.cssText='width:100%;display:flex;justify-content:space-between;align-items:center;text-align:left;min-height:46px'; tb.append(mk('span',null,'\u25be'));
+  function tbSync(){ tb.firstChild.textContent=ts.value?tags[ts.value].n+' ('+tags[ts.value].ids.length+')':'Choose a tag'; }
+  tb.addEventListener('click',function(){ fullPick('Choose A Tag',Array.prototype.map.call(ts.options,function(o){ return [o.value,o.textContent]; }).filter(function(o){ return o[0]; }),ts.value,function(v){ ts.value=v; tbSync(); ts.dispatchEvent(new Event('change')); }); }); tbSync();
+  ts.addEventListener('change',tbSync);
+  b.append(mk('p','pmeta','Choose a tag, then tick one or more users. Every contact with that tag is assigned in one tap.'),fld('Tag',tb),cl,mk('p','pmeta','Assign to'),us.box,info,er,row);
   cn.addEventListener('click',function(){ d.close(); });
   go.addEventListener('click',async function(){ var ids=pick(), u=us.get(); if(!ts.value){ er.textContent='Choose a tag.'; return; } if(!u.length){ er.textContent='Tick at least one user.'; return; } if(!ids.length){ er.textContent='No contacts to assign for this tag.'; return; } go.disabled=true; var ok=await assignMulti(u,ids); go.disabled=false; if(ok){ d.close(); toast(ids.length+' contact'+(ids.length===1?'':'s')+' assigned'); sig=''; render(); } });
   openDlg(d);
