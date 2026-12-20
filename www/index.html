@@ -2566,7 +2566,7 @@ function sheetsCard(body,inner,ro){
   ar.append(ni,ab); if(!ro) c.append(ar);
   var ids=Object.keys(sh).filter(function(k){ return sh[k]&&sh[k].n&&(sh[k].ch?sh[k].ch===curCh:(shContacts(sh[k].n).length>0||!shAny(sh[k].n))); }).sort(function(a,b2){ return String(sh[a].n).localeCompare(String(sh[b2].n),undefined,{numeric:true}); });
   var srt=shSortGet(), nk=function(t){ return String(t||'').toLowerCase().replace(/\d+/g,function(m){ return ('000000'+m).slice(-6); }); };
-  var rowsS=ids.map(function(k){ var cs=shContacts(sh[k].n).sort(byName), cp0=shCaptain(cs); return [k,sh[k],cp0,cp0==='Nobody Yet']; });
+  var rowsS=ids.map(function(k){ var cs=shContacts(sh[k].n).sort(byName), cp0=shCaptain(cs); return [k,sh[k],cp0,cp0.toLowerCase()==='nobody yet']; });
   rowsS.sort(function(a,b2){ var an=nk(a[1].n), bn=nk(b2[1].n);
     if(srt==='cap'){ if(a[3]!==b2[3]) return a[3]?1:-1; var x=a[2].toLowerCase().localeCompare(b2[2].toLowerCase()); return x||an.localeCompare(bn); }
     if(srt==='none'){ if(a[3]!==b2[3]) return a[3]?-1:1; return an.localeCompare(bn); }
