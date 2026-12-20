@@ -452,6 +452,7 @@ label.f:has(>input.dtsm){flex-direction:row!important;align-items:center!importa
 label.f:has(>input.dtsm)>span:first-child{font-size:1.15rem!important;font-weight:800!important;color:#1F4D36!important;flex:1 1 auto;text-align:left}
 input.dtsm{display:block;flex:0 0 auto;width:52%!important;min-width:0;margin:0!important;box-sizing:border-box;height:44px;text-align:center;text-align-last:center;-webkit-appearance:none;appearance:none;font-size:1rem;font-weight:800;background:#F4EBD0!important;color:#1F4D36!important;border:2px solid #1F4D36!important;border-radius:12px}
 input.dtsm::-webkit-date-and-time-value{text-align:center;margin:0 auto;color:#1F4D36}
+textarea.txfg{border:2px solid #1F4D36!important;border-radius:12px}
 </style></head><body>
 <div class="wrap">
   <div class="hdrbox"><div class="brand"><img src="icon-192.png" alt="" id="brandLogo"><div class="btxt"><h1 id="brandTitle">Contact Reporter</h1><p class="pmeta" id="brandTag" hidden></p></div><div class="whorow"><p class="pmeta" id="who"></p><button class="btn small" id="themeBtn" type="button" aria-label="Switch dark or light mode"></button><button class="btn small" id="helpBtn" type="button" aria-label="Help for this screen">Help</button></div></div>
@@ -1067,7 +1068,7 @@ function repOpen(id,e,k){
   b.append(mk('p','pmeta',e.n+' · '+e.p+((isOwner&&clGroup(e))?' · '+clGroup(e):'')+(e.d?' · About '+callDur(e.d):'')));
   var os=document.createElement('select'), ph=mk('option',null,'Choose what happened'); ph.value=''; os.append(ph);
   CALL_OUT.forEach(function(x){ var o=mk('option',null,x[1]); o.value=x[0]; os.append(o); }); os.value=e.o||'';
-  var tx=document.createElement('textarea'); tx.rows=5; tx.maxLength=600; tx.value=e.r||''; tx.placeholder='Short summary of the conversation';
+  var tx=document.createElement('textarea'); tx.rows=5; tx.maxLength=600; tx.value=e.r||''; tx.placeholder='Short summary of the conversation'; tx.className='txfg';
   var nx=document.createElement('input'); nx.type='date'; nx.value=e.nx||''; nx.className='dtsm';
   var er=mk('p','pmeta'); er.style.color='var(--warn)';
   var row=mk('div','two'), sv=mk('button','btn primary','Submit Report'), lt=mk('button','btn','Later'); sv.type=lt.type='button'; row.append(sv,lt);
@@ -3114,7 +3115,7 @@ function logEdit(id,e){
   var dt=document.createElement('input'); dt.type='date'; dt.value=k0; dt.className='dtsm';
   var os=document.createElement('select'), ph=mk('option',null,'Choose what happened'); ph.value=''; os.append(ph);
   CALL_OUT.forEach(function(x){ var o=mk('option',null,x[1]); o.value=x[0]; os.append(o); }); os.value=(e&&e.o)||'';
-  var tx=document.createElement('textarea'); tx.rows=5; tx.maxLength=600; tx.value=(e&&e.r)||''; tx.placeholder='Short summary of the conversation';
+  var tx=document.createElement('textarea'); tx.rows=5; tx.maxLength=600; tx.value=(e&&e.r)||''; tx.placeholder='Short summary of the conversation'; tx.className='txfg';
   var nx=document.createElement('input'); nx.type='date'; nx.value=(e&&e.nx)||''; nx.className='dtsm';
   var er=mk('p','pmeta'); er.style.color='var(--warn)';
   var row=mk('div','two'), sv=mk('button','btn primary','Save'), cn=mk('button','btn','Cancel'); sv.type=cn.type='button'; row.append(sv,cn);
