@@ -748,7 +748,26 @@ async function putDoc0(path,patch,base){
 }
 function grPut(gid,patch){ return putDoc('cr/g/'+gid,patch,gid==='none'?{n:'No group',all:false,to:[],ct:{}}:{all:false,to:[],ct:{}}); }
 async function delDoc(path){ try{ await db.doc(path).delete(); return true; }catch(e){ return writeErr(e); } }
+/* ---------- local copy of the data: opens instantly, works offline ---------- */
+var ccP=null, ccT={};
+function ccDb(){ if(!ccP) ccP=new Promise(function(res,rej){ try{ var r=indexedDB.open('crCache',1); r.onupgradeneeded=function(){ r.result.createObjectStore('k',{keyPath:'k'}); }; r.onsuccess=function(){ res(r.result); }; r.onerror=function(){ rej(r.error); }; }catch(e){ rej(e); } }); return ccP; }
+function ccGet(k){ return ccDb().then(function(d){ return new Promise(function(res){ var q=d.transaction('k','readonly').objectStore('k').get(k); q.onsuccess=function(){ res(q.result&&q.result.v); }; q.onerror=function(){ res(null); }; }); }).catch(function(){ return null; }); }
+function ccSet(k,v){ clearTimeout(ccT[k]); ccT[k]=setTimeout(function(){ ccDb().then(function(d){ try{ d.transaction('k','readwrite').objectStore('k').put({k:k,v:v}); }catch(e){} }).catch(function(){}); },2500); }
+function ccClear(){ try{ ccDb().then(function(d){ d.transaction('k','readwrite').objectStore('k').clear(); }).catch(function(){}); }catch(e){} }
+function ccOkPrefix(p){ return /^cr\/(g|users|sent|cats|pdfs|policy)\//.test(p); }
+function ccOkDoc(p){ return p==='cr/settings'||p==='cr/cats'||p==='cr/pdfs'||p==='cr/users/'+uid; }
+function ccWrapDb(){
+  if(db.__cc) return; db.__cc=1; var dd=db.doc.bind(db);
+  db.doc=function(path){ var d=dd(path); if(!uid||!ccOkDoc(path)||!d||!d.onSnapshot) return d; var os=d.onSnapshot.bind(d);
+    d.onSnapshot=function(ok,err){ var k='u'+uid+'|'+path, live=false; ccGet(k).then(function(v){ if(v&&!live){ try{ ok({exists:true,id:path.split('/').pop(),data:function(){ return v; }}); }catch(e){} } });
+      return os(function(sn){ live=true; try{ if(sn&&sn.exists) ccSet(k,sn.data()); }catch(e){} ok(sn); },err); };
+    return d; };
+}
 function watchPrefix(prefix,cb){
+  if(uid&&ccOkPrefix(prefix)){ var ck='u'+uid+'|'+prefix, lv=false; ccGet(ck).then(function(v){ if(v&&!lv){ try{ cb(v); }catch(e){} } }); var inner=function(l){ lv=true; ccSet(ck,l); cb(l); }; return watchPrefixNet(prefix,inner); }
+  return watchPrefixNet(prefix,cb);
+}
+function watchPrefixNet(prefix,cb){
   if(db.watch) return db.watch(prefix,cb);
   var dead=false, run=async function(){ try{ var l=await db.list(prefix); if(!dead) cb(l); }catch(e){} }; run(); var t=setInterval(run,6000);
   return function(){ dead=true; clearInterval(t); };
@@ -3376,7 +3395,7 @@ async function appRefresh(){
 var ACC={ref:$('#refreshApp'),out:$('#signOut'),ver:$('#appVer'),hold:$('#acctHold')};
 $('#refreshApp').addEventListener('click',function(){ toast('Refreshing the app...',2000); appRefresh(); });
 
-$('#signOut').addEventListener('click',async function(){ try{ if(window.crBeatOff) await window.crBeatOff(); }catch(e){} if(window.claude&&window.claude.signOut) window.claude.signOut(); else location.reload(); });
+$('#signOut').addEventListener('click',async function(){ try{ ccClear(); }catch(e){} try{ if(window.crBeatOff) await window.crBeatOff(); }catch(e){} if(window.claude&&window.claude.signOut) window.claude.signOut(); else location.reload(); });
 $('#addLog').addEventListener('click',function(){ logEdit('',null); });
 $('#logDate').value=logKey; dateSync();
 $('#logDate').addEventListener('change',function(){ try{ document.activeElement.blur(); }catch(e){} if(!this.value) return; logKey=this.value; dateSync(); sig=''; logSub(); render(); });
@@ -3506,7 +3525,7 @@ function startData(){
     var c=window.claude;
     if(!c){ $('#body').append(mk('p','pmeta','This app could not start. Please reload.')); return; }
     db=await c.use('db'); user=await c.use('user');
-    var r=await Promise.all([user.canEdit(),user.id(),user.me()]); accountOwner=!!r[0]; var sm=''; try{ sm=localStorage.getItem('crMode')||''; }catch(e){} mode=accountOwner?(sm==='su'||sm==='user'||sm==='supervisor'?'user':'owner'):'user'; isOwner=accountOwner&&mode==='owner'; uid=r[1]||''; myName=(r[2]&&r[2].name)||''; myPhone=(r[2]&&r[2].phone)||'';
+    var r=await Promise.all([user.canEdit(),user.id(),user.me()]); accountOwner=!!r[0]; var sm=''; try{ sm=localStorage.getItem('crMode')||''; }catch(e){} mode=accountOwner?(sm==='su'||sm==='user'||sm==='supervisor'?'user':'owner'):'user'; isOwner=accountOwner&&mode==='owner'; uid=r[1]||''; try{ ccWrapDb(); }catch(e){} myName=(r[2]&&r[2].name)||''; myPhone=(r[2]&&r[2].phone)||'';
     started=true;
     modeSync();
     db.doc('cr/settings').onSnapshot(function(sn){ settings=(sn.exists&&sn.data())||{}; settingsLoaded=true; try{ applyHdr(); }catch(e){} render(); },function(){ settingsLoaded=true; render(); });
