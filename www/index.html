@@ -413,6 +413,13 @@ html.hd10[data-theme="light"] .setview .card .lrow .pmeta:not(#a):not(#b),html.h
 html.hd10 body .btn.rfbtn:not(#a):not(#b){background:#F4EBD0!important;color:#1F4D36!important;border:1px solid #F4EBD0!important;font-weight:800!important}
 .infoBtn{flex:0 0 26px;width:26px;height:26px;border-radius:50%;border:2px solid currentColor;background:transparent;font-weight:800;font-style:italic;font-family:Georgia,serif;font-size:.95rem;line-height:1;padding:0;cursor:pointer;display:flex;align-items:center;justify-content:center}
 html.hd10 .infoBtn{color:#F4EBD0!important;border-color:#F4EBD0!important;background:transparent!important}
+html.hd10 #dlgChap{background:#1F4D36!important;color:#F4EBD0!important;border:2px solid #1F4D36}
+html.hd10 #dlgChap h2{background:#2E6849!important;color:#F4EBD0!important}
+html.hd10 #dlgChap label,html.hd10 #dlgChap label>span,html.hd10 #dlgChap .pmeta,html.hd10 #dlgChap .f>span{color:#F4EBD0!important;opacity:1!important}
+html.hd10 #dlgChap input,html.hd10 #dlgChap select,html.hd10 #dlgChap textarea{background:#F4EBD0!important;color:#1F4D36!important;border-color:#F4EBD0!important}
+html.hd10 #dlgChap input::placeholder{color:#6B8A74!important}
+html.hd10 #dlgChap .btn{background:#2E6849!important;color:#F4EBD0!important;border:1.5px solid #F4EBD0!important}
+html.hd10 #dlgChap .btn.primary{background:#F4EBD0!important;color:#1F4D36!important;border-color:#F4EBD0!important;font-weight:800}
 </style></head><body>
 <div class="wrap">
   <div class="hdrbox"><div class="brand"><img src="icon-192.png" alt="" id="brandLogo"><div class="btxt"><h1 id="brandTitle">Contact Reporter</h1><p class="pmeta" id="brandTag" hidden></p></div><div class="whorow"><p class="pmeta" id="who"></p><button class="btn small" id="themeBtn" type="button" aria-label="Switch dark or light mode"></button><button class="btn small" id="helpBtn" type="button" aria-label="Help for this screen">Help</button></div></div>
@@ -1857,7 +1864,7 @@ function sumCard(body){
   c.append(mk('b',null,(wk?'No Calls This Week':'Not Called Today')+' ('+nc.length+')'));
   if(!nc.length) c.append(mk('p','pmeta','Everyone has called.')); else nc.forEach(function(r){ c.append(mk('div','pmeta',r.n)); });
   var rf=btn('Refresh',function(){ sumKey=''; sumData=null; sig=''; render(); },''); rf.className+=' rfbtn'; var  dl=btn('Download Summary PDF',async function(){ try{ dl.disabled=true; await savePdf(sumPdf(),(wk?'Weekly':'Daily')+'-Summary-'+todayKey()+'.pdf',true); }catch(e){ toast('Could not create the PDF'); } dl.disabled=false; },'primary');
-  dl.className+=' shpdf'; dl.style.cssText+=';flex:1 1 100%;width:100%'; var ar=mk('div','sline'); ar.append(dl,rf); c.append(ar); body.append(c);
+  dl.className+=' shpdf'; rf.className+=' shpdf'; var ar=mk('div'); ar.style.cssText='display:grid;grid-template-columns:1fr 1fr;gap:8px'; ar.append(dl,rf); c.append(ar); body.append(c);
 }
 /* ---------- owner alerts: new sign-ups and payment claims ---------- */
 var alertInit=false;
@@ -2204,7 +2211,7 @@ function dashCard(body){
   var s2=mk('div'); s2.append(mk('h3',null,'Calls By Day')); var b2=mk('div'); b2.innerHTML=dshCols(D); s2.append(b2); w.append(s2);
   var s3=mk('div'); s3.append(mk('h3',null,'Call Outcomes')); var b3=mk('div'); b3.innerHTML=dshDonut(D); s3.append(b3); w.append(s3);
   var s4=mk('div'); s4.append(mk('h3',null,'Captain Report')); var tb='<table><thead><tr><th>Captain</th><th>Calls</th><th>Spoke</th><th>Rate</th></tr></thead><tbody>'; D.list.forEach(function(r){ var sp=r.out.spoke||0; tb+='<tr><td>'+escH(r.n)+'</td><td>'+r.c+'</td><td>'+sp+'</td><td>'+(r.c?Math.round(sp*100/r.c):0)+'%</td></tr>'; }); tb+='</tbody></table>'; var tw=mk('div'); tw.innerHTML=tb; s4.append(tw); w.append(s4);
-  var ar=mk('div','sline'), dl=btn('Download Captains Report PDF',async function(){ try{ dl.disabled=true; await savePdf(dshPdf(D),'Captains-Report-'+todayKey()+'.pdf',true); }catch(e){ toast('Could not create the PDF'); } dl.disabled=false; },'primary'), rf=btn('Refresh',function(){ dsh.key=''; dsh.data=null; sig=''; render(); },''); dl.className+=' shpdf'; dl.style.cssText+=';flex:1 1 100%;width:100%'; rf.className+=' rfbtn'; ar.append(dl,rf); w.append(ar);
+  var ar=mk('div','sline'), dl=btn('Download Captains Report PDF',async function(){ try{ dl.disabled=true; await savePdf(dshPdf(D),'Captains-Report-'+todayKey()+'.pdf',true); }catch(e){ toast('Could not create the PDF'); } dl.disabled=false; },'primary'), rf=btn('Refresh',function(){ dsh.key=''; dsh.data=null; sig=''; render(); },''); dl.className+=' shpdf'; rf.className+=' shpdf'; ar.className=''; ar.style.cssText='display:grid;grid-template-columns:1fr 1fr;gap:8px'; ar.append(dl,rf); w.append(ar);
   c.append(w); body.append(c); dshTip(c);
 }
 function setGroup(root,title,key,defOpen){
@@ -2728,7 +2735,7 @@ function chapDlg(id,ch){
 function chaptersCard(body){
   var chs=(settings&&settings.chapters)||{}, c=mk('div','card'); c.style.cssText='display:flex;flex-direction:column;gap:8px;padding:10px 12px;margin-top:10px';
   c.append(mk('b',null,'Launching Chapters ('+Object.keys(chs).filter(function(k){ return chs[k]&&chs[k].n; }).length+')'),mk('p','pmeta','Add each chapter that is launching, with its date of launch and place.'));
-  c.append(btn('Add Launching Chapter',function(){ chapDlg('',{}); },'primary'));
+  var acb=btn('Add Launching Chapter',function(){ chapDlg('',{}); },'primary'); acb.className+=' shpdf'; acb.style.cssText+=';width:100%'; c.append(acb);
   var ids=Object.keys(chs).filter(function(k){ return chs[k]&&chs[k].n; }).sort(function(a,b2){ return String(chs[a].d||'9999').localeCompare(String(chs[b2].d||'9999'))||String(chs[a].n).localeCompare(String(chs[b2].n)); });
   if(!ids.length) c.append(mk('p','pmeta','No launching chapters yet.'));
   ids.forEach(function(id,ix){
