@@ -399,6 +399,8 @@ html.hd10 .sortlbl{color:#F4EBD0!important;font-weight:800!important;opacity:1!i
 html.hd10 body .btn.creamBtn:not(#a):not(#b){background:#F4EBD0!important;color:#1F4D36!important;border:1px solid #F4EBD0!important;font-weight:800!important}
 .btn.shpdf{min-height:64px!important;font-size:1rem!important;font-weight:800!important;border-radius:14px!important;padding:6px 8px!important;line-height:1.2}
 html.hd10 body .btn.shpdf:not(#a):not(#b){background:#F4EBD0!important;color:#1F4D36!important;border:2px solid #F4EBD0!important}
+html.hd10 body .shcard:not(#a):not(#b){background:#2E6849!important;border:1px solid #F4EBD0!important;border-radius:14px!important;padding:12px 14px!important;box-shadow:none!important}
+html.hd10 .shcard>.sw{min-height:26px}
 </style></head><body>
 <div class="wrap">
   <div class="hdrbox"><div class="brand"><img src="icon-192.png" alt="" id="brandLogo"><div class="btxt"><h1 id="brandTitle">Contact Reporter</h1><p class="pmeta" id="brandTag" hidden></p></div><div class="whorow"><p class="pmeta" id="who"></p><button class="btn small" id="themeBtn" type="button" aria-label="Switch dark or light mode"></button><button class="btn small" id="helpBtn" type="button" aria-label="Help for this screen">Help</button></div></div>
@@ -2717,7 +2719,7 @@ function shSortSet(v){ try{ localStorage.setItem('crShSort',v); }catch(e){} }
 function sheetsCard(body,inner,ro){
   var sh=(settings&&settings.sheets)||{}, c=mk('div','card'); c.style.cssText='display:flex;flex-direction:column;gap:8px;padding:10px 12px;margin-top:10px';
   if(inner){ c.className=''; c.style.cssText='display:flex;flex-direction:column;gap:8px;padding:2px 0;margin-top:2px'; }
-  c.append(mk('b',null,'Sheets'));
+  c.className+=' shcard'; c.append(mk('b',null,'Sheets'));
   var ar=mk('div','sline'), ni=document.createElement('input'); ni.type='text'; ni.maxLength=40; ni.placeholder='Sheet Name (Same As The Tag)'; ni.autocomplete='off'; ni.style.flex='1';
   var ab=btn('Add Sheet',async function(){ var n=cleanName(ni.value).slice(0,40); if(!n){ toast('Type the sheet name'); return; } if(Object.keys(sh).some(function(k){ return String(sh[k].n).toLowerCase()===n.toLowerCase(); })){ toast('This sheet already exists'); return; } var o={}; o['s'+Date.now().toString(36)]={n:n}; try{ ni.blur(); }catch(e){} if(await putDoc('cr/settings',{sheets:o})){ ni.value=''; toast('Sheet added'); sig=''; render(); } },'primary');
   ab.className+=' creamBtn'; ar.style.cssText='display:grid;grid-template-columns:minmax(0,1fr) 7.5rem;align-items:center;gap:8px'; ni.style.cssText+=';min-width:0;width:100%;height:44px;box-sizing:border-box'; ab.style.cssText+=';width:100%;height:44px;min-height:44px;font-size:.95rem;margin:0;padding:0 4px'; ar.append(ni,ab); if(!ro) c.append(ar);
