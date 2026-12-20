@@ -446,6 +446,11 @@ html.hd10 .setgrp{border:2px solid #1F4D36!important}
 html.hd10 body .bigbtn.xbtn:not(#a):not(#b){background:#1F4D36!important;border-color:#F4EBD0!important;color:#F4EBD0!important}
 html.hd10 body .shcard.abcard:not(#a):not(#b){background:#1F4D36!important}
 html.hd10 .abcard select{background-color:#2E6849;color:#F4EBD0;border:1px solid #F4EBD0}
+html.hd10 .occ{border:2px solid #1F4D36!important;overflow:hidden;padding-top:0!important}
+html.hd10 .occ>.occt{display:block;background:#1F4D36!important;color:#F4EBD0!important;font-weight:800!important;font-size:1.05rem!important;margin:0 -12px;padding:12px 14px}
+input.dtsm{display:block;width:62%;min-width:0;margin:6px auto 0;box-sizing:border-box;height:42px;text-align:center;text-align-last:center;-webkit-appearance:none;appearance:none;font-size:.98rem}
+input.dtsm::-webkit-date-and-time-value{text-align:center;margin:0 auto}
+label.f:has(>input.dtsm)>span:first-child,label.f:has(>input.dtsm){text-align:center}
 </style></head><body>
 <div class="wrap">
   <div class="hdrbox"><div class="brand"><img src="icon-192.png" alt="" id="brandLogo"><div class="btxt"><h1 id="brandTitle">Contact Reporter</h1><p class="pmeta" id="brandTag" hidden></p></div><div class="whorow"><p class="pmeta" id="who"></p><button class="btn small" id="themeBtn" type="button" aria-label="Switch dark or light mode"></button><button class="btn small" id="helpBtn" type="button" aria-label="Help for this screen">Help</button></div></div>
@@ -1031,7 +1036,7 @@ window.addEventListener('focus',function(){ callBack(0); });
 document.addEventListener('resume',function(){ callBack(0); });
 function emptyBox(ic,t,sub){ var e=mk('div','emp'); e.append(mk('div','ic',ic),mk('b',null,t)); if(sub){ var p=mk('div',null,sub); p.style.cssText='font-size:.88rem;text-transform:none'; e.append(p); } return e; }
 function skel(){ var w=mk('div','skel'); w.setAttribute('role','status'); w.setAttribute('aria-label','Loading'); for(var i=0;i<3;i++){ var l=mk('div'); l.style.width=(92-i*18)+'%'; w.append(l); } return w; }
-function ocCard(title,kids){ var c=mk('div'); c.style.cssText='border:1.5px solid var(--line);border-radius:14px;padding:12px;display:flex;flex-direction:column;gap:10px'; var h=mk('b',null,title); h.style.cssText='font-size:1rem;color:var(--ink)'; c.append(h); kids.forEach(function(k){ c.append(k); }); return c; }
+function ocCard(title,kids){ var c=mk('div','occ'); c.style.cssText='border:1.5px solid var(--line);border-radius:14px;padding:12px;display:flex;flex-direction:column;gap:10px'; var h=mk('b','occt',title); h.style.cssText='font-size:1rem;color:var(--ink)'; c.append(h); kids.forEach(function(k){ c.append(k); }); return c; }
 function outcomeUI(os,nx,er,tx){
   var og=mk('div'); og.style.cssText='display:grid;grid-template-columns:1fr 1fr;gap:8px'; og.setAttribute('role','group'); og.setAttribute('aria-label','Outcome of the call');
   var OC={spoke:'#2a78d6',noans:'#eb6834',busy:'#1baf7a',wrong:'#eda100',off:'#e0457b',cb:'#7c5cc4'}, obs={};
@@ -1062,7 +1067,7 @@ function repOpen(id,e,k){
   var os=document.createElement('select'), ph=mk('option',null,'Choose what happened'); ph.value=''; os.append(ph);
   CALL_OUT.forEach(function(x){ var o=mk('option',null,x[1]); o.value=x[0]; os.append(o); }); os.value=e.o||'';
   var tx=document.createElement('textarea'); tx.rows=5; tx.maxLength=600; tx.value=e.r||''; tx.placeholder='Short summary of the conversation';
-  var nx=document.createElement('input'); nx.type='date'; nx.value=e.nx||'';
+  var nx=document.createElement('input'); nx.type='date'; nx.value=e.nx||''; nx.className='dtsm';
   var er=mk('p','pmeta'); er.style.color='var(--warn)';
   var row=mk('div','two'), sv=mk('button','btn primary','Submit Report'), lt=mk('button','btn','Later'); sv.type=lt.type='button'; row.append(sv,lt);
   var ou=outcomeUI(os,nx,er,tx); b.append(ocCard('Outcome Of The Call',[ou.og,ou.tl]),ocCard('Conversation Report',[ou.rs,tx]),fld('Follow-up date',nx),ou.chips,er,row);
@@ -3103,11 +3108,11 @@ function logEdit(id,e){
     ctAll().forEach(function(it){ var o=mk('option',null,it[1].n+(it[1].p?' · '+it[1].p:'')); o.value=it[0]; cs.append(o); });
     b.append(fld('Contact',cs));
   }else b.append(mk('p','pmeta',e.n+' · '+e.p+((isOwner&&clGroup(e))?' · '+clGroup(e):'')+' · By '+(e.by||'Unknown')));
-  var dt=document.createElement('input'); dt.type='date'; dt.value=k0;
+  var dt=document.createElement('input'); dt.type='date'; dt.value=k0; dt.className='dtsm';
   var os=document.createElement('select'), ph=mk('option',null,'Choose what happened'); ph.value=''; os.append(ph);
   CALL_OUT.forEach(function(x){ var o=mk('option',null,x[1]); o.value=x[0]; os.append(o); }); os.value=(e&&e.o)||'';
   var tx=document.createElement('textarea'); tx.rows=5; tx.maxLength=600; tx.value=(e&&e.r)||''; tx.placeholder='Short summary of the conversation';
-  var nx=document.createElement('input'); nx.type='date'; nx.value=(e&&e.nx)||'';
+  var nx=document.createElement('input'); nx.type='date'; nx.value=(e&&e.nx)||''; nx.className='dtsm';
   var er=mk('p','pmeta'); er.style.color='var(--warn)';
   var row=mk('div','two'), sv=mk('button','btn primary','Save'), cn=mk('button','btn','Cancel'); sv.type=cn.type='button'; row.append(sv,cn);
   var ou=outcomeUI(os,nx,er,tx); b.append(fld('Date',dt),ocCard('Outcome Of The Call',[ou.og,ou.tl]),ocCard('Conversation Report',[ou.rs,tx]),fld('Follow-up date',nx),ou.chips,er,row);
