@@ -324,6 +324,18 @@ html.hd10 .btn.primary.call{background:#1F4D36!important;color:#F4EBD0!important
 html.hd10 .card.dshcard{border-color:#1F4D36!important}
 html.hd10 [style*="background:var(--accent)"],html.hd10 [style*="background: var(--accent)"],html.hd10 [style*="background:var(--accent)"] *{color:#F4EBD0!important}
 html.hd10 [style*="background:var(--accent)"] svg,html.hd10 [style*="background:var(--accent)"] svg *{stroke:#F4EBD0}
+html.hd10 .ctbox .btn:not(.primary):not(.danger),html.hd10 .ctbox input,html.hd10 .ctbox select,html.hd10 .ctbox textarea{background:#F4EBD0!important;color:#1F4D36!important;border-color:#F4EBD0!important}
+html.hd10 .ctbox .btn[aria-pressed="true"]{box-shadow:inset 0 0 0 3px #2E8B57!important;font-weight:800}
+html.hd10 .ctbox input::placeholder{color:#5C7A66}
+html.hd10 .ctbox .btn.primary{background:#F4EBD0!important;color:#1F4D36!important;border-color:#F4EBD0!important}
+html.hd10 .ctbox .btn.danger{background:#F4EBD0!important;color:#A32D2D!important;border-color:#F4EBD0!important}
+html.hd10 .ctbox .card{background:#2E6849!important;border-color:#2E6849!important;color:#F4EBD0!important}
+html.hd10 .ctbox .card :where(label,span,p,b,small,div):not(.btn):not(.btn *){color:#F4EBD0!important}
+html.hd10 .ctbox .card :where(select,input,option){color:#1F4D36!important}
+html.hd10 .ctbox #actBar .btn,html.hd10 .ctbox #actBar .btn:not(.primary),html.hd10 .ctbox .aseg .btn:not([aria-pressed="true"]),html.hd10 .ctbox .aseg .btn[aria-pressed="true"],html.hd10 .ctbox input[type=search]{background:#F4EBD0!important;color:#1F4D36!important;border-color:#F4EBD0!important}
+html.hd10 .ctbox input[type=search]::placeholder{color:#5C7A66!important}
+html.hd10 .ctbox .pmeta{color:#F4EBD0}
+html.hd10 .ctbox .aseg .btn[aria-pressed="true"],html.hd10 .ctbox #actBar .btn[aria-pressed="true"]{box-shadow:inset 0 0 0 3px #2E8B57!important;font-weight:800}
 </style></head><body>
 <div class="wrap">
   <div class="hdrbox"><div class="brand"><img src="icon-192.png" alt="" id="brandLogo"><div class="btxt"><h1 id="brandTitle">Contact Reporter</h1><p class="pmeta" id="brandTag" hidden></p></div><div class="whorow"><p class="pmeta" id="who"></p><button class="btn small" id="themeBtn" type="button" aria-label="Switch dark or light mode"></button><button class="btn small" id="helpBtn" type="button" aria-label="Help for this screen">Help</button></div></div>
