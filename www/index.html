@@ -410,6 +410,7 @@ span.sno{display:inline-flex;align-items:center;justify-content:center;min-width
 html.hd10 .setview .card .pmeta{color:#F4EBD0!important;opacity:1!important}
 html.hd10[data-theme="light"]{--muted:#3D5045}
 html.hd10[data-theme="light"] .setview .card .lrow .pmeta:not(#a):not(#b),html.hd10[data-theme="light"] .setview .card .card .pmeta:not(#a):not(#b),html.hd10[data-theme="light"] .setview .card .pdfsel .pmeta:not(#a):not(#b),html.hd10[data-theme="light"] .setview .card .ucard .card .pmeta:not(#a):not(#b){color:#3D5045!important}
+html.hd10 body .btn.rfbtn:not(#a):not(#b){background:#F4EBD0!important;color:#1F4D36!important;border:1px solid #F4EBD0!important;font-weight:800!important}
 </style></head><body>
 <div class="wrap">
   <div class="hdrbox"><div class="brand"><img src="icon-192.png" alt="" id="brandLogo"><div class="btxt"><h1 id="brandTitle">Contact Reporter</h1><p class="pmeta" id="brandTag" hidden></p></div><div class="whorow"><p class="pmeta" id="who"></p><button class="btn small" id="themeBtn" type="button" aria-label="Switch dark or light mode"></button><button class="btn small" id="helpBtn" type="button" aria-label="Help for this screen">Help</button></div></div>
@@ -1853,7 +1854,7 @@ function sumCard(body){
   var nc=rows.filter(function(r){ return !r.c; });
   c.append(mk('b',null,(wk?'No Calls This Week':'Not Called Today')+' ('+nc.length+')'));
   if(!nc.length) c.append(mk('p','pmeta','Everyone has called.')); else nc.forEach(function(r){ c.append(mk('div','pmeta',r.n)); });
-  var rf=btn('Refresh',function(){ sumKey=''; sumData=null; sig=''; render(); },''), dl=btn('Download Summary PDF',async function(){ try{ dl.disabled=true; await savePdf(sumPdf(),(wk?'Weekly':'Daily')+'-Summary-'+todayKey()+'.pdf',true); }catch(e){ toast('Could not create the PDF'); } dl.disabled=false; },'primary');
+  var rf=btn('Refresh',function(){ sumKey=''; sumData=null; sig=''; render(); },''); rf.className+=' rfbtn'; var  dl=btn('Download Summary PDF',async function(){ try{ dl.disabled=true; await savePdf(sumPdf(),(wk?'Weekly':'Daily')+'-Summary-'+todayKey()+'.pdf',true); }catch(e){ toast('Could not create the PDF'); } dl.disabled=false; },'primary');
   dl.className+=' shpdf'; dl.style.cssText+=';flex:1 1 100%;width:100%'; var ar=mk('div','sline'); ar.append(dl,rf); c.append(ar); body.append(c);
 }
 /* ---------- owner alerts: new sign-ups and payment claims ---------- */
@@ -2080,7 +2081,7 @@ function formsHomeCard(body){
 function formsCard(c){
   var hb=btn('Received Forms'+(formsData?' ('+formsData.length+')':''),function(){ formsShow=!formsShow; if(formsShow&&!formsData) formsLoad(); else { if(formsShow) formsMarkSeenQuiet(); sig=''; render(); } },''); hb.className+=' bigbtn usersbtn'; hb.setAttribute('aria-expanded',formsShow); hb.style.cssText+=';width:100%;min-height:42px;font-size:.9rem;font-weight:700;margin:0'; c.append(hb);
   if(!formsShow) return;
-  var rf=btn('Refresh',function(){ formsLoad(); },''); rf.style.cssText+=';width:100%;min-height:38px;margin:0'; c.append(rf);
+  var rf=btn('Refresh',function(){ formsLoad(); },''); rf.className+=' rfbtn'; rf.style.cssText+=';width:100%;min-height:38px;margin:0'; c.append(rf);
   if(formsErr) c.append(mk('p','pmeta',formsErr));
   if(!formsData){ c.append(skel()); return; }
   if(!formsData.length&&!formsErr) c.append(mk('p','pmeta','No replies yet. When someone submits the form, it appears here.'));
@@ -2200,7 +2201,7 @@ function dashCard(body){
   var s2=mk('div'); s2.append(mk('h3',null,'Calls By Day')); var b2=mk('div'); b2.innerHTML=dshCols(D); s2.append(b2); w.append(s2);
   var s3=mk('div'); s3.append(mk('h3',null,'Call Outcomes')); var b3=mk('div'); b3.innerHTML=dshDonut(D); s3.append(b3); w.append(s3);
   var s4=mk('div'); s4.append(mk('h3',null,'Captain Report')); var tb='<table><thead><tr><th>Captain</th><th>Calls</th><th>Spoke</th><th>Rate</th></tr></thead><tbody>'; D.list.forEach(function(r){ var sp=r.out.spoke||0; tb+='<tr><td>'+escH(r.n)+'</td><td>'+r.c+'</td><td>'+sp+'</td><td>'+(r.c?Math.round(sp*100/r.c):0)+'%</td></tr>'; }); tb+='</tbody></table>'; var tw=mk('div'); tw.innerHTML=tb; s4.append(tw); w.append(s4);
-  var ar=mk('div','sline'), dl=btn('Download Captains Report PDF',async function(){ try{ dl.disabled=true; await savePdf(dshPdf(D),'Captains-Report-'+todayKey()+'.pdf',true); }catch(e){ toast('Could not create the PDF'); } dl.disabled=false; },'primary'), rf=btn('Refresh',function(){ dsh.key=''; dsh.data=null; sig=''; render(); },''); ar.append(dl,rf); w.append(ar);
+  var ar=mk('div','sline'), dl=btn('Download Captains Report PDF',async function(){ try{ dl.disabled=true; await savePdf(dshPdf(D),'Captains-Report-'+todayKey()+'.pdf',true); }catch(e){ toast('Could not create the PDF'); } dl.disabled=false; },'primary'), rf=btn('Refresh',function(){ dsh.key=''; dsh.data=null; sig=''; render(); },''); dl.className+=' shpdf'; dl.style.cssText+=';flex:1 1 100%;width:100%'; rf.className+=' rfbtn'; ar.append(dl,rf); w.append(ar);
   c.append(w); body.append(c); dshTip(c);
 }
 function setGroup(root,title,key,defOpen){
@@ -2378,7 +2379,7 @@ function onlineCard(body){
   function nowOn(id){ var t=Number((onlineData[id]||{}).t)||0; return day===todayKey()&&t>0&&Date.now()-t<80000; }
   var caps=okUsers(), has=function(id){ return lgc.rows[id]||nowOn(id); }, inn=caps.filter(function(it){ return has(it[0]); }).sort(function(a,b){ return (nowOn(b[0])?1:0)-(nowOn(a[0])?1:0)||(Number((lgc.rows[b[0]]||{}).m)||0)-(Number((lgc.rows[a[0]]||{}).m)||0); }), out=caps.filter(function(it){ return !has(it[0]); });
   bd.append(rcLine(inn.length+' Of '+caps.length+' Captains Were Online',fmtIso(day),true));
-  inn.forEach(function(it){ var g=lgc.rows[it[0]]||{f:Date.now(),l:Date.now(),m:0}, r=mk('div'); r.style.cssText='display:flex;flex-direction:column;gap:2px;padding:4px 0'; var ln=rcLine(it[1].n||'User',''); ln.lastChild.remove(); if(nowOn(it[0])){ var on=mk('span',null,'Online Now'); on.style.cssText='color:#fff;background:#2e9e5b;border-radius:6px;padding:1px 7px;font-size:.78rem;white-space:nowrap;margin-left:auto'; ln.append(on); } r.append(ln); var d=mk('div','pmeta','First online '+fmtTime(g.f)+' \u00b7 Last online '+fmtTime(g.l||g.f)+' \u00b7 Time online '+fmtDur(g.m)); d.style.cssText+=';text-transform:none;font-size:.82rem'; r.append(d); bd.append(r); });
+  inn.forEach(function(it,ix){ var g=lgc.rows[it[0]]||{f:Date.now(),l:Date.now(),m:0}, r=mk('div'); r.style.cssText='display:flex;flex-direction:column;gap:2px;padding:4px 0'; var ln=rcLine(it[1].n||'User',''); ln.firstChild.prepend(snoBadge(ix+1)); ln.lastChild.remove(); if(nowOn(it[0])){ var on=mk('span',null,'Online Now'); on.style.cssText='color:#fff;background:#2e9e5b;border-radius:6px;padding:1px 7px;font-size:.78rem;white-space:nowrap;margin-left:auto'; ln.append(on); } r.append(ln); var d=mk('div','pmeta','First online '+fmtTime(g.f)+' \u00b7 Last online '+fmtTime(g.l||g.f)+' \u00b7 Time online '+fmtDur(g.m)); d.style.cssText+=';text-transform:none;font-size:.82rem'; r.append(d); bd.append(r); });
   out.forEach(function(it){ bd.append(rcLine(it[1].n||'User','Not online',true)); });
   var hb=mk('div'); hb.style.cssText='display:flex;flex-direction:column;gap:6px;padding-top:10px;margin-top:4px'; var h30=mk('div','h30bar','Last 30 Days'); h30.style.cssText='background:var(--accent);color:#fff;font-weight:800;padding:8px 12px;border-radius:8px'; hb.append(h30);
   caps.slice().sort(function(a,b){ return (((lgc.hist||{})[b[0]]||{}).m||0)-(((lgc.hist||{})[a[0]]||{}).m||0)||String(a[1].n||'').localeCompare(String(b[1].n||'')); }).forEach(function(it){ var h=(lgc.hist||{})[it[0]]||{n:0,m:0}; hb.append(rcLine(it[1].n||'User',h.n?h.n+' Days \u00b7 '+fmtDur(h.m):'Not online',!h.n)); });
@@ -2533,7 +2534,7 @@ function goalCard(body){
   var c=mk('div','card'); c.style.cssText='display:flex;flex-direction:column;gap:8px;margin-top:10px'; c.append(mk('h2',null,'Daily Call Goal'));
   c.append(mk('p','pmeta','The number of calls each captain aims to make every day. It shows as a progress bar on their Home screen.'));
   var ni=document.createElement('input'); ni.type='number'; ni.inputMode='numeric'; ni.min='1'; ni.max='500'; ni.value=String(goalN()); ni.setAttribute('aria-label','Daily call goal');
-  var sv=btn('Save Goal',async function(){ try{ ni.blur(); }catch(e){} var v=Math.round(Number(ni.value)); if(!(v>=1&&v<=500)){ toast('Enter a number from 1 to 500'); return; } if(await putDoc('cr/settings',{goal:v})) toast('Daily goal saved: '+v+' calls'); },'primary');
+  var sv=btn('Save Goal',async function(){ try{ ni.blur(); }catch(e){} var v=Math.round(Number(ni.value)); if(!(v>=1&&v<=500)){ toast('Enter a number from 1 to 500'); return; } if(await putDoc('cr/settings',{goal:v})) toast('Daily goal saved: '+v+' calls'); },'primary'); sv.className+=' creamBtn';
   var r=mk('div'); r.style.cssText='display:grid;grid-template-columns:1fr auto;gap:8px;align-items:center'; r.append(ni,sv); c.append(r); body.append(c);
 }
 function todayCard(body){
