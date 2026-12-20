@@ -442,6 +442,10 @@ html.hd10 .lgwrap select.lgsel{background-color:#2E6849!important;border-color:#
 html.hd10 .lgwrap>div>.btn.primary{background:#F4EBD0!important;color:#1F4D36!important;border:2px solid #F4EBD0!important;font-weight:800}
 html.hd10 .lgwrap .emp,html.hd10 .lgwrap .emp *{color:#F4EBD0!important;opacity:1!important;font-weight:800}
 html.hd10 .lgwrap .emp .ic{filter:brightness(0) invert(1) sepia(.55) saturate(1.2) brightness(.97);opacity:1!important}
+html.hd10 .setgrp{border:2px solid #1F4D36!important}
+html.hd10 body .bigbtn.xbtn:not(#a):not(#b){background:#1F4D36!important;border-color:#F4EBD0!important;color:#F4EBD0!important}
+html.hd10 body .shcard.abcard:not(#a):not(#b){background:#1F4D36!important}
+html.hd10 .abcard select{background-color:#2E6849;color:#F4EBD0;border:1px solid #F4EBD0}
 </style></head><body>
 <div class="wrap">
   <div class="hdrbox"><div class="brand"><img src="icon-192.png" alt="" id="brandLogo"><div class="btxt"><h1 id="brandTitle">Contact Reporter</h1><p class="pmeta" id="brandTag" hidden></p></div><div class="whorow"><p class="pmeta" id="who"></p><button class="btn small" id="themeBtn" type="button" aria-label="Switch dark or light mode"></button><button class="btn small" id="helpBtn" type="button" aria-label="Help for this screen">Help</button></div></div>
@@ -2301,7 +2305,7 @@ function dashCard(body){
 }
 function setGroup(root,title,key,defOpen){
   var open=(('g_'+key) in cardOpen)?!!cardOpen['g_'+key]:!!defOpen;
-  var w=mk('div'); w.style.cssText='margin:14px 0 0;border:1px solid var(--line);border-radius:16px;overflow:hidden;background:var(--card)';
+  var w=mk('div','setgrp'); w.style.cssText='margin:14px 0 0;border:1px solid var(--line);border-radius:16px;overflow:hidden;background:var(--card)';
   var h=mk('button'); h.type='button'; h.style.cssText='width:100%;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:14px 16px;border:0;background:var(--accent);color:#fff;font-weight:800;font-size:1.02rem;cursor:pointer;min-height:48px;text-align:left';
   var t=mk('span',null,title), ch=mk('span',null,'\u25be'); ch.style.cssText='font-size:1.1rem;transition:transform .15s'; h.append(t,ch);
   var c=mk('div'); c.style.cssText='padding:4px 10px 12px;display:flex;flex-direction:column'; c.hidden=!open;
@@ -2375,7 +2379,7 @@ function abRestoreDlg(){
   var cl=btn('Close',function(){ d.close(); },''); b.append(inp,er,go,cl); openDlg(d);
 }
 function abCard(body){
-  var c=mk('div','card shcard'); c.id='abCard'; c.style.cssText='display:flex;flex-direction:column;gap:8px;margin-top:10px';
+  var c=mk('div','card shcard abcard'); c.id='abCard'; c.style.cssText='display:flex;flex-direction:column;gap:8px;margin-top:10px';
   var sw=mk('label','sw'), cb=document.createElement('input'); cb.type='checkbox'; cb.checked=abLS('on')==='1'; cb.setAttribute('role','switch'); cb.setAttribute('aria-label','Auto Backup'); sw.append(mk('b',null,'Switch On Auto Backup'),cb,document.createElement('i'));
   var fq=document.createElement('select'); fq.setAttribute('aria-label','Backup Frequency'); [['d','Every Day'],['w','Every Week']].forEach(function(o){ var op=document.createElement('option'); op.value=o[0]; op.textContent=o[1]; fq.append(op); }); fq.value=abLS('freq')==='w'?'w':'d'; fq.style.minHeight='44px';
   var last=+abLS('last')||0, st=mk('p','pmeta',last?'Last backup: '+new Date(last).toLocaleDateString()+' '+fmtTime(last)+(abLS('info')?' ('+abLS('info')+')':''):'No backup taken on this phone yet.');
@@ -2413,7 +2417,7 @@ function viewSetOwner(body){
         if(await putDoc('cr/settings',{on:on})) toast(on?'Subscription switched on':'Subscription switched off'); else sbi.checked=!on; });
       var sc=mk('div','card'); sc.style.cssText='display:flex;flex-direction:column;gap:8px;margin-top:10px'; sbl.style.margin='0'; sset.style.marginTop='0'; sc.append(sbl,sset);
   try{ brandCard(body); }catch(er){}
-  var xb=btn('Download All Contacts',exportDlg,''); xb.className+=' bigbtn'; xb.style.cssText+=';width:100%;min-height:42px;font-size:.9rem;font-weight:700;display:flex;align-items:center;justify-content:center;box-sizing:border-box;margin-top:10px'; body.append(xb); body.append(sc);
+  var xb=btn('Download All Contacts',exportDlg,''); xb.className+=' bigbtn xbtn'; xb.style.cssText+=';width:100%;min-height:42px;font-size:.9rem;font-weight:700;display:flex;align-items:center;justify-content:center;box-sizing:border-box;margin-top:10px'; body.append(xb); body.append(sc);
   var dz=mk('div','card'); dz.style.cssText='display:flex;flex-direction:column;gap:8px;margin-top:10px'; dz.append(mk('b',null,'Delete Everything'),mk('p','pmeta','Remove call logs, contacts and groups from the database. Choose what to remove in the next window.')); var wb=btn('Delete Everything',function(){ wipeDlg(); },'danger'); wb.style.alignSelf='flex-end'; dz.append(wb); colCard(dz,'wipe'); body.append(dz);
 }
 /* ---------- save contacts to the phone (vCard) ---------- */
