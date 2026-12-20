@@ -440,6 +440,9 @@ html.hd10 #seg .btn svg,html.hd10 #seg .btn svg *{stroke:currentColor}
 html.hd10[data-theme="light"] .setview .shcard .pmeta:not(#a):not(#b),html.hd10[data-theme="light"] .setview .shcard .rcdim:not(#a):not(#b){color:#F4EBD0!important;opacity:1!important}
 html.hd10[data-theme="light"] .setview .shcard .lrow .pmeta:not(#a):not(#b):not(#c){color:#3D5045!important}
 html.hd10 select.lgsel{-webkit-appearance:none!important;appearance:none!important;padding-right:42px!important;background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='20' height='20' viewBox='0 0 24 24' fill='none' stroke='%23F4EBD0' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'><path d='M6 9l6-6 6 6M6 15l6 6 6-6'/></svg>")!important;background-repeat:no-repeat!important;background-position:right 14px center!important;background-size:20px 20px!important}
+html.hd10 .lgwrap{background:#2E6849;border:2px solid #F4EBD0;border-radius:16px;padding:12px;display:flex;flex-direction:column;gap:10px;margin-top:10px}
+html.hd10 .lgwrap>.pmeta,html.hd10 .lgwrap>div>.pmeta{color:#F4EBD0!important;opacity:1!important}
+html.hd10 .lgwrap>.card,html.hd10 .lgwrap .ucard{margin:0!important}
 </style></head><body>
 <div class="wrap">
   <div class="hdrbox"><div class="brand"><img src="icon-192.png" alt="" id="brandLogo"><div class="btxt"><h1 id="brandTitle">Contact Reporter</h1><p class="pmeta" id="brandTag" hidden></p></div><div class="whorow"><p class="pmeta" id="who"></p><button class="btn small" id="themeBtn" type="button" aria-label="Switch dark or light mode"></button><button class="btn small" id="helpBtn" type="button" aria-label="Help for this screen">Help</button></div></div>
@@ -1617,7 +1620,7 @@ function render(){
     var vc=$('#vwCard'); vc.textContent=''; if(sub==='set'||sub==='home'||sub==='hm'||sub==='lg'){ vc.append(fld('Viewing as',vs)); vc.hidden=false; }
   }
   chBarSync();
-  if(sub==='hm'){ viewHm(body); try{ syncBar(body); }catch(e){} } else if(sub==='home') viewHome(body); else if(sub==='ct') viewCt(body); else if(sub==='gr') viewGr(body); else if(sub==='cs') viewCs(body,isOwner?'':(isSuMode()?'su':'us')); else if(sub==='pay'&&isOwner) viewPay(body); else if(sub==='set') viewSet(body); else viewLg(body);
+  if(sub==='hm'){ viewHm(body); try{ syncBar(body); }catch(e){} } else if(sub==='home') viewHome(body); else if(sub==='ct') viewCt(body); else if(sub==='gr') viewGr(body); else if(sub==='cs') viewCs(body,isOwner?'':(isSuMode()?'su':'us')); else if(sub==='pay'&&isOwner) viewPay(body); else if(sub==='set') viewSet(body); else { viewLg(body); try{ lgWrap(body); }catch(e){} }
 }
 var usrShow=false, ctDetAll=false, ctHide=false, ctInit=false, ctViewSet=(function(){ try{ if(localStorage.getItem('crCtDet')==='full') ctDetAll=true; if(localStorage.getItem('crCtHide')==='1') ctHide=true; }catch(e){} return 1; })(), usOpen={}, selUn=false, usShow='', viewAs=(function(){ try{ return localStorage.getItem('crViewAs')||''; }catch(e){ return ''; } })(), selUser='', ctOpen={}, selMode=false, selSet={}, selCnt=function(){};
 /* ---------- send one file to up to 5 selected contacts ---------- */
@@ -3166,6 +3169,12 @@ function shareDlg(title,list,withBy){
   dl.addEventListener('click',async function(){ try{ await savePdf(build(),nm,false); }catch(x){ er.textContent='Could not make the PDF.'; } });
   cl.addEventListener('click',function(){ d.close(); });
   var row=mk('div','two'); row.append(sh,dl); var row2=mk('div','two'); row2.append(cl); bx.append(er,row,row2); openDlg(d);
+}
+function lgWrap(body){
+  if(!(isOwner||grpOk())) return;
+  var gs=null; Array.prototype.forEach.call(body.children,function(el){ if(!gs&&(el.classList.contains('lgsel')||el.querySelector&&el.querySelector('select.lgsel'))) gs=el; });
+  if(!gs) return; var w=mk('div','lgwrap'), nx; var el=gs; body.insertBefore(w,gs);
+  while(el){ nx=el.nextSibling; w.append(el); el=nx; }
 }
 function viewLg(body){
   var all=Object.keys(logRows).map(function(k){ return [k,logRows[k]]; }).filter(function(it){ return it[1]&&it[1].n; });
