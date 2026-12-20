@@ -2332,7 +2332,7 @@ function setGroup(root,title,key,defOpen){
   var open=(('g_'+key) in cardOpen)?!!cardOpen['g_'+key]:!!defOpen;
   var w=mk('div','setgrp'); w.style.cssText='margin:14px 0 0;border:1px solid var(--line);border-radius:16px;overflow:hidden;background:var(--card)';
   var h=mk('button'); h.type='button'; h.style.cssText='width:100%;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:14px 16px;border:0;background:var(--accent);color:#fff;font-weight:800;font-size:1.02rem;cursor:pointer;min-height:48px;text-align:left';
-  var t=mk('span',null,title), ch=mk('span',null,'\u25be'); ch.style.cssText='font-size:1.1rem;transition:transform .15s'; h.append(t,ch);
+  var t=mk('span',null,title), ch=mk('span',null,'\u25bc'); ch.style.cssText='font-size:1.7rem;line-height:1;font-weight:900;transition:transform .15s;padding-right:4px'; h.append(t,ch);
   var c=mk('div'); c.style.cssText='padding:4px 10px 12px;display:flex;flex-direction:column'; c.hidden=!open;
   function sync(){ c.hidden=!open; ch.style.transform=open?'none':'rotate(-90deg)'; h.setAttribute('aria-expanded',open); }
   h.addEventListener('click',function(){ open=!open; cardOpen['g_'+key]=open; sync(); }); sync();
