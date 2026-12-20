@@ -1624,6 +1624,7 @@ function render(){
   }
   chBarSync();
   if(sub==='hm'){ viewHm(body); try{ syncBar(body); }catch(e){} } else if(sub==='home') viewHome(body); else if(sub==='ct') viewCt(body); else if(sub==='gr') viewGr(body); else if(sub==='cs') viewCs(body,isOwner?'':(isSuMode()?'su':'us')); else if(sub==='pay'&&isOwner) viewPay(body); else if(sub==='set') viewSet(body); else { viewLg(body); try{ lgWrap(body); }catch(e){} }
+  try{ infoAll(body); }catch(e){}
 }
 var usrShow=false, ctDetAll=false, ctHide=false, ctInit=false, ctViewSet=(function(){ try{ if(localStorage.getItem('crCtDet')==='full') ctDetAll=true; if(localStorage.getItem('crCtHide')==='1') ctHide=true; }catch(e){} return 1; })(), usOpen={}, selUn=false, usShow='', viewAs=(function(){ try{ return localStorage.getItem('crViewAs')||''; }catch(e){ return ''; } })(), selUser='', ctOpen={}, selMode=false, selSet={}, selCnt=function(){};
 /* ---------- send one file to up to 5 selected contacts ---------- */
@@ -1968,6 +1969,30 @@ function alertCheck(){
   cur.forEach(function(a){ if(!seen[a[0]]){ seen[a[0]]=1; if(!first&&alertInit) alertNotify(a[1]); } });
   try{ localStorage.setItem('crSeen',JSON.stringify(seen)); }catch(e){}
   alertInit=true;
+}
+var INFO_TXT=[
+['send log','Every file and message sent through the app is listed here with who sent it and when. Download Send Log PDF saves a copy.'],
+['app title','Change the name, logo and tag line shown at the top of the app for every user.'],
+['activity alerts','Shows activity that needs your attention, such as new users waiting for approval. Switch it on to see the alerts.'],
+['committed chapter launch date','Pick the date this chapter is committed to launch and tap Save Launch Date.'],
+['header style','Chooses who sees the forest green header: only you, everyone, or nobody.'],
+['launching chapters','Add the chapters that are getting ready to launch, with their launch dates.'],
+['files to share','PDF files added here can be sent to contacts with the Send File button.'],
+['daily and weekly summary','Shows how many calls each captain made today or in the last 7 days, and who has not called. Download Summary PDF saves a copy.'],
+['captains dashboard','Shows each captain\'s calls and results for the chosen period. Use the period tabs to change it.'],
+['daily call goal','The number of calls each captain aims to make every day. It shows as a progress bar on their Home screen.'],
+['launch ambassadors','These names and numbers appear at the bottom of the Closed Categories and Open Categories flyers. Create the flyers again after changing them.'],
+['subscription','Switch it on to ask users for a subscription payment by UPI. Set the UPI ID and amount in Subscription Settings first.']
+];
+function infoAll(body){
+  Array.prototype.forEach.call(body.querySelectorAll('.card'),function(c){
+    var f=c.firstElementChild; if(!f) return;
+    var sw=f.matches&&f.matches('label.sw')?f:null; if(!sw) return;
+    if(c.querySelector('.infoBtn')) return;
+    var t=(sw.textContent||'').replace(/\s*\(.*$/,'').trim(); if(!t) return; var k=t.toLowerCase(), h=null;
+    INFO_TXT.forEach(function(x){ if(!h&&k.indexOf(x[0])===0) h=x[1]; });
+    addInfo(c,t,[h||'Use the switch to show or hide this card.']);
+  });
 }
 function addInfo(c,title,help){ var hl0=c.firstChild; if(!hl0) return; var hr=mk('div'); hr.style.cssText='display:flex;align-items:center;gap:8px'; hl0.style.flex='1 1 auto'; var ib=mk('button',null,'i'); ib.type='button'; ib.className='infoBtn'; ib.setAttribute('aria-label','Help for '+title); ib.addEventListener('click',function(){ rcHelp(title,help); }); c.insertBefore(hr,hl0); hr.append(hl0,ib); }
 function aplogCard(body,team){
@@ -2502,7 +2527,7 @@ function recogMile(e){
 }
 function recogBar(v,mx,col){ var t=mk('div'); t.style.cssText='height:10px;border-radius:6px;background:var(--line);overflow:hidden'; var f=mk('div'); f.style.cssText='height:100%;border-radius:6px;background:'+(col||'var(--accent)')+';width:'+Math.min(100,mx>0?Math.round(v*100/mx):0)+'%'; t.append(f); return t; }
 function recogStarEl(n,size){ var el=mk('span'); el.style.cssText='white-space:nowrap;letter-spacing:3px;font-size:'+size+';line-height:1'; el.setAttribute('aria-label',n+' of 5 gold stars'); for(var q=0;q<5;q++){ var sp=mk('span',null,q<n?'★':'☆'); sp.style.color=q<n?'#f5b301':'var(--muted)'; el.append(sp); } return el; }
-function rcHelp(title,lines){ var r=dlg('dlgRcHelp'), d=r[0], b=r[1]; b.append(mk('h2',null,title)); lines.forEach(function(t){ var p=mk('p',null,t); p.style.cssText='margin:6px 0;text-transform:none'; b.append(p); }); var x=btn('Close',function(){ d.close(); },'primary'); x.style.marginTop='8px'; b.append(x); d.showModal(); }
+function rcHelp(title,lines){ if(typeof lines==='string') lines=[lines]; var r=dlg('dlgRcHelp'), d=r[0], b=r[1]; b.append(mk('h2',null,title)); lines.forEach(function(t){ var p=mk('p',null,t); p.style.cssText='margin:6px 0;text-transform:none'; b.append(p); }); var x=btn('Close',function(){ d.close(); },'primary'); x.style.marginTop='8px'; b.append(x); d.showModal(); }
 var rcTeam=false;
 function rcBoxTeam(body,title,help,key){
   var el=mk('div','card shcard'); el.style.cssText='display:flex;flex-direction:column;gap:8px;padding:12px 14px;margin:0';
