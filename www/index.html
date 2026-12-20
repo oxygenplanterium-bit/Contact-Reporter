@@ -1854,7 +1854,7 @@ function sumCard(body){
   c.append(mk('b',null,(wk?'No Calls This Week':'Not Called Today')+' ('+nc.length+')'));
   if(!nc.length) c.append(mk('p','pmeta','Everyone has called.')); else nc.forEach(function(r){ c.append(mk('div','pmeta',r.n)); });
   var rf=btn('Refresh',function(){ sumKey=''; sumData=null; sig=''; render(); },''), dl=btn('Download Summary PDF',async function(){ try{ dl.disabled=true; await savePdf(sumPdf(),(wk?'Weekly':'Daily')+'-Summary-'+todayKey()+'.pdf',true); }catch(e){ toast('Could not create the PDF'); } dl.disabled=false; },'primary');
-  var ar=mk('div','sline'); ar.append(dl,rf); c.append(ar); body.append(c);
+  dl.className+=' shpdf'; dl.style.cssText+=';flex:1 1 100%;width:100%'; var ar=mk('div','sline'); ar.append(dl,rf); c.append(ar); body.append(c);
 }
 /* ---------- owner alerts: new sign-ups and payment claims ---------- */
 var alertInit=false;
