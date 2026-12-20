@@ -1865,6 +1865,22 @@ function sheetsPdf(both){
       if(!c.length) doc.text('No contacts.',{size:9,indent:12}); else c.forEach(function(it,j){ doc.text((j+1)+'. '+it[1].n+(it[1].p?' - '+it[1].p:''),{size:9,indent:12,before:1}); }); }); });
   return doc.build(brandName()+' - Sheets');
 }
+function sheetsCapPdf(both){
+  var sh=(settings&&settings.sheets)||{}, doc=new PDF.Doc(), keep=curCh, chs=both?['r','k']:[curCh], blocks=[], ns=0;
+  chs.forEach(function(ch){ curCh=ch;
+    var ids=Object.keys(sh).filter(function(k){ return sh[k]&&sh[k].n&&(sh[k].ch?sh[k].ch===curCh:(shContacts(sh[k].n).length>0||!shAny(sh[k].n))); }).sort(function(a,b){ return String(sh[a].n).localeCompare(String(sh[b].n),undefined,{numeric:true}); });
+    ns+=ids.length; blocks.push({t:chTitle(ch),d:ids.map(function(k){ var s1=sh[k]; return [s1.n,shCaptain(shContacts(s1.n))]; })}); });
+  curCh=keep;
+  pdfHead(doc,'Sheets Allotted To Captains',!both);
+  doc.text('Prepared on '+fmtIso(todayKey())+' at '+fmtTime(Date.now()),{size:9});
+  doc.text(ns+' sheet'+(ns===1?'':'s')+(both?' (both chapters)':''),{size:9});
+  blocks.forEach(function(bl){
+    if(both){ doc.rule(); doc.text(bl.t,{size:14,bold:true,before:10,color:'0 0.4 0.15'}); }
+    doc.rule();
+    if(!bl.d.length) doc.text('No sheets.',{size:9,indent:12});
+    bl.d.forEach(function(x,i){ doc.text((i+1)+'. '+x[0]+'  -  Captain: '+x[1],{size:11,before:6}); }); });
+  return doc.build(brandName()+' - Sheets Allotted To Captains');
+}
 function sumPdf(){
   var rows=sumRows(), days=sumDays(), wk=sumPer==='week', doc=new PDF.Doc(), tc=0, ts=0; rows.forEach(function(r){ tc+=r.c; ts+=r.s; });
   pdfHead(doc,(wk?'Weekly':'Daily')+' Summary',true);
@@ -2894,6 +2910,7 @@ function sheetsCard(body,inner,ro){
   });
   var pb=btn('Share '+chName(curCh)+' Sheets As PDF',async function(){ try{ pb.disabled=true; await savePdf(sheetsPdf(),'Sheets-'+todayKey()+'.pdf',true); }catch(e){ toast('Could not make the PDF'); } pb.disabled=false; },'primary'); pb.className+=' shpdf'; var pr=mk('div','pdfrow'); pr.style.cssText='display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:6px'; pr.append(pb); c.append(pr);
   if(isOwner||myChs().length>1){ var pb2=btn('Share Both Chapters As One PDF',async function(){ try{ pb2.disabled=true; await savePdf(sheetsPdf(true),'Sheets-Both-Chapters-'+todayKey()+'.pdf',true); }catch(e){ toast('Could not make the PDF'); } pb2.disabled=false; },'primary'); pb2.className+=' shpdf'; pr.append(pb2); } else pr.style.gridTemplateColumns='1fr';
+  var both3=isOwner||myChs().length>1, pb3=btn('Share PDF Of Sheets Allotted To Captains',async function(){ try{ pb3.disabled=true; await savePdf(sheetsCapPdf(both3),'Sheets-Captains-'+todayKey()+'.pdf',true); }catch(e){ toast('Could not make the PDF'); } pb3.disabled=false; },'primary'); pb3.className+=' shpdf'; pb3.style.gridColumn='1 / -1'; pr.append(pb3);
   colCard(c,'sheets'); addInfo(c,'Sheets',[ro?'Every contact with the tag is shown under its sheet, with its captain. Change Captain moves all of them in one tap.':'Add a sheet named like a tag. Every contact with that tag is shown under it, with its captain. Change Captain moves all of them in one tap.']); body.append(c);
 }
 function spDlg(id){
