@@ -750,6 +750,20 @@ function grPut(gid,patch){ return putDoc('cr/g/'+gid,patch,gid==='none'?{n:'No g
 async function delDoc(path){ try{ await db.doc(path).delete(); return true; }catch(e){ return writeErr(e); } }
 /* ---------- local copy of the data: opens instantly, works offline ---------- */
 var ccP=null, ccT={};
+var syncNeed={}, syncDone={}, syncAt=0;
+function syncMark(k){ syncDone[k]=1; syncAt=Date.now(); }
+function syncPct(){ var n=Object.keys(syncNeed).length; if(!n) return 0; var d=0; Object.keys(syncNeed).forEach(function(k){ if(syncDone[k]) d++; }); return Math.round(d*100/n); }
+function syncBar(body){
+  var n=Object.keys(syncNeed).length; if(!n) return; var pc=syncPct(), off=!navigator.onLine;
+  var w=mk('div','card syncbar'); w.style.cssText='margin-top:14px;display:flex;flex-direction:column;gap:6px;padding:10px 12px';
+  var t=mk('div'); t.style.cssText='display:flex;justify-content:space-between;gap:8px;font-weight:700;font-size:.85rem'; t.append(mk('span',null,pc>=100?'All Data Synced':(off?'Offline - Showing Saved Data':'Syncing With Server')),mk('span',null,pc+'%'));
+  var tr=mk('div'); tr.style.cssText='height:10px;border-radius:6px;background:rgba(127,127,127,.28);overflow:hidden'; var f=mk('div'); f.style.cssText='height:100%;width:'+pc+'%;background:#2E8B57;border-radius:6px;transition:width .4s'; tr.append(f);
+  w.setAttribute('role','progressbar'); w.setAttribute('aria-valuenow',pc); w.append(t,tr);
+  if(syncAt) w.append(mk('p','pmeta','Last synced '+fmtTime(syncAt)));
+  body.append(w);
+}
+window.addEventListener('online',function(){ try{ sig=''; render(); }catch(e){} });
+window.addEventListener('offline',function(){ try{ sig=''; render(); }catch(e){} });
 function ccDb(){ if(!ccP) ccP=new Promise(function(res,rej){ try{ var r=indexedDB.open('crCache',1); r.onupgradeneeded=function(){ r.result.createObjectStore('k',{keyPath:'k'}); }; r.onsuccess=function(){ res(r.result); }; r.onerror=function(){ rej(r.error); }; }catch(e){ rej(e); } }); return ccP; }
 function ccGet(k){ return ccDb().then(function(d){ return new Promise(function(res){ var q=d.transaction('k','readonly').objectStore('k').get(k); q.onsuccess=function(){ res(q.result&&q.result.v); }; q.onerror=function(){ res(null); }; }); }).catch(function(){ return null; }); }
 function ccSet(k,v){ clearTimeout(ccT[k]); ccT[k]=setTimeout(function(){ ccDb().then(function(d){ try{ d.transaction('k','readwrite').objectStore('k').put({k:k,v:v}); }catch(e){} }).catch(function(){}); },2500); }
@@ -759,12 +773,12 @@ function ccOkDoc(p){ return p==='cr/settings'||p==='cr/cats'||p==='cr/pdfs'||p==
 function ccWrapDb(){
   if(db.__cc) return; db.__cc=1; var dd=db.doc.bind(db);
   db.doc=function(path){ var d=dd(path); if(!uid||!ccOkDoc(path)||!d||!d.onSnapshot) return d; var os=d.onSnapshot.bind(d);
-    d.onSnapshot=function(ok,err){ var k='u'+uid+'|'+path, live=false; ccGet(k).then(function(v){ if(v&&!live){ try{ ok({exists:true,id:path.split('/').pop(),data:function(){ return v; }}); }catch(e){} } });
-      return os(function(sn){ live=true; try{ if(sn&&sn.exists) ccSet(k,sn.data()); }catch(e){} ok(sn); },err); };
+    d.onSnapshot=function(ok,err){ var k='u'+uid+'|'+path, live=false; syncNeed[k]=1; ccGet(k).then(function(v){ if(v&&!live){ try{ ok({exists:true,id:path.split('/').pop(),data:function(){ return v; }}); }catch(e){} } });
+      return os(function(sn){ live=true; syncMark(k); try{ if(sn&&sn.exists) ccSet(k,sn.data()); }catch(e){} ok(sn); },err); };
     return d; };
 }
 function watchPrefix(prefix,cb){
-  if(uid&&ccOkPrefix(prefix)){ var ck='u'+uid+'|'+prefix, lv=false; ccGet(ck).then(function(v){ if(v&&!lv){ try{ cb(v); }catch(e){} } }); var inner=function(l){ lv=true; ccSet(ck,l); cb(l); }; return watchPrefixNet(prefix,inner); }
+  if(uid&&ccOkPrefix(prefix)){ var ck='u'+uid+'|'+prefix, lv=false; syncNeed[ck]=1; ccGet(ck).then(function(v){ if(v&&!lv){ try{ cb(v); }catch(e){} } }); var inner=function(l){ lv=true; syncMark(ck); ccSet(ck,l); cb(l); }; return watchPrefixNet(prefix,inner); }
   return watchPrefixNet(prefix,cb);
 }
 function watchPrefixNet(prefix,cb){
@@ -1602,7 +1616,7 @@ function render(){
     var vc=$('#vwCard'); vc.textContent=''; if(sub==='set'||sub==='home'||sub==='hm'||sub==='lg'){ vc.append(fld('Viewing as',vs)); vc.hidden=false; }
   }
   chBarSync();
-  if(sub==='hm') viewHm(body); else if(sub==='home') viewHome(body); else if(sub==='ct') viewCt(body); else if(sub==='gr') viewGr(body); else if(sub==='cs') viewCs(body,isOwner?'':(isSuMode()?'su':'us')); else if(sub==='pay'&&isOwner) viewPay(body); else if(sub==='set') viewSet(body); else viewLg(body);
+  if(sub==='hm'){ viewHm(body); try{ syncBar(body); }catch(e){} } else if(sub==='home') viewHome(body); else if(sub==='ct') viewCt(body); else if(sub==='gr') viewGr(body); else if(sub==='cs') viewCs(body,isOwner?'':(isSuMode()?'su':'us')); else if(sub==='pay'&&isOwner) viewPay(body); else if(sub==='set') viewSet(body); else viewLg(body);
 }
 var usrShow=false, ctDetAll=false, ctHide=false, ctInit=false, ctViewSet=(function(){ try{ if(localStorage.getItem('crCtDet')==='full') ctDetAll=true; if(localStorage.getItem('crCtHide')==='1') ctHide=true; }catch(e){} return 1; })(), usOpen={}, selUn=false, usShow='', viewAs=(function(){ try{ return localStorage.getItem('crViewAs')||''; }catch(e){ return ''; } })(), selUser='', ctOpen={}, selMode=false, selSet={}, selCnt=function(){};
 /* ---------- send one file to up to 5 selected contacts ---------- */
