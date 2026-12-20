@@ -2257,6 +2257,64 @@ function setGroup(root,title,key,defOpen){
   h.addEventListener('click',function(){ open=!open; cardOpen['g_'+key]=open; sync(); }); sync();
   w.append(h,c); root.append(w); return c;
 }
+/* ---------- auto backup (owner phone) ---------- */
+var abBusy=false;
+function abLS(k,v){ try{ if(v===undefined) return localStorage.getItem('crAB_'+k); localStorage.setItem('crAB_'+k,v); }catch(e){} return null; }
+function abIdb(){ return new Promise(function(res,rej){ var r=indexedDB.open('crBackup',1); r.onupgradeneeded=function(){ r.result.createObjectStore('b',{keyPath:'at'}); }; r.onsuccess=function(){ res(r.result); }; r.onerror=function(){ rej(r.error); }; }); }
+function abReq(st,mode,fn){ return abIdb().then(function(d){ return new Promise(function(res,rej){ var t=d.transaction('b',mode), q=fn(t.objectStore('b')); t.oncomplete=function(){ res(q&&q.result); }; t.onerror=function(){ rej(t.error); }; }); }); }
+function abAll(){ return abReq('b','readonly',function(o){ return o.getAll(); }).then(function(a){ return (a||[]).sort(function(x,y){ return y.at-x.at; }); }); }
+async function abBuild(){
+  var l=await db.list('cr/'), docs=(l||[]).filter(function(x){ return String(x.path).indexOf('cr/online/')!==0; });
+  var nc=0, nu=0; docs.forEach(function(x){ if(/^cr\/users\//.test(x.path)) nu++; if(/^cr\/g\//.test(x.path)){ var c=x.data&&x.data.ct; if(c) nc+=Object.keys(c).length; } });
+  return {app:'ContactReporter',ver:1,at:Date.now(),nu:nu,nc:nc,docs:docs.map(function(x){ return {path:x.path,data:x.data}; })};
+}
+async function abRun(manual){
+  if(abBusy||!accountOwner) return false; abBusy=true;
+  try{
+    var b=await abBuild(); if(!b.docs.length) throw new Error('empty');
+    await abReq('b','readwrite',function(o){ return o.put(b); });
+    var all=await abAll(); for(var i=7;i<all.length;i++){ await abReq('b','readwrite',function(o){ return o.delete(all[i].at); }); }
+    abLS('last',String(b.at)); abLS('info',b.nu+' users, '+b.nc+' contacts, '+b.docs.length+' records');
+    if(manual) toast('Backup saved on this phone'); return b;
+  }catch(e){ if(manual) toast('Backup failed. Check internet and try again.',3500); return false; }
+  finally{ abBusy=false; }
+}
+function abDue(){ if(abLS('on')!=='1') return false; var last=+abLS('last')||0, gap=(abLS('freq')==='w'?7:1)*86400000; return Date.now()-last>=gap-3600000; }
+function abTick(){ if(accountOwner&&startData.done&&abDue()) abRun(false).then(function(){ sig=''; try{ if(document.getElementById('abCard')) render(); }catch(e){} }); }
+setInterval(function(){ try{ abTick(); }catch(e){} },600000);
+setTimeout(function(){ try{ abTick(); }catch(e){} },15000);
+async function abSaveFile(b){
+  b=b||(await abAll())[0]||await abRun(false); if(!b){ toast('No backup yet'); return; }
+  var d=new Date(b.at), nm='ContactReporter-Backup-'+d.getFullYear()+'-'+two(d.getMonth()+1)+'-'+two(d.getDate())+'.json';
+  await saveFile(new TextEncoder().encode(JSON.stringify(b)),nm,'application/json');
+}
+function abRestoreDlg(){
+  var r=dlg('dlgAbR'), d=r[0], b=r[1]; b.append(mk('h2',null,'Restore From Backup File'));
+  b.append(mk('p','pmeta','Choose a Contact Reporter backup file (.json). Every record in the file is written back and replaces the current copy of that record. Records not in the file stay as they are.'));
+  var inp=document.createElement('input'); inp.type='file'; inp.accept='.json,application/json'; var er=mk('p','pmeta'); er.style.color='var(--warn)'; var go=btn('Restore Now',async function(){
+    var f=inp.files&&inp.files[0]; if(!f){ er.textContent='Choose a backup file first.'; return; }
+    var j; try{ j=JSON.parse(await f.text()); }catch(e){ er.textContent='This is not a valid backup file.'; return; }
+    if(!j||j.app!=='ContactReporter'||!Array.isArray(j.docs)){ er.textContent='This is not a Contact Reporter backup.'; return; }
+    if(go.dataset.ok!==String(f.size)){ go.dataset.ok=String(f.size); go.textContent='Tap Again To Restore '+j.docs.length+' Records'; er.textContent='Backup of '+new Date(j.at).toLocaleString()+'. Tap the button again to confirm.'; return; }
+    go.disabled=true; var n=0, bad=0; for(var i=0;i<j.docs.length;i++){ var x=j.docs[i]; if(!x||!/^cr\//.test(x.path)||/^cr\/online\//.test(x.path)||!x.data){ continue; } try{ await db.doc(x.path).set(x.data); n++; }catch(e){ bad++; } }
+    go.disabled=false; d.close(); toast(n+' records restored'+(bad?', '+bad+' failed':''),4500);
+  },''); go.className+=' shpdf';
+  var cl=btn('Close',function(){ d.close(); },''); b.append(inp,er,go,cl); openDlg(d);
+}
+function abCard(body){
+  var c=mk('div','card shcard'); c.id='abCard'; c.style.cssText='display:flex;flex-direction:column;gap:8px;margin-top:10px';
+  var sw=mk('label','sw'), cb=document.createElement('input'); cb.type='checkbox'; cb.checked=abLS('on')==='1'; cb.setAttribute('role','switch'); cb.setAttribute('aria-label','Auto Backup'); sw.append(mk('h2',null,'Auto Backup Of All Data'),cb,document.createElement('i'));
+  var fq=document.createElement('select'); fq.setAttribute('aria-label','Backup Frequency'); [['d','Every Day'],['w','Every Week']].forEach(function(o){ var op=document.createElement('option'); op.value=o[0]; op.textContent=o[1]; fq.append(op); }); fq.value=abLS('freq')==='w'?'w':'d'; fq.style.minHeight='44px';
+  var last=+abLS('last')||0, st=mk('p','pmeta',last?'Last backup: '+new Date(last).toLocaleDateString()+' '+fmtTime(last)+(abLS('info')?' ('+abLS('info')+')':''):'No backup taken on this phone yet.');
+  cb.addEventListener('change',function(){ abLS('on',cb.checked?'1':'0'); if(cb.checked) abRun(true).then(function(){ sig=''; render(); }); else toast('Auto Backup switched off'); });
+  fq.addEventListener('change',function(){ abLS('freq',fq.value); });
+  var now=btn('Backup Now',async function(){ now.disabled=true; var r=await abRun(true); now.disabled=false; if(r){ sig=''; render(); } },''), sv=btn('Save Backup File',function(){ abSaveFile(); },''), rs=btn('Restore From File',abRestoreDlg,'');
+  [now,sv,rs].forEach(function(x){ x.className+=' shpdf'; });
+  var row=mk('div','two'); row.append(now,sv);
+  c.append(sw,fq,st,row,rs,mk('p','pmeta','Copies are saved inside the app on this phone (last 7 kept) when you open the app, and the app checks again every 10 minutes while open. Tap Save Backup File now and then to keep a copy in Files, Drive or WhatsApp. If you clear this app data or uninstall it, the copies on the phone are lost.'));
+  try{ addInfo(c,'Auto Backup','Backs up all contacts, users, groups, call logs, sheets, categories and settings. It runs only on the phone where you switch it on. Save Backup File puts a copy outside the app. Restore From File writes the records in a backup file back.'); }catch(e){}
+  body.append(c);
+}
 function viewSetOwner(body){
   var root=body; function G(t,k,o){ body=setGroup(root,t,k,o); }
   try{ alertCard(body); }catch(er){}
@@ -2269,6 +2327,7 @@ function viewSetOwner(body){
   try{ chaptersCard(body); }catch(er){} catCard(body); pdfLibCard(body);
   G('App Settings','app',false);
   try{ if(accountOwner) hdrCard(body); }catch(er){}
+  try{ abCard(body); }catch(er){}
   var sbl=mk('label','sw'), sbi=document.createElement('input'); sbi.type='checkbox'; sbi.checked=subsOn(); sbi.setAttribute('role','switch'); sbi.setAttribute('aria-label','App subscription'); sbl.style.marginTop='8px'; sbl.append(mk('h2',null,'Subscription'),sbi,document.createElement('i')); sbl.style.cssText+=';margin:8px 0 0;padding:0 2px 0 0'; sbl.firstChild.style.margin='0';
       var npay=Object.keys(claims).filter(function(k){ return claims[k]&&claims[k].st==='pending'; }).length, sset=btn('Subscription Settings'+(npay?' ('+npay+')':''),subDlg,''); sset.className+=' bigbtn'; sset.style.marginTop='-8px'; sset.style.cssText+=';width:100%;min-height:42px;font-size:.9rem;font-weight:700;display:flex;align-items:center;justify-content:center;box-sizing:border-box';
       sbi.addEventListener('change',async function(){ var on=sbi.checked, st=settings||{}; try{ sbi.blur(); }catch(e){}
