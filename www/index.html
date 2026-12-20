@@ -1,6 +1,7 @@
 <!doctype html>
 <!-- (c) 2026 Oxygen Planterium. All rights reserved. Software by Chirag Dand. Copying, sharing or reselling without written permission is not allowed. -->
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#0F1713"><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-180.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Contact Reporter"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><title>Contact Reporter</title>
+<script>(function(){ try{ if(localStorage.getItem('crNL')==='1') document.documentElement.className+=' nl nlBoot'; }catch(e){} })();</script>
 <script>(function(){ var t=""; try{ t=localStorage.getItem("crTheme")||""; }catch(e){} if(t!=="light"&&t!=="dark") t=(window.matchMedia&&matchMedia("(prefers-color-scheme: light)").matches)?"light":"dark"; document.documentElement.setAttribute("data-theme",t); })();</script>
 <style>
 :root{
@@ -267,7 +268,46 @@ dialog .dbody{max-height:calc(100vh - 40px); max-height:calc(100dvh - 40px); ove
 .skel{display:flex;flex-direction:column;gap:8px;padding:6px 0}.skel>div{height:14px;border-radius:7px;background:linear-gradient(90deg,var(--line) 25%,var(--field) 50%,var(--line) 75%);background-size:200% 100%;animation:skl 1.2s linear infinite}@keyframes skl{from{background-position:200% 0}to{background-position:-200% 0}}
 .emp{display:flex;flex-direction:column;align-items:center;text-align:center;gap:6px;padding:18px 12px;color:var(--muted)}.emp b{color:var(--ink);font-size:1rem}.emp .ic{font-size:2rem;line-height:1}
 .btn{transition:transform .08s,background .15s,box-shadow .15s}.btn:active{transform:scale(.975)}button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid #6fa8dc;outline-offset:2px}
+
+/* ===== New Look (only when html has class nl) ===== */
+#nlSplash{display:none}
+html.nl.nlBoot #nlSplash{display:flex;position:fixed;inset:0;z-index:9999;align-items:center;justify-content:center;flex-direction:column;gap:14px;background:linear-gradient(160deg,#0a5c32,#14804a 60%,#1f9a5a);color:#fff;animation:nlSplash 1.25s ease forwards;pointer-events:none}
+#nlSplash img{width:92px;height:92px;border-radius:24px;background:#fff;object-fit:contain;padding:6px;animation:nlPulse 1s ease-in-out infinite alternate;box-shadow:0 10px 30px rgba(0,0,0,.25)}
+#nlSplash b{font-size:1.15rem;letter-spacing:.04em}
+@keyframes nlSplash{0%,70%{opacity:1}100%{opacity:0;visibility:hidden}}
+@keyframes nlPulse{from{transform:scale(.94)}to{transform:scale(1.04)}}
+@keyframes nlUp{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+@keyframes nlDown{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}
+html.nl{--nlr:#c8202f;--nlr2:#e23a49;--nlsh:0 1px 2px rgba(15,50,30,.06),0 10px 26px rgba(15,50,30,.10)}
+html.nl[data-theme="dark"]{--bg:#0a110e;--card:#15201a;--line:#243529;--field:#0f1913;--nlsh:0 1px 2px rgba(0,0,0,.4),0 10px 28px rgba(0,0,0,.45)}
+html.nl[data-theme="light"] body{background-color:#eef3ee;background-image:radial-gradient(1200px 500px at 50% -10%,#dcefe2,transparent 70%);background-repeat:no-repeat;background-attachment:fixed}
+html.nl[data-theme="dark"] body{background-color:#0a110e;background-image:radial-gradient(1200px 500px at 50% -10%,#12301f,transparent 70%);background-repeat:no-repeat;background-attachment:fixed}
+html.nl .card{border-radius:20px;box-shadow:var(--nlsh);border-color:transparent}
+html.nl .hdrbox{border-radius:26px;border:0;box-shadow:0 14px 34px rgba(30,90,160,.22);background:linear-gradient(160deg,#d7e9fb,#b4d4f4)}
+html.nl[data-theme="dark"] .hdrbox{box-shadow:0 14px 34px rgba(0,0,0,.5)}
+html.nl .brand img{border-radius:20px;box-shadow:0 6px 16px rgba(0,0,0,.18)}
+html.nl .btn{border-radius:14px;box-shadow:0 1px 2px rgba(0,0,0,.08);transition:transform .12s,box-shadow .2s,filter .2s}
+html.nl .btn:active{transform:scale(.96);box-shadow:none}
+html.nl .btn.primary:not(.call){background:linear-gradient(135deg,var(--nlr2),var(--nlr))!important;color:#fff!important;border-color:var(--nlr)!important;box-shadow:0 6px 16px rgba(200,32,47,.28)}
+html.nl .btn.primary.call{box-shadow:0 6px 16px rgba(42,127,62,.28)}
+html.nl .btn.danger{border-width:1.5px}
+html.nl .aseg.gap .btn{border:0!important;border-radius:16px!important;box-shadow:0 4px 12px rgba(0,0,0,.18)}
+html.nl #seg.aseg .btn{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-height:54px;padding:6px 2px;font-size:.76rem!important;font-weight:700}
+html.nl #seg.aseg .btn svg.nli{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+html.nl #seg.aseg .btn:not([aria-pressed="true"]){background:linear-gradient(180deg,#1b2f48,#0f1c2d)!important;color:#fff!important}
+html.nl #seg.aseg .btn[aria-pressed="true"]{background:linear-gradient(135deg,var(--nlr2),var(--nlr))!important;color:#fff!important;box-shadow:0 8px 18px rgba(200,32,47,.38)}
+html.nl input,html.nl select,html.nl textarea{border-radius:14px;transition:box-shadow .2s,border-color .2s}
+html.nl input:focus,html.nl select:focus,html.nl textarea:focus{outline:none;border-color:#2a7f3e;box-shadow:0 0 0 3px rgba(42,127,62,.22)}
+html.nl .btn:focus-visible{outline:3px solid rgba(42,127,62,.45);outline-offset:2px}
+html.nl dialog{border-radius:24px;box-shadow:0 24px 60px rgba(0,0,0,.35);border:0}
+html.nl .nlav{flex:0 0 auto;width:34px;height:34px;border-radius:50%;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:800;font-size:.8rem;letter-spacing:.02em;text-transform:uppercase;box-shadow:0 3px 8px rgba(0,0,0,.2)}
+html.nl .nlEnter>*{animation:nlUp .4s cubic-bezier(.2,.8,.2,1) both}
+html.nl .nlEnter>*:nth-child(2){animation-delay:.04s}html.nl .nlEnter>*:nth-child(3){animation-delay:.08s}html.nl .nlEnter>*:nth-child(4){animation-delay:.12s}html.nl .nlEnter>*:nth-child(5){animation-delay:.16s}html.nl .nlEnter>*:nth-child(6){animation-delay:.2s}html.nl .nlEnter>*:nth-child(n+7){animation-delay:.24s}
+html.nl .nlReveal{animation:nlDown .28s ease both}
+html.nl .toast,html.nl #toast{border-radius:16px;box-shadow:0 10px 30px rgba(0,0,0,.3)}
+@media (prefers-reduced-motion:reduce){ html.nl *,html.nl *::before{animation:none!important;transition:none!important} html.nl #nlSplash{display:none!important} }
 </style></head><body>
+<div id="nlSplash" aria-hidden="true"><img id="nlSplashImg" alt=""><b id="nlSplashT"></b></div>
 <div class="wrap">
   <div class="hdrbox"><div class="brand"><img src="icon-192.png" alt="" id="brandLogo"><div class="btxt"><h1 id="brandTitle">Contact Reporter</h1><p class="pmeta" id="brandTag" hidden></p></div><div class="whorow"><p class="pmeta" id="who"></p><button class="btn small" id="themeBtn" type="button" aria-label="Switch dark or light mode"></button><button class="btn small" id="helpBtn" type="button" aria-label="Help for this screen">Help</button></div></div>
     <nav class="modes" aria-label="Mode" id="modes"><button class="btn" id="modeOwner" type="button" aria-pressed="false">Owner Mode</button><div id="modes2"><button class="btn" id="modeSu" type="button" aria-pressed="false">SuperUser Mode</button><button class="btn" id="modeSup" type="button" aria-pressed="false">User Mode</button></div></nav>
@@ -732,7 +772,7 @@ function colCard(c,key,defOpen){
   while(t.nextSibling) rest.append(t.nextSibling);
   var hl=mk('label','sw'), hi=document.createElement('input'); hi.type='checkbox'; hi.checked=open; hi.setAttribute('role','switch'); hi.setAttribute('aria-label','Show or hide this card'); hl.style.cssText+=';margin:0'; t.style.margin='0';
   hl.append(t,hi,document.createElement('i')); c.append(hl,rest);
-  hi.addEventListener('change',function(){ cardOpen[key]=hi.checked; rest.hidden=!hi.checked; try{ hi.blur(); }catch(e){} });
+  hi.addEventListener('change',function(){ cardOpen[key]=hi.checked; rest.hidden=!hi.checked; if(hi.checked) nlReveal(rest); try{ hi.blur(); }catch(e){} });
 }
 function sentLogCard(body){
   var view=sentView(), ids=Object.keys(view); if(!ids.length) return;
@@ -1369,10 +1409,11 @@ function render(){
   var tabs=[['hm','Home'],['home','Contacts'],['lg','Call Log']]; tabs.push(['set','Settings']);
   if(sub!=='lg'&&sub!=='set'&&sub!=='hm') sub='home';
   seg.style.gridTemplateColumns='repeat('+tabs.length+',minmax(0,1fr))';
-  tabs.forEach(function(t){ var b=mk('button','btn',t[1]); b.type='button'; b.setAttribute('aria-pressed',sub===t[0]);
+  tabs.forEach(function(t){ var b=mk('button','btn',t[1]); b.type='button'; b.setAttribute('aria-pressed',sub===t[0]); if(document.documentElement.classList.contains('nl')&&NLI[t[0]]){ b.innerHTML=NLI[t[0]]+'<span>'+t[1]+'</span>'; }
     if(t[0]==='hm'){ b.addEventListener('click',function(){ try{ document.activeElement.blur(); }catch(e){} sub='hm'; actOpen=true; asgShown=false; selMode=false; selSet={}; selUser=''; selUn=false; actMode=''; homeQ=''; sig=''; render(); try{ window.scrollTo({top:0,behavior:'smooth'}); }catch(e){ window.scrollTo(0,0); } }); seg.append(b); return; }
     if(t[0]==='home'&&cmOk()){ b.setAttribute('aria-expanded',actOpen); var ar=document.createElement('span'); ar.setAttribute('aria-hidden','true'); ar.style.cssText='display:inline-block;margin-left:5px;vertical-align:middle;line-height:0;transition:transform .15s;'+(actOpen?'transform:rotate(180deg)':''); ar.innerHTML='<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>'; b.append(ar); }
     b.addEventListener('click',function(){ try{ document.activeElement.blur(); }catch(e){} if(t[0]==='home'&&cmOk()){ actOpen=(sub==='home')?!actOpen:true; if(!actOpen){ if(selMode) homeQ=''; asgShown=false; selMode=false; selSet={}; selUser=''; selUn=false; actMode=''; } } sub=t[0]; sig=''; render(); if(t[0]==='home'&&actOpen){ setTimeout(function(){ var e=document.getElementById('actBar'); if(e) e.scrollIntoView({behavior:'smooth',block:'center'}); },60); } }); seg.append(b); });
+  try{ applyLook(); if(render.lastSub!==sub){ render.lastSub=sub; nlEnter(); } }catch(e){}
   body.classList.toggle('setview',sub==='set'); $('#dateCard').hidden=sub!=='lg'; $('#rngRow').hidden=sub!=='lg'; $('#vwCard').hidden=true; rngSync();
   $('#addLog').hidden=!!capSel;
   if(!groupsLoaded){ body.append(skel()); return; }
@@ -1431,7 +1472,7 @@ function rows(box,list,own,off){
       var eb=ib('Edit','<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/>',function(){ ctEdit(id); });
       var db2=ib('Delete','<path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M19 6l-1 14H6L5 6"/>',function(){}); db2.style.color='var(--loss)';
       db2.addEventListener('click',function(){ if(!armed['ctd'+id]){ armed['ctd'+id]=true; db2.style.background='var(--loss)'; db2.style.color='#fff'; toast('Tap the bin again to delete'); setTimeout(function(){ armed['ctd'+id]=false; db2.style.background='transparent'; db2.style.color='var(--loss)'; },4000); return; } armed['ctd'+id]=false; (async function(){ var pt={ct:{}}; pt.ct[id]=null; if(await grPut(c.g||'none',pt)) toast('Contact deleted'); })(); });
-      ics.append(eb,db2); hd.append(ics,top,cb); } else hd.append(top,cb); el.append(hd);
+      ics.append(eb,db2); hd.append(ics,top,cb); } else hd.append(top,cb); try{ if(document.documentElement.classList.contains('nl')){ hd.insertBefore(nlAv(c.n),hd.firstChild); } }catch(e){} el.append(hd);
     if(own&&sub==='ct'){ ac.append(btn('Edit',function(){ ctEdit(id); })); var dl=btn('Delete',function(){},'danger'); dl.addEventListener('click',function(){ arm(dl,'ctd'+id,'Delete',async function(){ var pt={ct:{}}; pt.ct[id]=null; if(await grPut(c.g||'none',pt)) toast('Contact deleted'); }); }); ac.append(dl); el.append(ac); }
     if(ms.on&&!ms.q){ var mc=document.createElement('input'); mc.type='checkbox'; mc.setAttribute('aria-label','Select '+c.n); mc.checked=!!ms.ids[id]; mc.disabled=!digitsOf(c.p); mc.style.cssText='width:26px;height:26px;flex:0 0 auto;margin:0;accent-color:#e27aa6';
       mc.addEventListener('click',function(ev){ ev.stopPropagation(); }); mc.addEventListener('change',function(){ if(mc.checked){ if(Object.keys(ms.ids).length>=MS_MAX){ mc.checked=false; toast('You can select up to '+MS_MAX+' contacts'); return; } ms.ids[id]=1; } else delete ms.ids[id]; msBarSync(); }); hd.insertBefore(mc,hd.firstChild); }
@@ -2052,7 +2093,7 @@ function setGroup(root,title,key,defOpen){
   var t=mk('span',null,title), ch=mk('span',null,'\u25be'); ch.style.cssText='font-size:1.1rem;transition:transform .15s'; h.append(t,ch);
   var c=mk('div'); c.style.cssText='padding:4px 10px 12px;display:flex;flex-direction:column'; c.hidden=!open;
   function sync(){ c.hidden=!open; ch.style.transform=open?'none':'rotate(-90deg)'; h.setAttribute('aria-expanded',open); }
-  h.addEventListener('click',function(){ open=!open; cardOpen['g_'+key]=open; sync(); }); sync();
+  h.addEventListener('click',function(){ open=!open; cardOpen['g_'+key]=open; sync(); if(open) nlReveal(c); }); sync();
   w.append(h,c); root.append(w); return c;
 }
 function viewSetOwner(body){
@@ -2066,6 +2107,7 @@ function viewSetOwner(body){
   G('Chapters, Files And Forms','files',false);
   try{ chaptersCard(body); }catch(er){} catCard(body); pdfLibCard(body);
   G('App Settings','app',false);
+  try{ if(accountOwner) lookCard(body); }catch(er){}
   var sbl=mk('label','sw'), sbi=document.createElement('input'); sbi.type='checkbox'; sbi.checked=subsOn(); sbi.setAttribute('role','switch'); sbi.setAttribute('aria-label','App subscription'); sbl.style.marginTop='8px'; sbl.append(mk('h2',null,'Subscription'),sbi,document.createElement('i')); sbl.style.cssText+=';margin:8px 0 0;padding:0 2px 0 0'; sbl.firstChild.style.margin='0';
       var npay=Object.keys(claims).filter(function(k){ return claims[k]&&claims[k].st==='pending'; }).length, sset=btn('Subscription Settings'+(npay?' ('+npay+')':''),subDlg,''); sset.className+=' bigbtn'; sset.style.marginTop='-8px'; sset.style.cssText+=';width:100%;min-height:42px;font-size:.9rem;font-weight:700;display:flex;align-items:center;justify-content:center;box-sizing:border-box';
       sbi.addEventListener('change',async function(){ var on=sbi.checked, st=settings||{}; try{ sbi.blur(); }catch(e){}
@@ -2359,6 +2401,19 @@ async function boardImage(){
 }
 function todaySummaryText(done,G,rows,pend){ var sp=rows.filter(function(it){ return it[1].o==='spoke'; }).length, fu=rows.filter(function(it){ return it[1].nx; }).length;
   return 'Today ('+fmtIso(todayKey())+') - '+callerName()+'\n'+done+' calls (goal '+G+'), '+sp+' spoke, '+fu+' follow-ups, '+pend.length+' reports pending\n'+brandName(); }
+var NLI={hm:'<svg class="nli" viewBox="0 0 24 24"><path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/></svg>',home:'<svg class="nli" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.9"/><path d="M16 3.1a4 4 0 0 1 0 7.8"/></svg>',lg:'<svg class="nli" viewBox="0 0 24 24"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 1.9.7 2.8a2 2 0 0 1-.5 2.1L8.1 9.9a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.8.7a2 2 0 0 1 1.7 2z"/></svg>',set:'<svg class="nli" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>'};
+function nlOn(){ var m=(settings&&settings.look)||'owner'; return m==='all'||(m==='owner'&&!!accountOwner); }
+function applyLook(){ var on=nlOn(), h=document.documentElement; if(h.classList.contains('nl')!==on) h.classList.toggle('nl',on); try{ localStorage.setItem('crNL',on?'1':'0'); }catch(e){} if(on){ try{ var im=$('#nlSplashImg'); if(im&&!im.src){ var bl=$('#brandLogo'); if(bl&&bl.src) im.src=bl.src; } var bt=$('#brandTitle'), st=$('#nlSplashT'); if(st&&bt&&!st.textContent) st.textContent=bt.textContent; }catch(e){} if(h.classList.contains('nlBoot')&&!applyLook.t) applyLook.t=setTimeout(function(){ h.classList.remove('nlBoot'); },1400); } else h.classList.remove('nlBoot'); }
+function nlEnter(){ if(!document.documentElement.classList.contains('nl')) return; var b=$('#body'); if(!b) return; b.classList.remove('nlEnter'); void b.offsetWidth; b.classList.add('nlEnter'); clearTimeout(nlEnter.t); nlEnter.t=setTimeout(function(){ b.classList.remove('nlEnter'); },900); }
+function nlReveal(el){ if(!el||!document.documentElement.classList.contains('nl')) return; el.classList.remove('nlReveal'); void el.offsetWidth; el.classList.add('nlReveal'); setTimeout(function(){ el.classList.remove('nlReveal'); },400); }
+function nlAv(name){ var n=String(name||'?').trim(), p=n.split(/\s+/), t=(p[0]||'?').charAt(0)+(p.length>1?p[p.length-1].charAt(0):''), h=0; for(var i=0;i<n.length;i++) h=(h*31+n.charCodeAt(i))>>>0; var cols=['#2a78d6','#1baf7a','#eb6834','#7c5cc4','#e0457b','#0b8f8f','#c98500','#5b6ee1']; var d=mk('div','nlav',t); d.style.background=cols[h%cols.length]; d.setAttribute('aria-hidden','true'); return d; }
+function lookCard(body){
+  var m=(settings&&settings.look)||'owner', c=mk('div','card'); c.style.cssText='display:flex;flex-direction:column;gap:8px;padding:10px 12px;margin-top:10px';
+  c.append(mk('b',null,'New Look'),mk('p','pmeta','Colours, icons, avatars and smooth motion. Owner Preview shows it only in your own app. Roll Out To Everyone updates every user, SuperUser and captain. Off brings back the old look.'));
+  var row=mk('div','aseg gap'); row.style.gridTemplateColumns='repeat(3,minmax(0,1fr))';
+  [['owner','Owner Preview'],['all','Everyone'],['off','Off']].forEach(function(x){ var b=mk('button','btn',x[1]); b.type='button'; b.setAttribute('aria-pressed',m===x[0]); b.addEventListener('click',async function(){ if(m===x[0]) return; if(await putDoc('cr/settings',{look:x[0]})){ toast(x[0]==='all'?'New look rolled out to everyone':x[0]==='off'?'New look switched off':'New look shows only in your app'); sig=''; render(); } }); row.append(b); });
+  c.append(row); colCard(c,'look'); body.append(c);
+}
 function goalN(){ var g=Number(settings&&settings.goal); return g>0?Math.min(500,Math.round(g)):20; }
 function goalCard(body){
   var c=mk('div','card'); c.style.cssText='display:flex;flex-direction:column;gap:8px;margin-top:10px'; c.append(mk('h2',null,'Daily Call Goal'));
@@ -3181,7 +3236,7 @@ function startData(){
     var r=await Promise.all([user.canEdit(),user.id(),user.me()]); accountOwner=!!r[0]; var sm=''; try{ sm=localStorage.getItem('crMode')||''; }catch(e){} mode=accountOwner?(sm==='su'||sm==='user'||sm==='supervisor'?'user':'owner'):'user'; isOwner=accountOwner&&mode==='owner'; uid=r[1]||''; myName=(r[2]&&r[2].name)||''; myPhone=(r[2]&&r[2].phone)||'';
     started=true;
     modeSync();
-    db.doc('cr/settings').onSnapshot(function(sn){ settings=(sn.exists&&sn.data())||{}; settingsLoaded=true; render(); },function(){ settingsLoaded=true; render(); });
+    db.doc('cr/settings').onSnapshot(function(sn){ settings=(sn.exists&&sn.data())||{}; settingsLoaded=true; try{ applyLook(); }catch(e){} render(); },function(){ settingsLoaded=true; render(); });
     if(!accountOwner) db.doc('cr/pay/'+uid).onSnapshot(function(sn){ claim=(sn.exists&&sn.data())||null; render(); },function(){});
     setInterval(function(){ var k=subOk(); if(k!==lastSubOk){ lastSubOk=k; sig=''; render(); } },20000);
     if(accountOwner){ meLoaded=true; startData(); render(); callBack(0); return; }
