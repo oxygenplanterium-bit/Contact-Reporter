@@ -375,6 +375,10 @@ html.hd10 .dsbig,html.hd10 .btn.primary.dsbig{background:#1F4D36!important;color
 html.hd10 .chbtn{background:#1F4D36!important;color:#F4EBD0!important;border:1px solid #F4EBD0!important;font-weight:800!important}
 .cbw[data-o="1"]{flex-direction:column!important;align-items:stretch!important;gap:8px!important}
 .cbw[data-o="1"] .btn{min-height:46px!important;min-width:120px;padding:8px 18px!important;font-size:1.05rem!important;border-radius:12px!important}
+html.hd10 .ucard{background:#1F4D36!important;border:1px solid #F4EBD0!important;box-shadow:none!important;color:#F4EBD0!important}
+html.hd10 .ucard>div:first-child,html.hd10 .ucard>div:first-child .pmeta,html.hd10 .ucard>div:first-child b{color:#F4EBD0!important}
+html.hd10 .ucard>div:first-child .btn,html.hd10 .ucard>div:first-child button{color:#F4EBD0!important}
+html.hd10 select.lgsel{background-color:#1F4D36!important;color:#F4EBD0!important;border:1px solid #F4EBD0!important;box-shadow:none!important;outline:0!important;font-weight:700}
 </style></head><body>
 <div class="wrap">
   <div class="hdrbox"><div class="brand"><img src="icon-192.png" alt="" id="brandLogo"><div class="btxt"><h1 id="brandTitle">Contact Reporter</h1><p class="pmeta" id="brandTag" hidden></p></div><div class="whorow"><p class="pmeta" id="who"></p><button class="btn small" id="themeBtn" type="button" aria-label="Switch dark or light mode"></button><button class="btn small" id="helpBtn" type="button" aria-label="Help for this screen">Help</button></div></div>
@@ -2953,14 +2957,14 @@ function viewLg(body){
     var by={}; all.forEach(function(it){ if(it[1].by) by[it[1].by]=1; });
     var fs=document.createElement('select'), a=mk('option',null,'All users'); a.value=''; fs.append(a);
     Object.keys(by).sort().forEach(function(n){ var o=mk('option',null,n); o.value=n; fs.append(o); }); fs.value=callLs;
-    fs.addEventListener('change',function(){ try{ document.activeElement.blur(); }catch(e){} callLs=fs.value; sig=''; render(); }); fs.setAttribute('aria-label','Show calls by'); frow.append(fs);
+    fs.addEventListener('change',function(){ try{ document.activeElement.blur(); }catch(e){} callLs=fs.value; sig=''; render(); }); fs.className='lgsel'; fs.setAttribute('aria-label','Show calls by'); frow.append(fs);
     if(callLs) all=all.filter(function(it){ return it[1].by===callLs; });
   }
   var gset={}; all.forEach(function(it){ var g=clGroup(it[1]); if(g) gset[g]=1; });
   var gf=document.createElement('select'), ga=mk('option',null,'All groups'); ga.value=''; gf.append(ga);
   Object.keys(gset).sort().forEach(function(n){ var o=mk('option',null,n); o.value=n; gf.append(o); });
   var g0=mk('option',null,'No group'); g0.value='-'; gf.append(g0); gf.value=callLg;
-  gf.addEventListener('change',function(){ try{ document.activeElement.blur(); }catch(e){} callLg=gf.value; sig=''; render(); }); gf.setAttribute('aria-label','Show group'); if(grpOk()) frow.append(gf); Array.prototype.forEach.call(frow.children,function(x){ x.style.flex='1 1 0'; x.style.minWidth='0'; });
+  gf.addEventListener('change',function(){ try{ document.activeElement.blur(); }catch(e){} callLg=gf.value; sig=''; render(); }); gf.className='lgsel'; gf.setAttribute('aria-label','Show group'); if(grpOk()) frow.append(gf); Array.prototype.forEach.call(frow.children,function(x){ x.style.flex='1 1 0'; x.style.minWidth='0'; });
   if(callLg&&ow) all=all.filter(function(it){ var g=clGroup(it[1]); return callLg==='-'?!g:g===callLg; });
   all.sort(function(a,b){ return (b[1].at||0)-(a[1].at||0); });
   var sp=all.filter(function(it){ return it[1].o==='spoke'; }).length, pd=all.filter(function(it){ return !it[1].o; }).length;
@@ -2995,7 +2999,7 @@ function viewLg(body){
   else { var s0=capSel||(accountOwner?(viewAs||uid):uid); byU[s0]=all; order=[s0]; names[s0]=capSel?((capSrc()[capSel]&&capSrc()[capSel].n)||'Captain'):((users[s0]&&users[s0].n)||callerName()); }
   order.sort(function(a,b){ return (byU[b].length?1:0)-(byU[a].length?1:0) || String(names[a]).localeCompare(String(names[b])); });
   order.forEach(function(s,ui){
-    var list=byU[s], uc=mk('div'); uc.style.cssText='border:1px solid var(--line);border-radius:10px;margin-bottom:5px;overflow:hidden'; tint(uc,ui);
+    var list=byU[s], uc=mk('div','ucard'); uc.style.cssText='border:1px solid var(--line);border-radius:10px;margin-bottom:5px;overflow:hidden'; tint(uc,ui);
     var hd=mk('div'); hd.style.cssText='display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 10px;cursor:pointer'; hd.setAttribute('role','button');
     var sp2=list.filter(function(it){ return it[1].o==='spoke'; }).length, pd2=list.filter(function(it){ return !it[1].o; }).length;
     var tl=mk('div'); tl.style.cssText='min-width:0'; tl.append(mk('b',null,names[s]),mk('div','pmeta',list.length?list.length+' call'+(list.length===1?'':'s')+' · '+sp2+' spoke · '+pd2+' pending':'No calls in this period'));
