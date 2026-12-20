@@ -891,7 +891,7 @@ function sentLogCard(body){
   var view=sentView(), ids=Object.keys(view); if(!ids.length) return;
   var c=mk('div','card'); c.style.cssText='display:flex;flex-direction:column;gap:8px;margin-top:10px';
   c.append(mk('b',null,'Send Log'));
-  var dl=btn('Download Send Log PDF',async function(){ try{ dl.disabled=true; await savePdf(sentLogPdf(sentView()),'Send-Log-'+todayKey()+'.pdf',true); }catch(e){ toast('Could not create the PDF'); } dl.disabled=false; },'primary'); c.append(dl);
+  var dl=btn('Download Send Log PDF',async function(){ try{ dl.disabled=true; await savePdf(sentLogPdf(sentView()),'Send-Log-'+todayKey()+'.pdf',true); }catch(e){ toast('Could not create the PDF'); } dl.disabled=false; },'primary'); dl.className+=' shpdf'; dl.style.cssText+=';width:100%'; c.append(dl);
   ids.forEach(function(fid){ var m=view[fid], keys=Object.keys(m).sort(function(a,b){ return (m[b].at||0)-(m[a].at||0); }), t=(pdfLib[fid]&&pdfLib[fid].t)||'Deleted file';
     var hb=document.createElement('button'); hb.type='button'; hb.className='btn'; hb.setAttribute('aria-expanded',String(!!sentOpen[fid])); hb.style.cssText='display:flex;justify-content:space-between;gap:8px;width:100%;min-height:40px;text-align:left';
     hb.append(mk('span',null,t+' ('+keys.length+' sent)'),mk('span',null,sentOpen[fid]?'▴':'▾')); hb.addEventListener('click',function(){ sentOpen[fid]=!sentOpen[fid]; sig=''; render(); }); c.append(hb);
@@ -2013,18 +2013,19 @@ function ambCard(body){
   oc.append(hl,c);
   c.append(mk('p','pmeta','These names and numbers appear at the bottom of the Closed Categories and Open Categories flyers. Create the flyers again after changing them.'));
   rs.forEach(function(r,i){ var row=mk('div'); row.style.cssText='display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 10px;border:1px solid var(--line);border-radius:10px'; tint(row,i); var t=mk('div'); t.style.cssText='min-width:0;overflow-wrap:anywhere'; t.append(mk('b',null,r.n),mk('div','pmeta','Ph. No. '+r.p)); row.append(t);
-    if(r.src!=='def'||rs.length===1){ var dl=btn('Delete',function(){},'danger'); dl.addEventListener('click',function(){ arm(dl,'amb'+r.id,'Delete',async function(){ var pt={}; if(r.src==='ambs'){ pt[ak]={}; pt[ak][r.id]=null; } else pt.amb=null; if(r.src!=='def'&&await putDoc('cr/cats',pt,{c:{},o:{},u:0})) toast('Removed'); else if(r.src==='def') toast('This is the standard name. Add another name first.',4000); }); }); row.append(dl); }
+    if(r.src!=='def'||rs.length===1){ var dl=btn('Delete',function(){},'danger'); dl.className+=' shdel'; dl.addEventListener('click',function(){ arm(dl,'amb'+r.id,'Delete',async function(){ var pt={}; if(r.src==='ambs'){ pt[ak]={}; pt[ak][r.id]=null; } else pt.amb=null; if(r.src!=='def'&&await putDoc('cr/cats',pt,{c:{},o:{},u:0})) toast('Removed'); else if(r.src==='def') toast('This is the standard name. Add another name first.',4000); }); }); row.append(dl); }
     c.append(row); });
   var ni=mkIn('text','Name'), pi=mkIn('text','Phone number'); ni.maxLength=60; pi.maxLength=20;
-  c.append(fld('Name',ni),fld('Phone Number',pi),btn('Add Ambassador',async function(){ var n=cleanName(ni.value), ph=pi.value.trim(); if(!n||!ph){ toast('Enter the name and the phone number'); return; }
+  c.append(fld('Name',ni),fld('Phone Number',pi),shp(btn('Add Ambassador',async function(){ var n=cleanName(ni.value), ph=pi.value.trim(); if(!n||!ph){ toast('Enter the name and the phone number'); return; }
     var pt={}; pt[ak]={}; var t0=Date.now(); rs.filter(function(r){ return r.src!=='ambs'; }).forEach(function(r,i){ pt[ak]['m'+t0.toString(36)+i]={n:r.n,p:r.p,at:t0-10+i}; }); if(rs[0].src==='amb') pt.amb=null;
     pt[ak]['a'+(t0+1).toString(36)+Math.random().toString(36).slice(2,4)]={n:n,p:ph,at:t0+1};
-    if(await putDoc('cr/cats',pt,{c:{},o:{},u:0})){ ni.value=''; pi.value=''; toast('Ambassador added'); } },'primary'));
+    if(await putDoc('cr/cats',pt,{c:{},o:{},u:0})){ ni.value=''; pi.value=''; toast('Ambassador added'); } },'primary')));
   body.append(oc);
 }
+function shp(b){ b.className+=' shpdf'; b.style.cssText+=';width:100%'; return b; }
 function launchCard(body){
-  var c=mk('div','card'); c.style.cssText='display:flex;flex-direction:column;gap:8px;margin-top:10px'; var di=document.createElement('input'); di.type='date'; var lc=curCh, lk=lc==='k'?'klaunch':'launch'; di.value=/^\d{4}-\d{2}-\d{2}$/.test(cats[lk]||'')?cats[lk]:'2027-01-14';
-  c.append(mk('b',null,'Committed Chapter Launch Date ('+chName(lc)+')'),mk('p','pmeta','This date appears above the green band at the bottom of the category flyers. Create the flyers again after changing it. Now showing: '+catLaunch(lc)),fld('Launch Date',di),btn('Save Launch Date',async function(){ if(!di.value){ toast('Choose the launch date'); return; } var pl={}; pl[lk]=di.value; if(await putDoc('cr/cats',pl,{c:{},o:{},u:0})) toast('Launch date saved'); },'primary'));
+  var c=mk('div','card'); c.style.cssText='display:flex;flex-direction:column;gap:8px;margin-top:10px'; var di=document.createElement('input'); di.type='date'; di.className='dtpick'; var lc=curCh, lk=lc==='k'?'klaunch':'launch'; di.value=/^\d{4}-\d{2}-\d{2}$/.test(cats[lk]||'')?cats[lk]:'2027-01-14';
+  c.append(mk('b',null,'Committed Chapter Launch Date ('+chName(lc)+')'),mk('p','pmeta','This date appears above the green band at the bottom of the category flyers. Create the flyers again after changing it. Now showing: '+catLaunch(lc)),fld('Launch Date',di),shp(btn('Save Launch Date',async function(){ if(!di.value){ toast('Choose the launch date'); return; } var pl={}; pl[lk]=di.value; if(await putDoc('cr/cats',pl,{c:{},o:{},u:0})) toast('Launch date saved'); },'primary')));
   colCard(c,'launch'+lc); body.append(c);
 }
 async function catFormLink(ch){
@@ -2114,13 +2115,13 @@ function catCard(body){
     var k=sec[0], kind=k.slice(-1), chk=k.charAt(0)==='k'?'k':'r', rows=catRows(k), c=mk('div','card');
     if(sec[2]){ chW=mk('div'); chW.style.cssText='border:1px solid #1f8a4c;border-radius:14px;padding:0 10px 12px;margin-top:16px;overflow:hidden'; var chh=mk('div',null,sec[2]); chh.style.cssText='background:#1f8a4c;color:#fff;text-align:center;font-weight:800;font-size:1rem;padding:8px 10px;margin:0 -10px 4px'; chW.append(chh); body.append(chW); } c.style.cssText='display:flex;flex-direction:column;gap:8px;margin-top:10px';
     var hb=btn(sec[1]+' ('+rows.length+')',function(){ catShow[k]=!catShow[k]; sig=''; render(); },''); hb.className+=' bigbtn usersbtn'; hb.setAttribute('aria-expanded',catShow[k]); hb.style.cssText+=';width:100%;min-height:42px;font-size:.9rem;font-weight:700;margin:0'; c.append(hb);
-    var cf=btn('Create '+sec[1]+' Flyer',function(){ catSave(k); },'primary'); cf.style.cssText+=';width:100%;min-height:42px;font-size:.9rem;font-weight:700;margin:0'; c.append(cf);
+    var cf=btn('Create '+sec[1]+' Flyer',function(){ catSave(k); },'primary'); cf.className+=' shpdf'; cf.style.cssText+=';width:100%;margin:0'; c.append(cf);
     if(kind==='o'&&isOwner){ var fb=btn('Share Open Categories Form',async function(){ var L=await catFormLink(chk); if(!L) return; if(navigator.share){ try{ await navigator.share({title:'Contacts For Open Categories',text:'BNIHDB - Contacts For Open Categories - please add your contacts here: '+L}); return; }catch(e){ return; } } try{ await navigator.clipboard.writeText('BNIHDB - Contacts For Open Categories - please add your contacts here: '+L); toast('Link copied. Paste it in WhatsApp.'); }catch(e){ prompt('Copy this link:',L); } },''); fb.style.cssText+=';width:100%;min-height:42px;font-size:.9rem;font-weight:700;margin:0'; c.append(fb);
-      var fa=btn('Add Form To Files To Share',async function(){ var L=await catFormLink(chk); if(!L) return; var ch=chk, o={}; o[ch==='k'?'catform_k':'catform']={t:'Contacts For Open Categories',u:L,lk:1,at:Date.now(),ch:ch}; if(await putDoc('cr/pdfs',{l:o},{l:{}})) toast('Added to '+chTitle(ch)+'. Choose it in Files To Share, then tap WhatsApp on any contact.',5000); },'primary'); fa.style.cssText+=';width:100%;min-height:42px;font-size:.9rem;font-weight:700;margin:0'; c.append(fa); }
+      var fa=btn('Add Form To Files To Share',async function(){ var L=await catFormLink(chk); if(!L) return; var ch=chk, o={}; o[ch==='k'?'catform_k':'catform']={t:'Contacts For Open Categories',u:L,lk:1,at:Date.now(),ch:ch}; if(await putDoc('cr/pdfs',{l:o},{l:{}})) toast('Added to '+chTitle(ch)+'. Choose it in Files To Share, then tap WhatsApp on any contact.',5000); },'primary'); fa.className+=' shpdf'; fa.style.cssText+=';width:100%;font-size:.9rem;font-weight:700;margin:0'; c.append(fa); }
     if(catShow[k]){
       rows.forEach(function(it,i){ var id=it[0], e=it[1], r=mk('div'); r.style.cssText='display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 10px;border:1px solid var(--line);border-radius:10px'; tint(r,i);
         r.append(mk('span',null,(i+1)+'. '+(kind==='c'?(e.m||'')+' - ':'')+(e.c||''))); r.firstChild.style.cssText='flex:1;min-width:0;overflow-wrap:anywhere';
-        var dl=btn('Delete',function(){},'danger'); dl.addEventListener('click',function(){ arm(dl,'cat'+k+id,'Delete',async function(){ var pt={u:Date.now()}; pt[k]={}; pt[k][id]=null; await putDoc('cr/cats',pt,{c:{},o:{}}); }); }); r.append(dl); c.append(r); });
+        var dl=btn('Delete',function(){},'danger'); dl.className+=' shdel'; dl.addEventListener('click',function(){ arm(dl,'cat'+k+id,'Delete',async function(){ var pt={u:Date.now()}; pt[k]={}; pt[k][id]=null; await putDoc('cr/cats',pt,{c:{},o:{}}); }); }); r.append(dl); c.append(r); });
       var mi=kind==='c'?document.createElement('input'):null, ci=document.createElement('input'); ci.type='text'; ci.placeholder='Category name'; ci.autocomplete='off'; ci.maxLength=80;
       if(mi){ mi.type='text'; mi.placeholder='Member name'; mi.autocomplete='off'; mi.maxLength=80; c.append(mi); } c.append(ci);
       c.append(btn('Add Row',async function(){ var cn=cleanName(ci.value), mn=mi?cleanName(mi.value):''; if(!cn||(mi&&!mn)){ toast(mi?'Enter the member and category':'Enter the category'); return; }
@@ -2743,7 +2744,7 @@ function chaptersCard(body){
     var top=mk('div'); top.style.cssText='display:flex;justify-content:space-between;align-items:flex-start;gap:8px'; var nb=mk('b',null,h.n); top.append(nb,mk('span','pmeta',h.pl||'')); el.append(top);
     el.append(mk('div','pmeta','Launch: '+(/^\d{4}-\d{2}-\d{2}$/.test(h.d||'')?fmtIso(h.d):'Date not set')));
     var ac=mk('div','sline'); ac.append(btn('Edit',function(){ chapDlg(id,h); },'primary'));
-    var dl=btn('Delete',function(){},'danger'); dl.addEventListener('click',function(){ arm(dl,'chd'+id,'Delete',async function(){ var o={}; o[id]=null; if(await putDoc('cr/settings',{chapters:o})) toast('Chapter deleted'); }); }); ac.append(dl); el.append(ac); c.append(el);
+    var dl=btn('Delete',function(){},'danger'); dl.className+=' shdel'; dl.addEventListener('click',function(){ arm(dl,'chd'+id,'Delete',async function(){ var o={}; o[id]=null; if(await putDoc('cr/settings',{chapters:o})) toast('Chapter deleted'); }); }); ac.append(dl); el.append(ac); c.append(el);
   });
   colCard(c,'chapters'); body.append(c);
 }
