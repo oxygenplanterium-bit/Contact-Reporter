@@ -283,6 +283,23 @@ html.hd10 #themeBtn,html.hd10 #helpBtn{width:36px;min-height:36px;height:36px;pa
 html.hd10 #themeBtn::after,html.hd10 #helpBtn::after{content:"";position:absolute;inset:8px;background:#F4EBD0}
 html.hd10 #themeBtn::after{-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z'/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z'/%3E%3C/svg%3E") center/contain no-repeat}
 html.hd10 #helpBtn::after{-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='10'/%3E%3Cpath d='M9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3'/%3E%3Cpath d='M12 17h.01'/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='10'/%3E%3Cpath d='M9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3'/%3E%3Cpath d='M12 17h.01'/%3E%3C/svg%3E") center/contain no-repeat}
+
+/* ===== Forest green everywhere (only when html has class hd10) ===== */
+html.hd10 [style*="rgb(191, 220, 247)"]{background:#1F4D36!important;color:#F4EBD0!important;border-color:#1F4D36!important}
+html.hd10 [style*="rgb(111, 168, 220)"]{border-color:#1F4D36!important}
+html.hd10 [style*="rgb(191, 220, 247)"] :where(.pmeta,small,span,b,h2,h3,p,label){color:#F4EBD0}
+html.hd10 [style*="rgb(191, 220, 247)"] [style*="background"]:not(.btn),html.hd10 [style*="rgb(191, 220, 247)"] [style*="background"] *:not(.btn){color:#14241A!important}
+html.hd10 .aseg.gap .btn,html.hd10 .card.dshcard{border-color:#1F4D36!important}
+html.hd10 .setview .card.dshcard,html.hd10 .setview .card:not(.dshcard){background:#1F4D36!important;border-color:#1F4D36!important;color:#F4EBD0!important}
+html.hd10 .setview .card.dshcard :where(h2,h3):not([style*="background"] *),html.hd10 .setview .card:not(.dshcard) :where(h2,h3,b,p,td,th,legend):not([style*="background"] *){color:#F4EBD0!important}
+html.hd10 .setview .card:not(.dshcard) :where(.pmeta,#appVer):not([style*="background"] *){color:#D9CFAE!important}
+html.hd10 .setview .card.dshcard .dsh svg text{fill:#F4EBD0!important}
+html.hd10 #rngRow,html.hd10 #dateCard{background:#1F4D36!important;border-color:#1F4D36!important;color:#F4EBD0!important}
+html.hd10 #rngRow .rp>span,html.hd10 #rngRow label.f>span,html.hd10 #dateCard label.f>span:first-child{color:#F4EBD0!important}
+html.hd10 #rngRow .rp select,html.hd10 #rngRow .dw,html.hd10 #dateWrap{border-color:#F4EBD0!important}
+html.hd10 dialog{border:2px solid #1F4D36}
+html.hd10 dialog h2,html.hd10 dialog .dhead{background:#1F4D36;color:#F4EBD0;border-radius:10px;padding:8px 12px}
+html.hd10 .card{border-color:#1F4D36}
 </style></head><body>
 <div class="wrap">
   <div class="hdrbox"><div class="brand"><img src="icon-192.png" alt="" id="brandLogo"><div class="btxt"><h1 id="brandTitle">Contact Reporter</h1><p class="pmeta" id="brandTag" hidden></p></div><div class="whorow"><p class="pmeta" id="who"></p><button class="btn small" id="themeBtn" type="button" aria-label="Switch dark or light mode"></button><button class="btn small" id="helpBtn" type="button" aria-label="Help for this screen">Help</button></div></div>
