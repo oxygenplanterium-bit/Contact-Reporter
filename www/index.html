@@ -300,6 +300,12 @@ html.hd10 #rngRow .rp select,html.hd10 #rngRow .dw,html.hd10 #dateWrap{border-co
 html.hd10 dialog{border:2px solid #1F4D36}
 html.hd10 dialog h2,html.hd10 dialog .dhead{background:#1F4D36;color:#F4EBD0;border-radius:10px;padding:8px 12px}
 html.hd10 .card{border-color:#1F4D36}
+
+html.hd10 .pdfsel,html.hd10 .pickopt{background:#F4EBD0!important;color:#1F4D36!important;border-color:#F4EBD0!important}
+html.hd10 .pickopt[aria-pressed="true"]{border-color:#2E8B57!important;box-shadow:0 0 0 2px #2E8B57 inset}
+html.hd10 .pdfshare{background:#F4EBD0!important;color:#1F4D36!important}
+html.hd10 .pdfshare svg,html.hd10 .pdfshare svg *{stroke:#1F4D36!important;color:#1F4D36!important}
+html.hd10 #pdfNote{color:#F4EBD0!important}
 </style></head><body>
 <div class="wrap">
   <div class="hdrbox"><div class="brand"><img src="icon-192.png" alt="" id="brandLogo"><div class="btxt"><h1 id="brandTitle">Contact Reporter</h1><p class="pmeta" id="brandTag" hidden></p></div><div class="whorow"><p class="pmeta" id="who"></p><button class="btn small" id="themeBtn" type="button" aria-label="Switch dark or light mode"></button><button class="btn small" id="helpBtn" type="button" aria-label="Help for this screen">Help</button></div></div>
@@ -724,7 +730,7 @@ function pdfPicker(parent){
   th.append(swl); c.append(th);
   if(!pdfShow){ parent.append(c); return; }
   var cur=pdfCur(); if(cur) pdfPrefetch(pdfSel);
-  var hd=document.createElement('button'); hd.type='button'; hd.className='btn'; hd.setAttribute('aria-expanded',String(pdfOpen)); hd.style.cssText='display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;min-height:40px;text-align:left;background:#111;color:#fff;border-color:#6fa8dc';
+  var hd=document.createElement('button'); hd.type='button'; hd.className='btn pdfsel'; hd.setAttribute('aria-expanded',String(pdfOpen)); hd.style.cssText='display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;min-height:40px;text-align:left;background:#111;color:#fff;border-color:#6fa8dc';
   hd.append(mk('span',null,cur?((cur.t||'File')+(cur.ch==='k'?' ('+chName('k')+')':'')):'None'),mk('span',null,pdfOpen?'▴':'▾'));
   hd.addEventListener('click',function(){ pdfOpen=!pdfOpen; sig=''; render(); }); c.append(hd);
   if(pdfOpen){ var lst=mk('div'); lst.style.cssText='display:flex;flex-direction:column;gap:4px;max-height:260px;overflow-y:auto';
@@ -733,7 +739,7 @@ function pdfPicker(parent){
     l.forEach(function(it,ix){ var on=pdfSel===it[0], b=mk('button','pickopt',(it[1].t||'File')+(it[1].ch==='k'?' ('+chName('k')+')':'')); b.type='button'; b.style.cssText='min-height:38px;padding:8px 12px;text-align:left;border:2px solid '+(on?'var(--accent)':'transparent')+';background:'+(ix%2?'#6b34a3':'#2457a8')+';color:#fff;font-size:1.1rem;font-weight:700;letter-spacing:.2px;min-height:46px;';
       if(on) b.setAttribute('aria-pressed','true');
       b.addEventListener('click',function(){ pdfSel=on?'':it[0]; try{ localStorage.setItem('crPdfSel',pdfSel); }catch(e){} pdfOpen=false; if(pdfSel) pdfPrefetch(pdfSel); sig=''; render(); });
-      var bg=(ix%2?'#6b34a3':'#2457a8'), sb=iconBtn('Share file',IC_SHARE,function(){ msStart(it[0]); },'#fff'); sb.style.cssText+=';width:50px;height:auto;min-height:46px;background:'+bg+';border-radius:8px;flex:0 0 50px'; sb.querySelector('svg').setAttribute('width','22'); sb.querySelector('svg').setAttribute('height','22');
+      var bg=(ix%2?'#6b34a3':'#2457a8'), sb=iconBtn('Share file',IC_SHARE,function(){ msStart(it[0]); },'#fff'); sb.className+=' pdfshare'; sb.style.cssText+=';width:50px;height:auto;min-height:46px;background:'+bg+';border-radius:8px;flex:0 0 50px'; sb.querySelector('svg').setAttribute('width','22'); sb.querySelector('svg').setAttribute('height','22');
       var rw=mk('div'); rw.style.cssText='display:flex;gap:6px;align-items:stretch'; b.style.flex='1 1 auto'; b.style.minWidth='0'; rw.append(b,sb); lst.append(rw); });
     c.append(lst); }
   var pn=mk('p','pmeta',pdfNoteText()); pn.id='pdfNote'; pn.style.color='#1d4a78'; c.append(pn);
