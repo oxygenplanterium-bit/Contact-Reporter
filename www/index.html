@@ -2717,7 +2717,7 @@ function shSortSet(v){ try{ localStorage.setItem('crShSort',v); }catch(e){} }
 function sheetsCard(body,inner,ro){
   var sh=(settings&&settings.sheets)||{}, c=mk('div','card'); c.style.cssText='display:flex;flex-direction:column;gap:8px;padding:10px 12px;margin-top:10px';
   if(inner){ c.className=''; c.style.cssText='display:flex;flex-direction:column;gap:8px;padding:2px 0;margin-top:2px'; }
-  c.append(mk('b',null,'Sheets'),mk('p','pmeta',ro?'Every contact with the tag is shown under its sheet, with its captain. Change Captain moves all of them in one tap.':'Add a sheet named like a tag. Every contact with that tag is shown under it, with its captain. Change Captain moves all of them in one tap.'));
+  c.append(mk('b',null,'Sheets'));
   var ar=mk('div','sline'), ni=document.createElement('input'); ni.type='text'; ni.maxLength=40; ni.placeholder='Sheet Name (Same As The Tag)'; ni.autocomplete='off'; ni.style.flex='1';
   var ab=btn('Add Sheet',async function(){ var n=cleanName(ni.value).slice(0,40); if(!n){ toast('Type the sheet name'); return; } if(Object.keys(sh).some(function(k){ return String(sh[k].n).toLowerCase()===n.toLowerCase(); })){ toast('This sheet already exists'); return; } var o={}; o['s'+Date.now().toString(36)]={n:n}; try{ ni.blur(); }catch(e){} if(await putDoc('cr/settings',{sheets:o})){ ni.value=''; toast('Sheet added'); sig=''; render(); } },'primary');
   ab.className+=' creamBtn'; ar.append(ni,ab); if(!ro) c.append(ar);
