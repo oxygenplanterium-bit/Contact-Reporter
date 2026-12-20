@@ -2493,6 +2493,30 @@ function viewGr(body){
 var shOpen={};
 function shContacts(name,none){ var sm=shMap(), W=function(l){ return l.filter(function(it){ return inCh(it[1],sm); }); }; if(none) return W(ctAll(true)).filter(function(it){ return !String(it[1].tg||'').split(/[,;\n]+/).some(function(x){ return x.trim(); }); }); var k=String(name||'').trim().toLowerCase(); return W(ctAll(true)).filter(function(it){ return String(it[1].tg||'').split(/[,;\n]+/).some(function(x){ return x.trim().toLowerCase()===k; }); }); }
 function shCaptain(cts){ var by={}; cts.forEach(function(it){ var g=it[1].g&&groups[it[1].g], w=g?whoNames(g).join(' + '):''; w=w||'Nobody yet'; by[w]=(by[w]||0)+1; }); var k=Object.keys(by); if(!k.length) return 'No Contacts'; if(k.length===1) return k[0]; return k.map(function(w){ return w+' ('+by[w]+')'; }).join(', '); }
+function shRenameDlg(id,s1){
+  var sh=(settings&&settings.sheets)||{}, r=dlg('dlgShRen'), d=r[0], b=r[1]; b.append(mk('h2',null,'Edit Sheet Name'));
+  var ni=document.createElement('input'); ni.type='text'; ni.maxLength=40; ni.value=s1.n; ni.autocomplete='off';
+  var er=mk('p','pmeta'); er.style.color='var(--warn)'; var row=mk('div','two'), go=mk('button','btn primary','Save Name'), cn=mk('button','btn','Cancel'); go.type=cn.type='button'; row.append(go,cn);
+  b.append(mk('p','pmeta','The sheet name is the same as the contact tag. Saving also changes the tag from "'+s1.n+'" to the new name on every contact that has it, in both chapters.'),fld('Sheet name',ni),er,row);
+  cn.addEventListener('click',function(){ d.close(); });
+  go.addEventListener('click',async function(){
+    var nn=cleanName(ni.value).slice(0,40), ok0=String(s1.n).trim().toLowerCase(), nk=nn.toLowerCase();
+    if(!nn){ er.textContent='Type the sheet name.'; return; }
+    if(nn===s1.n){ d.close(); return; }
+    if(Object.keys(sh).some(function(k){ return k!==id&&String(sh[k].n).toLowerCase()===nk; })){ er.textContent='Another sheet already has this name.'; return; }
+    go.disabled=true; er.textContent='';
+    var by={}, cnt=0;
+    ctAll(true).forEach(function(it){ var c=it[1], parts=String(c.tg||'').split(/[,;\n]+/); if(!parts.some(function(x){ return x.trim().toLowerCase()===ok0; })) return;
+      var seen={}, out=[]; parts.forEach(function(x){ var t=x.trim(); if(!t) return; if(t.toLowerCase()===ok0) t=nn; if(seen[t.toLowerCase()]) return; seen[t.toLowerCase()]=1; out.push(t); });
+      var cc=ctCopy(c); cc.tg=out.join(', '); (by[c.g]=by[c.g]||{ct:{}}).ct[it[0]]=cc; cnt++; });
+    var gs=Object.keys(by), ok=true;
+    for(var i=0;i<gs.length&&ok;i++){ ok=await grPut(gs[i],by[gs[i]]); }
+    if(ok){ var o={}; o[id]={n:nn}; ok=await putDoc('cr/settings',{sheets:o}); }
+    go.disabled=false;
+    if(ok){ d.close(); toast('Sheet renamed'+(cnt?' ('+cnt+' contact'+(cnt===1?'':'s')+' updated)':'')); sig=''; render(); } else er.textContent='Could not save. Please try again.';
+  });
+  openDlg(d); setTimeout(function(){ try{ ni.focus(); ni.select(); }catch(e){} },80);
+}
 function shCapDlg(id,sh){
   var cts=shContacts(sh.n,sh.none), r=dlg('dlgShCap'), d=r[0], b=r[1]; b.append(mk('h2',null,'Change Captain - '+sh.n));
   var sel=document.createElement('select'), o0=mk('option',null,'Choose a captain'); o0.value=''; sel.append(o0); var o1=mk('option',null,'No Captain Yet (Unassign)'); o1.value='-'; sel.append(o1);
@@ -2551,7 +2575,7 @@ function sheetsCard(body,inner,ro){
   if(ids.length>1){ var sr=mk('div'); sr.style.cssText='display:flex;align-items:center;gap:8px'; var sl=mk('span','pmeta','Sort'); sl.style.fontWeight='700'; var ss=document.createElement('select'); ss.setAttribute('aria-label','Sort sheets'); ss.style.cssText='flex:1;min-height:38px'; [['no','Sheet No (01, 02, 03...)'],['cap','Captain A To Z'],['none','No Captain Yet First']].forEach(function(x){ var o=mk('option',null,x[1]); o.value=x[0]; ss.append(o); }); ss.value=srt; ss.addEventListener('change',function(){ shSortSet(ss.value); try{ ss.blur(); }catch(e){} sig=''; render(); }); sr.append(sl,ss); c.append(sr); }
   rowsS.forEach(function(rw,ix){
     var id=rw[0], s1=rw[1], cts=shContacts(s1.n,s1.none).sort(byName), el=mk('div'); el.style.cssText='display:flex;flex-direction:column;gap:6px;padding:7px 9px;border:1px solid var(--line);border-radius:10px'; tint(el,ix);
-    var h=mk('div'); h.style.cssText='display:flex;justify-content:space-between;gap:8px;cursor:pointer'; h.setAttribute('role','button'); h.setAttribute('aria-expanded',!!shOpen[id]); var cp=mk('div','pmeta','Captain : '+shCaptain(cts)); cp.style.cssText='font-weight:700;text-align:right;min-width:0;overflow-wrap:anywhere;font-size:.86rem'; h.style.alignItems='flex-start'; var tt=mk('b',null,s1.n+' : ('+cts.length+' Contact'+(cts.length===1?'':'s')+')'); tt.style.cssText='font-size:.9rem;min-width:0;overflow-wrap:anywhere'; h.append(tt,cp); el.append(h);
+    var h=mk('div'); h.style.cssText='display:flex;justify-content:space-between;gap:8px;cursor:pointer'; h.setAttribute('role','button'); h.setAttribute('aria-expanded',!!shOpen[id]); var cp=mk('div','pmeta','Captain : '+shCaptain(cts)); cp.style.cssText='font-weight:700;text-align:right;min-width:0;overflow-wrap:anywhere;font-size:.86rem'; h.style.alignItems='flex-start'; var tt=mk('b',null,s1.n+' : ('+cts.length+' Contact'+(cts.length===1?'':'s')+')'); tt.style.cssText='font-size:.9rem;min-width:0;overflow-wrap:anywhere'; var lf=mk('div'); lf.style.cssText='display:flex;align-items:flex-start;gap:6px;min-width:0'; lf.append(tt); if(!s1.none&&!ro){ var eb=mk('button','btn','\u270E'); eb.type='button'; eb.setAttribute('aria-label','Edit sheet name'); eb.style.cssText='min-height:28px;height:28px;width:30px;min-width:30px;padding:0;font-size:.95rem;margin:0;flex:0 0 auto'; eb.addEventListener('click',function(ev){ ev.stopPropagation(); shRenameDlg(id,s1); }); lf.append(eb); } h.append(lf,cp); el.append(h);
     var d=mk('div'); d.style.cssText='display:flex;flex-direction:column;gap:2px'; d.hidden=!shOpen[id]; cts.forEach(function(x,i){ d.append(mk('div',null,(i+1)+'. '+x[1].n+(x[1].p?' - '+x[1].p:''))); }); if(!cts.length) d.append(mk('div','pmeta',''+(s1.none?'Every contact has a tag.':'No contact has the tag "'+s1.n+'" yet.')+'')); el.append(d);
     h.addEventListener('click',function(){ shOpen[id]=!shOpen[id]; d.hidden=!shOpen[id]; h.setAttribute('aria-expanded',!!shOpen[id]); });
     var ac=mk('div'); var bl=ac, cols=(s1.none||ro)?1:3; ac.style.cssText='display:grid;grid-template-columns:repeat('+cols+',1fr);gap:6px;align-items:stretch'; var cb=btn('Change Captain',function(){ shCapDlg(id,s1); },'primary'); bl.append(cb); var SZ='width:100%;min-width:0;max-width:none;min-height:40px;height:40px;padding:0 4px;font-size:.8rem!important;font-weight:700;box-sizing:border-box;text-align:center;margin:0'; cb.style.cssText+=';'+SZ;
