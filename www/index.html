@@ -1926,17 +1926,18 @@ function exportDlg(){
   openDlg(d);
 }
 /* ---------- owner summary (day / week) ---------- */
-var sumPer='day', sumData=null, sumKey='', sumBusy=false;
+var sumPer='day', sumData=null, sumKey='', sumBusy=false, sumCh='';
+function sumSel(){ var m=myChs(); return (sumCh==='all'||m.indexOf(sumCh)>=0)?sumCh:(m.indexOf(curCh)>=0?curCh:m[0]); }
 function sumDays(){ var n=sumPer==='week'?7:1, o=[]; for(var i=0;i<n;i++) o.push(dayKey(Date.now()-i*DAY)); return o; }
 async function sumLoad(){
-  var key=sumPer+'|'+todayKey()+'|'+curCh; if(sumBusy) return; sumBusy=true;
-  try{ var per={}, days=sumDays(), chm=chIdMap();
-    await Promise.all(days.map(async function(day){ try{ var l=await db.list('cr/log/'+day+'/'); (l||[]).forEach(function(x){ var cl=(x.data&&x.data.cl)||{}; Object.keys(cl).forEach(function(id){ var e=cl[id]; if(!e||!chIdOk(chm,id)) return; var sid=e.sid||String(x.path||'').split('/').pop(); var p=per[sid]=per[sid]||{c:0,s:0,p:0,days:{},last:0}; p.c++; if(e.o==='spoke') p.s++; if(!e.o) p.p++; p.days[day]=1; if((e.at||0)>p.last) p.last=e.at||0; }); }); }catch(e){} }));
+  var sel=sumSel(), key=sumPer+'|'+todayKey()+'|'+sel; if(sumBusy) return; sumBusy=true;
+  try{ var per={}, days=sumDays(), chm={}, keep=curCh; if(sel!=='all'){ curCh=sel; try{ chm=chIdMap(); }catch(e){} curCh=keep; } var chOk=function(id){ return sel==='all'||(id in chm?chm[id]:sel==='r'); };
+    await Promise.all(days.map(async function(day){ try{ var l=await db.list('cr/log/'+day+'/'); (l||[]).forEach(function(x){ var cl=(x.data&&x.data.cl)||{}; Object.keys(cl).forEach(function(id){ var e=cl[id]; if(!e||!chOk(id)) return; var sid=e.sid||String(x.path||'').split('/').pop(); var p=per[sid]=per[sid]||{c:0,s:0,p:0,days:{},last:0}; p.c++; if(e.o==='spoke') p.s++; if(!e.o) p.p++; p.days[day]=1; if((e.at||0)>p.last) p.last=e.at||0; }); }); }catch(e){} }));
     sumData=per; sumKey=key; }catch(e){ sumData={}; sumKey=key; }
   sumBusy=false; sig=''; render();
 }
 function sumRows(){
-  var per=sumData||{}, us=chUsers(okUsers()).filter(function(it){ return it[1].rl!=='owner'; });
+  var per=sumData||{}, us=dshPeople(sumSel());
   return us.map(function(it){ var p=per[it[0]]||{c:0,s:0,p:0,days:{},last:0}; return {id:it[0],n:it[1].n,c:p.c,s:p.s,p:p.p,d:Object.keys(p.days).length,last:p.last}; });
 }
 function sheetsPdf(both){
@@ -1976,7 +1977,7 @@ function sheetsCapPdf(both){
 }
 function sumPdf(){
   var rows=sumRows(), days=sumDays(), wk=sumPer==='week', doc=new PDF.Doc(), tc=0, ts=0; rows.forEach(function(r){ tc+=r.c; ts+=r.s; });
-  pdfHead(doc,(wk?'Weekly':'Daily')+' Summary',true);
+  pdfHead(doc,(wk?'Weekly':'Daily')+' Summary - '+(sumSel()==='all'?'All Chapters':chTitle(sumSel())),true);
   doc.text(wk?('Period: '+fmtIso(days[days.length-1])+' to '+fmtIso(days[0])):('Date: '+fmtIso(days[0])),{size:10,bold:true});
   doc.text('Prepared by Owner on '+fmtIso(todayKey())+' at '+fmtTime(Date.now()),{size:9});
   doc.text(tc+' call'+(tc===1?'':'s')+' - '+ts+' answered - '+rows.length+' user'+(rows.length===1?'':'s'),{size:9});
@@ -1995,7 +1996,9 @@ function sumCard(body){
   si.addEventListener('change',function(){ try{ document.activeElement.blur(); }catch(e){} try{ localStorage.setItem('crSumShow',si.checked?'1':'0'); }catch(e){} sig=''; render(); });
   if(!shw){ body.append(c); return; }
   var sg=mk('div','aseg'); sg.style.gridTemplateColumns='1fr 1fr'; [['day','Today'],['week','Last 7 Days']].forEach(function(t){ var b=mk('button','btn',t[1]); b.type='button'; b.setAttribute('aria-pressed',sumPer===t[0]); b.addEventListener('click',function(){ sumPer=t[0]; sumData=null; sumKey=''; sig=''; render(); }); sg.append(b); }); c.append(sg);
-  var need=sumPer+'|'+todayKey()+'|'+curCh;
+  var chm0=myChs(), cs=mk('div','aseg'); cs.style.gridTemplateColumns='repeat('+(chm0.length+(chm0.length>1?1:0))+',1fr)'; chm0.forEach(function(x){ var b=mk('button','btn',chName(x)); b.type='button'; b.setAttribute('aria-pressed',sumSel()===x); b.addEventListener('click',function(){ sumCh=x; sumData=null; sumKey=''; sig=''; render(); }); cs.append(b); });
+  if(chm0.length>1){ var ba=mk('button','btn','All Chapters'); ba.type='button'; ba.setAttribute('aria-pressed',sumSel()==='all'); ba.addEventListener('click',function(){ sumCh='all'; sumData=null; sumKey=''; sig=''; render(); }); cs.append(ba); } c.append(cs);
+  var need=sumPer+'|'+todayKey()+'|'+sumSel();
   if(sumKey!==need){ c.append(skel()); sumLoad(); body.append(c); return; }
   var rows=sumRows(), wk=sumPer==='week', tc=0, ts=0; rows.forEach(function(r){ tc+=r.c; ts+=r.s; });
   c.append(mk('p','pmeta',tc+' call'+(tc===1?'':'s')+' · '+ts+' answered · '+rows.length+' user'+(rows.length===1?'':'s')));
@@ -2342,8 +2345,8 @@ function dshCaps(){
   return list;
 }
 function dshSel(){ var m=myChs(); return (dsh.ch==='all'||m.indexOf(dsh.ch)>=0)?dsh.ch:(m.indexOf(curCh)>=0?curCh:m[0]); }
-function dshPeople(){
-  var sel=dshSel(), list=okUsers().map(function(it){ return accountOwner&&it[0]===uid?[it[0],Object.assign({},it[1],{n:(it[1].n||'Owner')+' (Owner)'})]:it; });
+function dshPeople(sel){
+  sel=sel||dshSel(); var list=okUsers().map(function(it){ return accountOwner&&it[0]===uid?[it[0],Object.assign({},it[1],{n:(it[1].n||'Owner')+' (Owner)'})]:it; });
   if(accountOwner&&uid&&!list.some(function(it){ return it[0]===uid; })){ var ur=users[uid]||{}; list.push([uid,{n:(ur.n||myName||'Owner')+' (Owner)',st:'ok'}]); }
   return sel==='all'?list:list.filter(function(it){ return (accountOwner&&it[0]===uid)||chOf(it[1]).indexOf(sel)>=0; });
 }
