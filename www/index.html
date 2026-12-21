@@ -2241,9 +2241,11 @@ var formsPollOn=false, formsInit=false;
 function formsSeen(){ var v=0; try{ v=Number(localStorage.getItem('crFormsSeen')); }catch(e){} return v||0; }
 function formApp(f){ var m=(settings&&settings.fapp)||{}; return m[String(f.id)]===true; }
 function formAppSu(f){ var m=(settings&&settings.fsu)||{}; return m[String(f.id)]===true; }
-function formsList(){ var l=formsData||[]; if(accountOwner) return l; var su=isSuUser(); var mc=myChs(); return l.filter(function(f){ return (su&&formAppSu(f)&&formSameCh(f,mc))||(formApp(f)&&String(f.sender||'')===String(uid)); }); }
+function formsFull(){ return isOwner||(accountOwner&&!viewAs); }
+function formsList(){ var l=formsData||[]; if(formsFull()) return l; var vid=accountOwner?viewAs:uid, vu=accountOwner?users[vid]:me; var su=!!(vu&&vu.rl==='su'&&vu.st==='ok'); var mc=chOf(vu||{});
+  return l.filter(function(f){ return (su&&formAppSu(f)&&formSameCh(f,mc))||(formApp(f)&&String(f.sender||'')===String(vid)); }); }
 function formSameCh(f,mc){ var su=f.sender&&typeof users!=='undefined'&&users?users[f.sender]:null; if(!su) return true; return chOf(su).some(function(c){ return mc.indexOf(c)>=0; }); }
-function formAppBtn(f){ if(!accountOwner) return null;
+function formAppBtn(f){ if(!formsFull()) return null;
   var w=mk('div'); w.style.cssText='display:grid;grid-template-columns:1fr 1fr;gap:8px';
   function one(key,fn,lab,who){ var on=fn(f), b=btn(on?'Hide From '+lab:'Approve For '+lab,async function(){ b.disabled=true; var o={}; o[String(f.id)]=on?null:true; var pt={}; pt[key]=o;
       if(await putDoc('cr/settings',pt)){ var m=Object.assign({},(settings&&settings[key])||{}); if(on) delete m[String(f.id)]; else m[String(f.id)]=true; var ns={}; ns[key]=m; settings=Object.assign({},settings||{},ns); toast(on?'Hidden from '+who:'Approved. '+who+' can see it now'); sig=''; render(); } else b.disabled=false; },on?'':'primary'); b.style.cssText+=';width:100%;min-height:48px;padding:6px 8px;font-size:.82rem;line-height:1.2;white-space:normal;margin:0'; return b; }
