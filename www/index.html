@@ -3666,7 +3666,7 @@ document.addEventListener('focusin',function(e){ var t=e.target; if(!t||!/^(INPU
   document.addEventListener('focusout',function(){ setTimeout(fit,200); });
 })();
 /* ---------- start ---------- */
-function watchCats(){ if(watchCats.done||!(accountOwner||(me&&me.ac&&me.ac.cats===true))) return; watchCats.done=true; try{ db.doc('cr/cats').onSnapshot(function(sn){ var d=sn.exists&&sn.data(); cats={c:(d&&d.c)||{},o:(d&&d.o)||{},kc:(d&&d.kc)||{},ko:(d&&d.ko)||{},u:(d&&d.u)||0,amb:(d&&d.amb)||null,ambs:(d&&d.ambs)||{},kambs:(d&&d.kambs)||{},launch:(d&&d.launch)||'',klaunch:(d&&d.klaunch)||''}; sig=''; render(); },function(){}); }catch(e){} }
+function watchCats(){ if(watchCats.done||!(accountOwner||(me&&me.st==='ok'))) return; watchCats.done=true; try{ db.doc('cr/cats').onSnapshot(function(sn){ var d=sn.exists&&sn.data(); cats={c:(d&&d.c)||{},o:(d&&d.o)||{},kc:(d&&d.kc)||{},ko:(d&&d.ko)||{},u:(d&&d.u)||0,amb:(d&&d.amb)||null,ambs:(d&&d.ambs)||{},kambs:(d&&d.kambs)||{},launch:(d&&d.launch)||'',klaunch:(d&&d.klaunch)||''}; sig=''; render(); },function(){}); }catch(e){} }
 function watchUsers(){ if(watchUsers.done||!(accountOwner||isSuAcct()||acView())) return; watchUsers.done=true; watchPrefix('cr/users/',function(list){ users=listToMap(list,'cr/users/'); alertCheck(); render(); }); }
 function normName(x){ return String(x||'').toLowerCase().replace(/\s+/g,' ').trim(); }
 function capName(){ return accountOwner?((viewAs&&users[viewAs]&&users[viewAs].n)||callerName()):callerName(); }
