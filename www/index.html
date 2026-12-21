@@ -2242,7 +2242,7 @@ function formsSeen(){ var v=0; try{ v=Number(localStorage.getItem('crFormsSeen')
 function formApp(f){ var m=(settings&&settings.fapp)||{}; return m[String(f.id)]===true; }
 function formAppSu(f){ var m=(settings&&settings.fsu)||{}; return m[String(f.id)]===true; }
 function formsFull(){ return isOwner||(accountOwner&&!viewAs); }
-function formsList(){ var l=formsData||[]; if(formsFull()) return l; var vid=accountOwner?viewAs:uid, vu=accountOwner?users[vid]:me; var su=!!(vu&&vu.rl==='su'&&vu.st==='ok'); var mc=chOf(vu||{});
+function formsList(){ var l=formsData||[]; if(formsFull()) return l; var vid=accountOwner?viewAs:uid, vu=accountOwner?users[vid]:me; var su=!!(vu&&supU(vu)&&vu.st==='ok'); var mc=chOf(vu||{});
   return l.filter(function(f){ return (su&&formAppSu(f)&&formSameCh(f,mc))||(formApp(f)&&String(f.sender||'')===String(vid)); }); }
 function formSameCh(f,mc){ var su=f.sender&&typeof users!=='undefined'&&users?users[f.sender]:null; if(!su) return true; return chOf(su).some(function(c){ return mc.indexOf(c)>=0; }); }
 function formAppBtn(f){ if(!formsFull()) return null;
