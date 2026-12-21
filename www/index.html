@@ -1058,7 +1058,7 @@ function outcomeUI(os,nx,er,tx){
   var og=mk('div'); og.style.cssText='display:grid;grid-template-columns:1fr 1fr;gap:8px'; og.setAttribute('role','group'); og.setAttribute('aria-label','Outcome of the call');
   var OC={spoke:'#2a78d6',noans:'#eb6834',busy:'#1baf7a',wrong:'#eda100',off:'#e0457b',cb:'#7c5cc4'}, obs={};
   function dayPlus(n){ var t=new Date(); t.setDate(t.getDate()+n); return dayKey(t.getTime()); }
-  var PR=['Sent Open Categories List','Asked The Feedback On Open Categories List','Feels Interested','Not Interested','Will Share The Contacts Data','Give Me Some Time','Will Get Back To You','I Shall Visit The RO On Tuesdays And Fridays','I Shall Join The Launch Activity','Will Attend The Next Meeting','Needs More Information','Good Response','Will Check And Update You','Has Submitted The Link Back'], PC=['#0b8f8f','#d4a017','#1baf7a','#e0457b','#2a78d6','#7c5cc4','#9b59b6','#eb6834','#0b8f8f','#eda100','#5b6ee1','#1baf7a','#2a78d6','#0b8f8f'], rs=mk('div'); rs.style.cssText='display:grid;grid-template-columns:1fr 1fr;gap:8px'; var rb=[], ORD=[0,2,1,4,3,5,6,7,8,9,10,11,12,13], WIDE={1:1,7:1};
+  var CL=coList(), PR=CL.map(function(x){ return x.t; }), PC=CL.map(function(x){ return x.c; }), rs=mk('div'); rs.style.cssText='display:grid;grid-template-columns:1fr 1fr;gap:8px'; var rb=[];
   function rSync(){ rs.style.display=os.value==='spoke'?'grid':'none'; var ln=tx?tx.value.split('\n').map(function(z){ return z.trim(); }):[]; rb.forEach(function(b,i){ var on=os.value==='spoke'&&ln.indexOf(PR[i])>0; b.setAttribute('aria-pressed',on); b.style.background=on?PC[i]:'transparent'; b.style.color=on?'#fff':'var(--ink)'; }); }
   function lbl(k){ return (CALL_OUT.filter(function(x){ return x[0]===k; })[0]||[0,''])[1]; }
   function isLbl(v){ return CALL_OUT.some(function(x){ return x[1]===v; }); }
@@ -1068,7 +1068,7 @@ function outcomeUI(os,nx,er,tx){
     rest=rest.filter(function(z){ var q=z.trim(); return AV.indexOf(q)<0&&(k==='spoke'||PR.indexOf(q)<0); });
     if(k!=='spoke'&&!rest.length) rest=[AU[k]];
     tx.value=L+(rest.length?'\n'+rest.join('\n'):''); }
-  PR.forEach(function(t,i){ var b=mk('button','btn',t); b.type='button'; b.style.cssText='min-height:44px;border-radius:12px;font-size:.85rem;font-weight:700;border:2px solid '+PC[i]+';padding:4px 10px;width:100%;white-space:normal;line-height:1.2;text-align:center;order:'+ORD.indexOf(i)+(WIDE[i]?';grid-column:1 / -1':''); b.addEventListener('click',function(){ if(!tx) return; try{ document.activeElement.blur(); }catch(e){} var ln=String(tx.value||'').replace(/\s+$/,'').split('\n'), rest=(ln.length&&isLbl(ln[0].trim()))?ln.slice(1):ln; rest=rest.filter(function(z){ return z.trim()&&['Will Call Back Again','Will Check The Number And Call Again'].indexOf(z.trim())<0; }); var at=rest.map(function(z){ return z.trim(); }).indexOf(t); if(at>=0) rest.splice(at,1); else rest.push(t); os.value='spoke'; tx.value=lbl('spoke')+(rest.length?'\n'+rest.join('\n'):''); er.textContent=''; rSync(); }); rb.push(b); rs.append(b); });
+  PR.forEach(function(t,i){ var b=mk('button','btn',t); b.type='button'; b.style.cssText='min-height:44px;border-radius:12px;font-size:.85rem;font-weight:700;border:2px solid '+PC[i]+';padding:4px 10px;width:100%;white-space:normal;line-height:1.2;text-align:center'+(CL[i].w?';grid-column:1 / -1':''); b.addEventListener('click',function(){ if(!tx) return; try{ document.activeElement.blur(); }catch(e){} var ln=String(tx.value||'').replace(/\s+$/,'').split('\n'), rest=(ln.length&&isLbl(ln[0].trim()))?ln.slice(1):ln; rest=rest.filter(function(z){ return z.trim()&&['Will Call Back Again','Will Check The Number And Call Again'].indexOf(z.trim())<0; }); var at=rest.map(function(z){ return z.trim(); }).indexOf(t); if(at>=0) rest.splice(at,1); else rest.push(t); os.value='spoke'; tx.value=lbl('spoke')+(rest.length?'\n'+rest.join('\n'):''); er.textContent=''; rSync(); }); rb.push(b); rs.append(b); });
   if(tx&&os.value&&!tx.value.trim()) setFirst(os.value);
   if(tx) tx.addEventListener('input',rSync);
   function oSync(){ rSync(); CALL_OUT.forEach(function(x){ var on=os.value===x[0], bt=obs[x[0]]; bt.setAttribute('aria-pressed',on); bt.style.background=on?OC[x[0]]:'transparent'; bt.style.color=on?'#fff':'var(--ink)'; bt.style.borderColor=OC[x[0]]; }); }
@@ -2470,7 +2470,7 @@ function viewSetOwner(body){
   var uw=mk('div','card'); uw.style.cssText='display:flex;flex-direction:column;gap:8px;margin-top:10px'; usersCard(uw); try{ sheetsCard(uw,true); }catch(er){} rcTeam=true; try{ loginCard(uw); }catch(er){} try{ onlineCard(uw); }catch(er){} rcTeam=false; try{ aplogCard(uw,true); }catch(er){} try{ removedCard(uw,true); }catch(er){} body.append(uw);
   
   G('Reports And Targets','rep',false);
-  sumCard(body); dashCard(body); try{ goalCard(body); body.lastChild.style.marginBottom='14px'; }catch(er){} sentLogCard(body);
+  sumCard(body); dashCard(body); try{ goalCard(body); body.lastChild.style.marginBottom='14px'; }catch(er){} try{ convOptCard(body); }catch(er){} try{ topConvCard(body); }catch(er){} sentLogCard(body);
   G('Chapters, Files And Forms','files',false);
   try{ chaptersCard(body); }catch(er){} catCard(body); pdfLibCard(body);
   G('App Settings','app',false);
@@ -2793,6 +2793,79 @@ function hdrCard(body){
   var row=mk('div','aseg gap'); row.style.gridTemplateColumns='repeat(3,minmax(0,1fr))';
   [['owner','Owner Preview'],['all','Everyone'],['off','Off']].forEach(function(x){ var b=mk('button','btn',x[1]); b.type='button'; b.setAttribute('aria-pressed',m===x[0]); b.addEventListener('click',async function(){ if(m===x[0]) return; if(await putDoc('cr/settings',{hdr:x[0]})){ toast(x[0]==='all'?'New header rolled out to everyone':x[0]==='off'?'New header switched off':'New header shows only in your app'); sig=''; render(); } }); row.append(b); });
   c.append(row); colCard(c,'hdr'); body.append(c);
+}
+
+/* ---------- conversation report options (owner can add, edit, delete) ---------- */
+var CO_DEF=[['Sent Open Categories List','#0b8f8f',0],['Feels Interested','#1baf7a',0],['Asked The Feedback On Open Categories List','#d4a017',1],['Will Share The Contacts Data','#2a78d6',0],['Not Interested','#e0457b',0],['Give Me Some Time','#7c5cc4',0],['Will Get Back To You','#9b59b6',0],['I Shall Visit The RO On Tuesdays And Fridays','#eb6834',1],['I Shall Join The Launch Activity','#0b8f8f',0],['Will Attend The Next Meeting','#eda100',0],['Needs More Information','#5b6ee1',0],['Good Response','#1baf7a',0],['Will Check And Update You','#2a78d6',0],['Has Submitted The Link Back','#0b8f8f',0]];
+var CO_COL=['#0b8f8f','#1baf7a','#2a78d6','#5b6ee1','#7c5cc4','#e0457b','#eb6834','#d4a017'];
+function coList(){ var s=settings||{}, m=s.copts;
+  if(s.coCustom!==true) return CO_DEF.map(function(x,i){ return {id:'d'+i,t:x[0],c:x[1],w:x[2]?1:0,o:i}; });
+  return Object.keys(m||{}).filter(function(k){ return m[k]&&m[k].t; }).map(function(k){ return {id:k,t:m[k].t,c:m[k].c||'#2a78d6',w:m[k].w?1:0,o:Number(m[k].o)||0}; }).sort(function(a,b){ return a.o-b.o; }); }
+async function coSave(chg){
+  var cur=coList(), o={}; cur.forEach(function(x){ o[x.id]={t:x.t,c:x.c,w:x.w,o:x.o}; });
+  Object.keys(chg).forEach(function(k){ if(chg[k]) o[k]=chg[k]; else delete o[k]; });
+  var ok=await putDoc('cr/settings',{copts:o,coCustom:true}); if(ok&&settings&&settings.coCustom!==true){ } return ok; }
+function coEdit(id,after){
+  var cur=coList().filter(function(x){ return x.id===id; })[0]||{t:'',c:CO_COL[0],w:0}, r=dlg('dlgCo'), d=r[0], b=r[1], col=cur.c;
+  b.append(mk('h2',null,id?'Edit Option':'Add Option'));
+  var ti=document.createElement('input'); ti.type='text'; ti.maxLength=60; ti.value=cur.t; ti.placeholder='Option text'; b.append(fld('Option text',ti));
+  var sw=mk('div'); sw.style.cssText='display:flex;gap:8px;flex-wrap:wrap;margin:6px 0'; var bs=[];
+  function sync(){ bs.forEach(function(x){ x[0].style.outline=x[1]===col?'3px solid var(--ink)':'none'; x[0].setAttribute('aria-pressed',x[1]===col); }); }
+  CO_COL.forEach(function(c){ var x=mk('button'); x.type='button'; x.setAttribute('aria-label','Colour '+c); x.style.cssText='width:38px;height:38px;border-radius:50%;border:0;background:'+c+';outline-offset:2px'; x.addEventListener('click',function(){ col=c; sync(); }); bs.push([x,c]); sw.append(x); }); sync();
+  b.append(mk('p','pmeta','Colour'),sw);
+  var wl=mk('label'); wl.style.cssText='display:flex;flex-direction:row;align-items:center;gap:8px;margin:6px 0'; var wc=document.createElement('input'); wc.type='checkbox'; wc.checked=!!cur.w; wc.style.cssText='width:20px;height:20px;margin:0'; wl.append(wc,mk('span',null,'Show Full Width (For Long Text)')); b.append(wl);
+  var er=mk('p','pmeta'); er.style.color='var(--warn)'; b.append(er);
+  var row=mk('div','two'), sv=mk('button','btn primary','Save'), cn=mk('button','btn','Cancel'); sv.type=cn.type='button'; row.append(sv,cn); b.append(row);
+  cn.addEventListener('click',function(){ d.close(); });
+  sv.addEventListener('click',once(async function(){ var t=cleanName(ti.value).slice(0,60); if(!t){ er.textContent='Type the option text.'; return; }
+    if(coList().some(function(x){ return x.id!==id&&x.t.toLowerCase()===t.toLowerCase(); })){ er.textContent='This option already exists.'; return; }
+    var all=coList(), k=id||('o'+Date.now().toString(36)), ord=id?cur.o:(all.length?all[all.length-1].o+10:10), c={}; c[k]={t:t,c:col,w:wc.checked?1:0,o:ord};
+    if(await coSave(c)){ d.close(); toast('Option saved'); if(after) after(); } }));
+  openDlg(d);
+}
+function coManage(){
+  var r=dlg('dlgCoM'), d=r[0], b=r[1];
+  function draw(){ b.textContent=''; b.append(mk('h2',null,'Conversation Options'));
+    b.append(mk('p','pmeta','These are the buttons captains tap under Conversation Report. Changes show for everyone. Reports already saved keep their old wording.'));
+    var l=coList(); if(!l.length) b.append(mk('p','pmeta','No options. Tap Add Option.'));
+    l.forEach(function(x,i){ var row=mk('div'); row.style.cssText='display:flex;align-items:center;gap:6px;border:2px solid '+x.c+';border-radius:12px;padding:6px 8px;margin-bottom:6px'; var t=mk('div',null,x.t); t.style.cssText='flex:1 1 auto;min-width:0;font-weight:700;font-size:.9rem;overflow-wrap:anywhere'; row.append(t);
+      function mv(dir,lab){ var m=btn(lab,async function(){ var o=l[i+dir]; if(!o) return; var c={}; c[x.id]={t:x.t,c:x.c,w:x.w,o:o.o}; c[o.id]={t:o.t,c:o.c,w:o.w,o:x.o}; if(await coSave(c)){ setTimeout(draw,200); } },''); m.style.cssText='min-width:38px;padding:4px 8px'; m.disabled=!l[i+dir]; return m; }
+      var ed=btn('Edit',function(){ coEdit(x.id,function(){ setTimeout(draw,200); }); },''); ed.style.padding='4px 10px';
+      var dl=btn('Delete',function(){},'danger'); dl.style.padding='4px 10px'; dl.addEventListener('click',function(){ arm(dl,'cod'+x.id,'Delete',async function(){ var c={}; c[x.id]=null; if(await coSave(c)){ toast('Option deleted'); setTimeout(draw,200); } }); });
+      row.append(mv(-1,'▲'),mv(1,'▼'),ed,dl); b.append(row); });
+    var ad=btn('Add Option',function(){ coEdit('',function(){ setTimeout(draw,200); }); },'primary'); ad.style.cssText+=';width:100%;margin:6px 0'; b.append(ad);
+    var rs=btn('Restore Original Options',function(){},'danger'); rs.style.cssText+=';width:100%;margin:0 0 6px'; rs.addEventListener('click',function(){ arm(rs,'coreset','Restore Original Options',async function(){ if(await putDoc('cr/settings',{coCustom:false,copts:null})){ toast('Original options restored'); setTimeout(draw,300); } }); }); b.append(rs);
+    var cl=mk('button','btn','Close'); cl.type='button'; cl.addEventListener('click',function(){ d.close(); }); b.append(cl); }
+  draw(); openDlg(d);
+}
+function convOptCard(body){
+  var c=mk('div','card'); c.style.cssText='display:flex;flex-direction:column;gap:8px;margin-top:10px'; c.append(mk('h2',null,'Conversation Report Options'));
+  c.append(mk('p','pmeta','Add, edit, delete or reorder the options captains tap when they report what the conversation was. There are '+coList().length+' options now.'));
+  var b=btn('Manage Options',coManage,'primary'); b.className+=' creamBtn'; c.append(b); body.append(c);
+}
+function tcDraw(box,d){ var cnt=d.cnt, spoke=d.spoke, fail=d.fail; box.textContent=''; var top=Object.keys(cnt).sort(function(a,b){ return cnt[b]-cnt[a]; }).slice(0,5);
+    if(!top.length){ box.append(mk('p','pmeta','No conversation options were used in this period.')); }
+    else{ box.append(mk('p','pmeta',spoke+' conversation report'+(spoke===1?'':'s')+' from all captains and SuperUsers.')); var mx=cnt[top[0]];
+      top.forEach(function(t,i){ var row=mk('div'); row.style.cssText='margin:6px 0'; var hd=mk('div'); hd.style.cssText='display:flex;justify-content:space-between;gap:8px;font-weight:700;font-size:.92rem'; hd.append(mk('span',null,(i+1)+'. '+t),mk('span',null,String(cnt[t]))); var bar=mk('div'); bar.style.cssText='height:10px;border-radius:6px;background:#E3E9E6;margin-top:3px;overflow:hidden'; var f=mk('div'); f.style.cssText='height:100%;background:#1F4D36;width:'+Math.max(4,Math.round(cnt[t]/mx*100))+'%'; bar.append(f); row.append(hd,bar); box.append(row); }); }
+    if(fail) box.append(mk('p','pmeta','Some days could not be loaded.')); }
+var tcData=null;
+var tcPer=7, tcBusy=false;
+async function tcRun(box){
+  if(tcData&&tcData.per===tcPer&&Date.now()-tcData.at<120000){ tcDraw(box,tcData); return; }
+  if(tcBusy) return; tcBusy=true; box.textContent=''; box.append(mk('p','pmeta','Counting...'));
+  try{ var days=[]; for(var i=0;i<tcPer;i++) days.push(dayKey(Date.now()-i*DAY)); var known={}; coList().forEach(function(x){ known[x.t]=x.t; }); CO_DEF.forEach(function(x){ if(!known[x[0]]) known[x[0]]=x[0]; });
+    var cnt={}, total=0, spoke=0, fail=0;
+    await Promise.all(days.map(async function(day){ try{ var l=await db.list('cr/log/'+day+'/'); (l||[]).forEach(function(x){ var cl=(x.data&&x.data.cl)||{}; Object.keys(cl).forEach(function(id){ var e=cl[id]; if(!e||e.o!=='spoke') return; spoke++; var ln=String(e.r||'').split('\n').slice(1), seen={}; ln.forEach(function(z){ var q=z.trim(); if(known[q]&&!seen[q]){ seen[q]=1; cnt[q]=(cnt[q]||0)+1; total++; } }); }); }); }catch(e){ fail++; } }));
+    tcData={per:tcPer,at:Date.now(),cnt:cnt,spoke:spoke,fail:fail}; tcDraw(box,tcData);
+  }catch(e){ box.textContent=''; box.append(mk('p','pmeta','Could not load. Check the internet and try again.')); }
+  tcBusy=false;
+}
+function topConvCard(body){
+  var c=mk('div','card'); c.style.cssText='display:flex;flex-direction:column;gap:8px;margin-top:10px'; c.append(mk('h2',null,'Top 5 Conversation Options'));
+  c.append(mk('p','pmeta','The five options used most in conversation reports by all captains and SuperUsers.'));
+  var box=mk('div'), row=mk('div'); row.style.cssText='display:grid;grid-template-columns:repeat(3,1fr);gap:6px';
+  [['Today',1],['7 Days',7],['30 Days',30]].forEach(function(x){ var b=mk('button','btn',x[0]); b.type='button'; b.setAttribute('aria-pressed',tcPer===x[1]); b.addEventListener('click',function(){ tcPer=x[1]; Array.prototype.forEach.call(row.children,function(y){ y.setAttribute('aria-pressed',y===b); }); tcRun(box); }); row.append(b); });
+  c.append(row,box); body.append(c); tcRun(box);
 }
 function goalN(){ var g=Number(settings&&settings.goal); return g>0?Math.min(500,Math.round(g)):20; }
 function goalCard(body){
