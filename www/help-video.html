@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Contact Reporter Help Video</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:#13291F;font-family:Inter,system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans","Noto Sans Devanagari","Noto Sans Kannada",FreeSerif,sans-serif;color:#F4EBD0}
+.app{max-width:520px;margin:0 auto;height:100%;display:flex;flex-direction:column;padding:12px 14px calc(12px + env(safe-area-inset-bottom))}
+.bar{display:flex;gap:8px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.seg{display:flex;gap:6px}
+.seg button,.ctl button{font:inherit;font-weight:800;border:2px solid #F4EBD0;background:#2E6849;color:#F4EBD0;border-radius:12px;padding:8px 12px;min-height:42px;cursor:pointer}
+.seg button[aria-pressed=true]{background:#F4EBD0;color:#1F4D36}
+.stage{flex:1;min-height:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;text-align:center;padding:10px 4px}
+.inst{width:min(34vh,210px);aspect-ratio:1;border-radius:50%;border:5px solid #F4EBD0;object-fit:cover;background:#F4EBD0}
+.card{width:100%;background:#1F4D36;border:3px solid #F4EBD0;border-radius:22px;padding:18px 16px;animation:pop .45s ease}
+@keyframes pop{from{opacity:0;transform:translateY(14px) scale(.98)}to{opacity:1;transform:none}}
+.ic{font-size:2.6rem;line-height:1}
+.ti{margin:8px 0 10px;font-size:1.45rem;font-weight:800;line-height:1.25}
+.tx{margin:0;font-size:1.12rem;line-height:1.5}
+.chips{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:14px}
+.chips span{background:#F4EBD0;color:#1F4D36;font-weight:800;border-radius:999px;padding:8px 14px;font-size:.95rem}
+.dots{display:flex;gap:6px;justify-content:center;margin:2px 0 10px}
+.dots i{width:10px;height:10px;border-radius:50%;background:#2E6849;border:1px solid #F4EBD0}
+.dots i.on{background:#F4EBD0}
+.ctl{display:grid;grid-template-columns:1fr 1.4fr 1fr 1fr;gap:8px}
+.cnt{font-size:.85rem;opacity:.85}
+body.render .bar,body.render .ctl{display:none}
+body.render .app{max-width:none;padding:70px 56px 90px}
+body.render .inst{width:380px}
+body.render .card{padding:34px 30px;border-radius:34px;border-width:5px}
+body.render .ic{font-size:5rem}
+body.render .ti{font-size:2.5rem;margin:14px 0 16px}
+body.render .tx{font-size:1.9rem;line-height:1.5}
+body.render .chips span{font-size:1.5rem;padding:12px 22px}
+body.render .dots i{width:16px;height:16px}
+body.render .stage{gap:34px}
+.brand{font-weight:800;opacity:.9;font-size:.9rem;letter-spacing:.02em}
+body.render .brand{font-size:1.6rem}
+</style></head><body>
+<div class="app">
+ <div class="bar" id="bar">
+  <div class="seg" id="langs"><button data-l="0">English</button><button data-l="1">हिन्दी</button><button data-l="2">ಕನ್ನಡ</button></div>
+  <div class="seg" id="parts"><button data-p="u">Users</button><button data-p="o">Owner</button></div>
+ </div>
+ <div class="stage"><div class="brand">Contact Reporter</div><img class="inst" id="inst" alt="Instructor" src="instructor.jpg" onerror="this.onerror=null;this.src='instructor.svg'">
+  <div class="card" id="card"><div class="ic" id="ic"></div><h2 class="ti" id="ti"></h2><p class="tx" id="tx"></p><div class="chips" id="ch"></div></div></div>
+ <div class="dots" id="dots"></div>
+ <div class="ctl"><button id="prev" aria-label="Previous">◀</button><button id="play">▶ Play</button><button id="next" aria-label="Next">▶▶</button><button id="spk" aria-pressed="false">🔊</button></div>
+</div>
+<script>
+var D={"u": [{"i": "📞", "t": ["Welcome To Contact Reporter", "कॉन्टैक्ट रिपोर्टर में आपका स्वागत है", "ಕಾಂಟ್ಯಾಕ್ಟ್ ರಿಪೋರ್ಟರ್‌ಗೆ ಸ್ವಾಗತ"], "x": ["Contact Reporter helps you call your contacts, report every call and keep all the records in one place.", "कॉन्टैक्ट रिपोर्टर से आप अपने कॉन्टैक्ट्स को कॉल कर सकते हैं, हर कॉल की रिपोर्ट बना सकते हैं और सारा रिकॉर्ड एक ही जगह रख सकते हैं।", "ಕಾಂಟ್ಯಾಕ್ಟ್ ರಿಪೋರ್ಟರ್ ಮೂಲಕ ನೀವು ನಿಮ್ಮ ಸಂಪರ್ಕಗಳಿಗೆ ಕರೆ ಮಾಡಬಹುದು, ಪ್ರತಿ ಕರೆಯ ವರದಿ ಮಾಡಬಹುದು ಮತ್ತು ಎಲ್ಲಾ ದಾಖಲೆಗಳನ್ನು ಒಂದೇ ಕಡೆ ಇಡಬಹುದು."], "c": []}, {"i": "🏠", "t": ["Home: Call Next And Today's Goal", "होम: अगला कॉल और आज का लक्ष्य", "ಹೋಮ್: ಮುಂದಿನ ಕರೆ ಮತ್ತು ಇಂದಿನ ಗುರಿ"], "x": ["Tap Call Next and the app opens the next contact for you. The goal bar shows how many calls you have made today.", "Call Next दबाइए, ऐप अगला कॉन्टैक्ट खोल देगा। लक्ष्य बार दिखाता है कि आज आपने कितनी कॉल की हैं।", "Call Next ಒತ್ತಿ, ಆಪ್ ಮುಂದಿನ ಸಂಪರ್ಕವನ್ನು ತೆರೆಯುತ್ತದೆ. ಗುರಿ ಬಾರ್ ಇಂದು ನೀವು ಎಷ್ಟು ಕರೆ ಮಾಡಿದ್ದೀರಿ ಎಂದು ತೋರಿಸುತ್ತದೆ."], "c": ["Call Next", "Today's Goal"]}, {"i": "👥", "t": ["Contacts: Search, WhatsApp And Call", "कॉन्टैक्ट्स: खोजें, व्हाट्सऐप और कॉल", "ಸಂಪರ್ಕಗಳು: ಹುಡುಕಿ, ವಾಟ್ಸಾಪ್ ಮತ್ತು ಕರೆ"], "x": ["Find any contact by name or number. Tap WhatsApp or Call straight from the list.", "नाम या नंबर से कोई भी कॉन्टैक्ट खोजें। लिस्ट से सीधे WhatsApp या Call दबाएँ।", "ಹೆಸರು ಅಥವಾ ಸಂಖ್ಯೆಯಿಂದ ಯಾವುದೇ ಸಂಪರ್ಕವನ್ನು ಹುಡುಕಿ. ಪಟ್ಟಿಯಿಂದಲೇ WhatsApp ಅಥವಾ Call ಒತ್ತಿ."], "c": ["WhatsApp", "Call"]}, {"i": "📝", "t": ["After The Call, Report It", "कॉल के बाद रिपोर्ट करें", "ಕರೆಯ ನಂತರ ವರದಿ ಮಾಡಿ"], "x": ["Choose the outcome, tap what the conversation was, and pick a follow-up date. It takes a few seconds.", "नतीजा चुनिए, बातचीत में क्या हुआ वह दबाइए, और अगली फॉलो-अप तारीख चुनिए। इसमें कुछ ही सेकंड लगते हैं।", "ಫಲಿತಾಂಶ ಆರಿಸಿ, ಮಾತುಕತೆ ಏನಾಯಿತು ಎಂದು ಒತ್ತಿ, ಮುಂದಿನ ಫಾಲೋ-ಅಪ್ ದಿನಾಂಕ ಆರಿಸಿ. ಇದಕ್ಕೆ ಕೆಲವೇ ಸೆಕೆಂಡುಗಳು ಸಾಕು."], "c": ["Spoke", "No Answer", "Busy", "Follow-Up Date"]}, {"i": "📒", "t": ["Call Log: Your Calls Day By Day", "कॉल लॉग: दिन-दर-दिन आपकी कॉल", "ಕಾಲ್ ಲಾಗ್: ದಿನದಿಂದ ದಿನಕ್ಕೆ ನಿಮ್ಮ ಕರೆಗಳು"], "x": ["See every call you made, day by day. Tap an entry to edit it if something needs correcting.", "आपने जो भी कॉल की, दिन-दर-दिन देखें। कुछ सुधारना हो तो एंट्री दबाकर बदलें।", "ನೀವು ಮಾಡಿದ ಪ್ರತಿ ಕರೆಯನ್ನು ದಿನದಿಂದ ದಿನಕ್ಕೆ ನೋಡಿ. ಏನಾದರೂ ತಿದ್ದಬೇಕಿದ್ದರೆ ಎಂಟ್ರಿಯನ್ನು ಒತ್ತಿ ಬದಲಿಸಿ."], "c": ["Call Log", "Edit Log Entry"]}, {"i": "📤", "t": ["Share Your Report", "अपनी रिपोर्ट शेयर करें", "ನಿಮ್ಮ ವರದಿ ಹಂಚಿಕೊಳ್ಳಿ"], "x": ["Tap Share Report to send your day's report on WhatsApp in one tap.", "Share Report दबाकर अपने दिन की रिपोर्ट एक टैप में WhatsApp पर भेजें।", "Share Report ಒತ್ತಿ ನಿಮ್ಮ ದಿನದ ವರದಿಯನ್ನು ಒಂದೇ ಟ್ಯಾಪ್‌ನಲ್ಲಿ WhatsApp ಮೂಲಕ ಕಳುಹಿಸಿ."], "c": ["Share Report"]}, {"i": "⚡", "t": ["Fast, Even Without Internet", "तेज़, इंटरनेट के बिना भी", "ವೇಗವಾಗಿ, ಇಂಟರ್ನೆಟ್ ಇಲ್ಲದಿದ್ದರೂ"], "x": ["The app opens instantly with your saved contacts. Reports are saved safely and sync when the internet returns.", "ऐप आपके सेव किए कॉन्टैक्ट्स के साथ तुरंत खुलता है। रिपोर्ट सुरक्षित सेव होती हैं और इंटरनेट आने पर अपने आप सिंक हो जाती हैं।", "ಆಪ್ ನಿಮ್ಮ ಉಳಿಸಿದ ಸಂಪರ್ಕಗಳೊಂದಿಗೆ ತಕ್ಷಣ ತೆರೆಯುತ್ತದೆ. ವರದಿಗಳು ಸುರಕ್ಷಿತವಾಗಿ ಉಳಿದು ಇಂಟರ್ನೆಟ್ ಬಂದಾಗ ತಾನಾಗಿ ಸಿಂಕ್ ಆಗುತ್ತವೆ."], "c": []}, {"i": "⭐", "t": ["Why Use Contact Reporter", "कॉन्टैक्ट रिपोर्टर क्यों इस्तेमाल करें", "ಕಾಂಟ್ಯಾಕ್ಟ್ ರಿಪೋರ್ಟರ್ ಏಕೆ ಬಳಸಬೇಕು"], "x": ["Save time on every call. Never miss a follow-up. Every call is recorded, and your captain and owner see the same clear report.", "हर कॉल पर समय बचता है। कोई फॉलो-अप नहीं छूटता। हर कॉल रिकॉर्ड होती है, और आपके कैप्टन व ओनर को एक जैसी साफ़ रिपोर्ट दिखती है।", "ಪ್ರತಿ ಕರೆಯಲ್ಲೂ ಸಮಯ ಉಳಿತಾಯ. ಯಾವುದೇ ಫಾಲೋ-ಅಪ್ ತಪ್ಪುವುದಿಲ್ಲ. ಪ್ರತಿ ಕರೆಯೂ ದಾಖಲಾಗುತ್ತದೆ, ಮತ್ತು ನಿಮ್ಮ ಕ್ಯಾಪ್ಟನ್ ಹಾಗೂ ಮಾಲೀಕರಿಗೆ ಒಂದೇ ಸ್ಪಷ್ಟ ವರದಿ ಕಾಣುತ್ತದೆ."], "c": []}], "o": [{"i": "👑", "t": ["Owner Mode: See Everything", "ओनर मोड: सब कुछ एक जगह", "ಮಾಲೀಕರ ಮೋಡ್: ಎಲ್ಲವೂ ಒಂದೇ ಕಡೆ"], "x": ["In Owner Mode you see all contacts, all captains and all their calls in one place.", "ओनर मोड में आप सभी कॉन्टैक्ट्स, सभी कैप्टन और उनकी सभी कॉल एक ही जगह देखते हैं।", "ಮಾಲೀಕರ ಮೋಡ್‌ನಲ್ಲಿ ನೀವು ಎಲ್ಲಾ ಸಂಪರ್ಕಗಳು, ಎಲ್ಲಾ ಕ್ಯಾಪ್ಟನ್‌ಗಳು ಮತ್ತು ಅವರ ಎಲ್ಲಾ ಕರೆಗಳನ್ನು ಒಂದೇ ಕಡೆ ನೋಡುತ್ತೀರಿ."], "c": ["Owner Mode", "User Mode"]}, {"i": "🛡️", "t": ["Team And Access", "टीम और एक्सेस", "ತಂಡ ಮತ್ತು ಪ್ರವೇಶ"], "x": ["Approve new users, make Super Users, and see who is logged in and who is online. Removed users are kept on record.", "नए यूज़र को अप्रूव करें, सुपर यूज़र बनाएँ, और देखें कि कौन लॉग इन है और कौन ऑनलाइन है। हटाए गए यूज़र का रिकॉर्ड सुरक्षित रहता है।", "ಹೊಸ ಬಳಕೆದಾರರನ್ನು ಅನುಮೋದಿಸಿ, ಸೂಪರ್ ಯೂಸರ್‌ಗಳನ್ನು ಮಾಡಿ, ಯಾರು ಲಾಗ್ ಇನ್ ಆಗಿದ್ದಾರೆ ಮತ್ತು ಯಾರು ಆನ್‌ಲೈನ್ ಇದ್ದಾರೆ ಎಂದು ನೋಡಿ. ತೆಗೆದುಹಾಕಿದ ಬಳಕೆದಾರರ ದಾಖಲೆ ಉಳಿಯುತ್ತದೆ."], "c": ["Users", "Super Users", "Captains Online"]}, {"i": "🎯", "t": ["Give Contacts To Captains", "कैप्टन को कॉन्टैक्ट्स दें", "ಕ್ಯಾಪ್ಟನ್‌ಗಳಿಗೆ ಸಂಪರ್ಕಗಳನ್ನು ನೀಡಿ"], "x": ["Use Assign, Assign By Tag or Sheets to give contacts to a captain. Change Captain moves a whole sheet in one tap.", "Assign, Assign By Tag या Sheets से कैप्टन को कॉन्टैक्ट्स दें। Change Captain से पूरी शीट एक टैप में दूसरे कैप्टन को चली जाती है।", "Assign, Assign By Tag ಅಥವಾ Sheets ಬಳಸಿ ಕ್ಯಾಪ್ಟನ್‌ಗೆ ಸಂಪರ್ಕಗಳನ್ನು ನೀಡಿ. Change Captain ಒಂದೇ ಟ್ಯಾಪ್‌ನಲ್ಲಿ ಇಡೀ ಶೀಟ್ ಅನ್ನು ಬೇರೆ ಕ್ಯಾಪ್ಟನ್‌ಗೆ ಸರಿಸುತ್ತದೆ."], "c": ["Assign", "Assign By Tag", "Change Captain"]}, {"i": "📊", "t": ["Call Log And Dashboard", "कॉल लॉग और डैशबोर्ड", "ಕಾಲ್ ಲಾಗ್ ಮತ್ತು ಡ್ಯಾಶ್‌ಬೋರ್ಡ್"], "x": ["Filter the Call Log by group to see each captain's calls. The Captains Dashboard shows results for the period you choose.", "ग्रुप के अनुसार कॉल लॉग फ़िल्टर करके हर कैप्टन की कॉल देखें। कैप्टन्स डैशबोर्ड आपके चुने हुए समय के नतीजे दिखाता है।", "ಗುಂಪಿನ ಪ್ರಕಾರ ಕಾಲ್ ಲಾಗ್ ಫಿಲ್ಟರ್ ಮಾಡಿ ಪ್ರತಿ ಕ್ಯಾಪ್ಟನ್‌ನ ಕರೆಗಳನ್ನು ನೋಡಿ. ಕ್ಯಾಪ್ಟನ್ಸ್ ಡ್ಯಾಶ್‌ಬೋರ್ಡ್ ನೀವು ಆರಿಸಿದ ಅವಧಿಯ ಫಲಿತಾಂಶ ತೋರಿಸುತ್ತದೆ."], "c": ["All Groups", "Captains Dashboard"]}, {"i": "📑", "t": ["Reports And Targets", "रिपोर्ट और लक्ष्य", "ವರದಿಗಳು ಮತ್ತು ಗುರಿಗಳು"], "x": ["Set the Daily Call Goal, read the Daily And Weekly Summary, and download PDF reports to share.", "डेली कॉल गोल सेट करें, डेली और वीकली समरी देखें, और शेयर करने के लिए PDF रिपोर्ट डाउनलोड करें।", "ದೈನಂದಿನ ಕರೆ ಗುರಿ ಹೊಂದಿಸಿ, ದೈನಿಕ ಮತ್ತು ಸಾಪ್ತಾಹಿಕ ಸಾರಾಂಶ ಓದಿ, ಹಂಚಿಕೊಳ್ಳಲು PDF ವರದಿಗಳನ್ನು ಡೌನ್‌ಲೋಡ್ ಮಾಡಿ."], "c": ["Daily Call Goal", "Download Summary PDF"]}, {"i": "📁", "t": ["Chapters, Files And Forms", "चैप्टर, फ़ाइलें और फ़ॉर्म", "ಚಾಪ್ಟರ್‌ಗಳು, ಫೈಲ್‌ಗಳು ಮತ್ತು ಫಾರ್ಮ್‌ಗಳು"], "x": ["Manage the Royals and Crowns chapters, launch dates, Closed and Open Categories flyers, and the files you share.", "रॉयल्स और क्राउन्स चैप्टर, लॉन्च की तारीख, क्लोज़्ड और ओपन कैटेगरी फ़्लायर, और शेयर की जाने वाली फ़ाइलें यहाँ संभालें।", "ರಾಯಲ್ಸ್ ಮತ್ತು ಕ್ರೌನ್ಸ್ ಚಾಪ್ಟರ್‌ಗಳು, ಲಾಂಚ್ ದಿನಾಂಕ, ಕ್ಲೋಸ್ಡ್ ಮತ್ತು ಓಪನ್ ಕ್ಯಾಟಗರಿ ಫ್ಲೈಯರ್‌ಗಳು ಹಾಗೂ ಹಂಚಿಕೊಳ್ಳುವ ಫೈಲ್‌ಗಳನ್ನು ಇಲ್ಲಿ ನಿರ್ವಹಿಸಿ."], "c": ["Royals Chapter", "Crowns Chapter"]}, {"i": "💾", "t": ["Auto Backup", "ऑटो बैकअप", "ಆಟೋ ಬ್ಯಾಕಪ್"], "x": ["Switch on Auto Backup in App Settings. A copy of all data is saved on your phone, and you can send it to WhatsApp or restore it any time.", "ऐप सेटिंग्स में Auto Backup चालू करें। पूरा डेटा आपके फ़ोन में सेव होता है, और आप उसे WhatsApp पर भेज सकते हैं या कभी भी रिस्टोर कर सकते हैं।", "ಆಪ್ ಸೆಟ್ಟಿಂಗ್ಸ್‌ನಲ್ಲಿ Auto Backup ಆನ್ ಮಾಡಿ. ಎಲ್ಲಾ ಡೇಟಾದ ನಕಲು ನಿಮ್ಮ ಫೋನ್‌ನಲ್ಲಿ ಉಳಿಯುತ್ತದೆ, ಅದನ್ನು WhatsApp ಗೆ ಕಳುಹಿಸಬಹುದು ಅಥವಾ ಯಾವಾಗ ಬೇಕಾದರೂ ರಿಸ್ಟೋರ್ ಮಾಡಬಹುದು."], "c": ["Backup Now", "Save Latest To Phone", "Restore From File"]}, {"i": "🌟", "t": ["Why It Helps The Owner", "ओनर को क्या फ़ायदा", "ಮಾಲೀಕರಿಗೆ ಏನು ಲಾಭ"], "x": ["See your whole team's work live, spot who needs help, and keep every contact safe, even if a phone is lost.", "पूरी टीम का काम लाइव देखें, पता लगाएँ किसे मदद चाहिए, और फ़ोन खो जाए तब भी हर कॉन्टैक्ट सुरक्षित रखें।", "ನಿಮ್ಮ ಇಡೀ ತಂಡದ ಕೆಲಸವನ್ನು ಲೈವ್ ನೋಡಿ, ಯಾರಿಗೆ ಸಹಾಯ ಬೇಕು ಎಂದು ಗುರುತಿಸಿ, ಫೋನ್ ಕಳೆದುಹೋದರೂ ಪ್ರತಿ ಸಂಪರ್ಕವನ್ನು ಸುರಕ್ಷಿತವಾಗಿ ಇಡಿ."], "c": []}]}, LANG=0, PART='u', I=0, TM=null, PLAY=false, SPK=false, SYNTH=window.speechSynthesis;
+var CODE=['en-IN','hi-IN','kn-IN'], DONE=['Done','समाप्त','ಮುಗಿಯಿತು'];
+var q=new URLSearchParams(location.search);
+if(q.get('lang')) LANG=+q.get('lang')||0; if(q.get('part')) PART=q.get('part')==='o'?'o':'u'; if(q.get('i')) I=+q.get('i')||0;
+if(q.get('render')) document.body.className='render';
+function S(){ return D[PART]; }
+function show(){
+  var s=S()[I]; if(!s) return;
+  document.getElementById('ic').textContent=s.i; document.getElementById('ti').textContent=s.t[LANG]; document.getElementById('tx').textContent=s.x[LANG];
+  var ch=document.getElementById('ch'); ch.textContent=''; s.c.forEach(function(c){ var e=document.createElement('span'); e.textContent=c; ch.append(e); });
+  var c=document.getElementById('card'); c.style.animation='none'; void c.offsetWidth; c.style.animation='';
+  var d=document.getElementById('dots'); d.textContent=''; S().forEach(function(_,k){ var e=document.createElement('i'); if(k===I) e.className='on'; d.append(e); });
+  document.documentElement.lang=['en','hi','kn'][LANG];
+  Array.prototype.forEach.call(document.querySelectorAll('#langs button'),function(b){ b.setAttribute('aria-pressed',+b.dataset.l===LANG); });
+  Array.prototype.forEach.call(document.querySelectorAll('#parts button'),function(b){ b.setAttribute('aria-pressed',b.dataset.p===PART); });
+  document.getElementById('play').textContent=PLAY?'❚❚ Pause':'▶ Play';
+  document.getElementById('spk').setAttribute('aria-pressed',SPK);
+}
+function stop(){ clearTimeout(TM); try{ SYNTH&&SYNTH.cancel(); }catch(e){} }
+function speak(txt,cb){
+  if(!SPK||!SYNTH){ cb(); return; }
+  try{ var u=new SpeechSynthesisUtterance(txt); u.lang=CODE[LANG]; var vs=SYNTH.getVoices().filter(function(v){ return v.lang&&v.lang.replace('_','-').toLowerCase().indexOf(CODE[LANG].slice(0,2))===0; }); if(vs.length) u.voice=vs[0]; u.rate=.92; u.onend=cb; u.onerror=cb; SYNTH.speak(u); }catch(e){ cb(); }
+}
+function run(){
+  stop(); show(); if(!PLAY) return; var s=S()[I], t0=s.t[LANG]+'. '+s.x[LANG];
+  var fin=false, nx=function(){ if(fin||!PLAY) return; fin=true; if(I<S().length-1){ I++; run(); } else { PLAY=false; show(); } };
+  if(SPK){ speak(t0,function(){ TM=setTimeout(nx,900); }); } else TM=setTimeout(nx,Math.max(6500,s.x[LANG].length*85));
+}
+document.getElementById('play').onclick=function(){ PLAY=!PLAY; if(PLAY&&I>=S().length-1&&!SYNTH.speaking) I=I>=S().length-1?0:I; run(); };
+document.getElementById('next').onclick=function(){ if(I<S().length-1){ I++; run(); } };
+document.getElementById('prev').onclick=function(){ if(I>0){ I--; run(); } };
+document.getElementById('spk').onclick=function(){ SPK=!SPK; run(); };
+Array.prototype.forEach.call(document.querySelectorAll('#langs button'),function(b){ b.onclick=function(){ LANG=+b.dataset.l; run(); }; });
+Array.prototype.forEach.call(document.querySelectorAll('#parts button'),function(b){ b.onclick=function(){ PART=b.dataset.p; I=0; PLAY=false; run(); }; });
+window.__n=function(){ return S().length; };
+show();
+</script></body></html>

@@ -2051,7 +2051,16 @@ function helpDlg(){
   var T={hm:['Home','Home shows your goal for today, the Call Next button and the ranking. Finish any pending call reports from here.'],home:['Contacts','Search by name, number, tag or place. Open a contact to call it. After each call you will be asked for a short report.'],lg:['Call Log','Every call you made, by day. Tap an entry to correct its report. Use the date box to look at another day.'],set:['Settings',isOwner?'Settings are grouped. Tap a group title to open it. Team And Access has users, sheets and approvals; Reports And Targets has summaries and the daily goal.':'Your summaries, files to share and account options are here.']}[sub]||['Help','Use the buttons at the top to move between screens.'];
   var r=dlg('dlgHelp'), d=r[0], b=r[1]; b.append(mk('h2',null,'Help: '+T[0])); var p=mk('p',null,T[1]); p.style.cssText='text-transform:none;line-height:1.4'; b.append(p);
   var tr=mk('button','btn','Show Quick Tour'); tr.type='button'; tr.addEventListener('click',function(){ d.close(); setTimeout(tourDlg,150); });
+  var vb=mk('button','btn shpdf','▶ Watch Help Video (Hindi, English, Kannada)'); vb.type='button'; vb.style.cssText='width:100%;margin:8px 0'; vb.addEventListener('click',function(){ d.close(); setTimeout(helpVideo,150); });
+  b.append(vb);
   var cl=mk('button','btn primary','Close'); cl.type='button'; cl.addEventListener('click',function(){ d.close(); }); var row=mk('div','two'); row.append(tr,cl); b.append(row); openDlg(d);
+}
+function helpVideo(){
+  var r=dlg('dlgHelpVid'), d=r[0], b=r[1]; d.style.cssText='padding:0;max-width:560px;width:100%;height:100%;max-height:100%;border:0;background:#13291F';
+  b.style.cssText='padding:0;height:100%;display:flex;flex-direction:column';
+  var f=document.createElement('iframe'); f.src='help-video.html'; f.title='Help Video'; f.setAttribute('allow','autoplay'); f.style.cssText='flex:1;border:0;width:100%;background:#13291F';
+  var cl=mk('button','btn shpdf','Close'); cl.type='button'; cl.style.cssText='margin:8px 14px 12px'; cl.addEventListener('click',function(){ d.close(); });
+  b.append(f,cl); openDlg(d);
 }
 document.getElementById('helpBtn').addEventListener('click',helpDlg);
 function chBarSync(){
