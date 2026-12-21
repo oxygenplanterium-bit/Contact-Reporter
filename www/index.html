@@ -101,6 +101,7 @@ dialog.pickdlg .dbody{max-height:none; overflow:visible}
 .dbody{padding:16px; display:flex; flex-direction:column; gap:10px; max-height:86vh; overflow:auto}
 #toast{position:fixed; left:50%; transform:translateX(-50%); bottom:calc(16px + env(safe-area-inset-bottom, 0px)); background:var(--ink); color:var(--bg); padding:10px 14px; border-radius:12px; max-width:calc(100vw - 32px); z-index:50}
 #toast[hidden]{display:none}
+#toast[popover]{top:auto;right:auto;margin:0;border:0;overflow:visible;width:max-content}
 @media (max-width:999.98px){
 .hdrbox{display:flex; flex-direction:column; gap:10px; padding:10px; border:1px solid var(--hbd,#6fa8dc); border-radius:14px; background:var(--hbg,#bfdcf7); margin-bottom:10px}
 .hdrbox h1,.hdrbox #who{color:#0b2540}
@@ -487,7 +488,7 @@ function cleanNote(s){ return String(s||'').replace(/[ \t]+/g,' ').replace(/ ?\n
 function cleanName(s){ return String(s||'').trim().replace(/\s+/g,' '); }
 function hdrSync(){ try{ var h=document.querySelector('.hdrbox'); if(!h) return; var mob=window.innerWidth<1000; document.documentElement.style.setProperty('--hdrH',(mob?Math.ceil(h.getBoundingClientRect().height)+10:13)+'px'); }catch(e){} }
 setTimeout(function(){ hdrSync(); try{ new ResizeObserver(hdrSync).observe(document.querySelector('.hdrbox')); }catch(e){} window.addEventListener('resize',hdrSync); },0);
-var tt=0; function toast(m,ms,soft){ var t=$('#toast'); t.textContent=m; t.className=soft?'tsoft':''; t.hidden=false; clearTimeout(tt); tt=setTimeout(function(){ t.hidden=true; },ms||2500); }
+var tt=0; function toast(m,ms,soft){ var t=$('#toast'); t.textContent=m; t.className=soft?'tsoft':''; t.hidden=false; try{ if(!t.hasAttribute('popover')) t.setAttribute('popover','manual'); if(!t.matches(':popover-open')) t.showPopover(); }catch(e){} clearTimeout(tt); tt=setTimeout(function(){ t.hidden=true; try{ if(t.matches(':popover-open')) t.hidePopover(); }catch(e){} },ms||2500); }
 var armed={};
 function arm(btn,key,label,fn){ if(!armed[key]){ armed[key]=true; btn.textContent='Tap again to confirm'; setTimeout(function(){ armed[key]=false; btn.textContent=label; },4000); return; } armed[key]=false; btn.textContent=label; fn(); }
 function two(n){ return ('0'+n).slice(-2); }
@@ -728,7 +729,8 @@ function btn(label,fn,cls){ var b=mk('button','btn small'+(cls?' '+cls:''),label
 function dlg(id){ var d=$('#'+id); if(!d){ d=document.createElement('dialog'); d.id=id; document.body.append(d); d.addEventListener('click',function(e){ if(!e.target.isConnected||e.target.closest('#pickDrop')) return; if(!e.target.closest('.dbody')) d.close(); }); } d.textContent=''; var b=mk('div','dbody'); d.append(b); return [d,b]; }
 function openDlg(d){ if(!d.open) d.showModal(); setTimeout(function(){ var a=document.activeElement; if(a&&d.contains(a)&&/^(INPUT|TEXTAREA)$/.test(a.tagName)) a.blur(); },0); }
 function isNet(e){ var m=String((e&&e.message)||e||''); return !navigator.onLine||/fetch|network|timeout|failed to|load failed|offline/i.test(m); }
-function writeErr(e){ toast(e&&e.code==='revoked'?'You are not allowed to do that.':(isNet(e)?'No internet. Please connect and try again.':'Something went wrong. Please try again in a moment.'),3500); return false; }
+var lastWErr=null;
+function writeErr(e){ lastWErr=e; toast(e&&e.code==='revoked'?'You are not allowed to do that.':(isNet(e)?'No internet. Please connect and try again.':'Something went wrong. Please try again in a moment.'),3500); return false; }
 var OB_KEY='crOutbox';
 function obGet(){ try{ return JSON.parse(localStorage.getItem(OB_KEY)||'[]'); }catch(e){ return []; } }
 function obSet(l){ try{ if(l.length) localStorage.setItem(OB_KEY,JSON.stringify(l.slice(-200))); else localStorage.removeItem(OB_KEY); }catch(e){} }
@@ -1275,7 +1277,7 @@ function dupDlg(){
         try{
           l.forEach(function(x){ var arr=x[1].slice(), good=function(it){ var g=it[1].g&&groups[it[1].g]; return !!(g&&whoNames(g).length); }, keep=arr.filter(good)[0]||arr.filter(function(it){ return it[1].g; })[0]||arr[0]; arr.forEach(function(it){ if(it===keep) return; var g=it[1].g||'none'; (by[g]=by[g]||{ct:{}}).ct[it[0]]=null; n++; }); });
           var ok=true; for(var g in by){ if(await grPut(g,by[g])){ var gg=groups[g]; if(gg&&gg.ct) Object.keys(by[g].ct).forEach(function(i){ delete gg.ct[i]; }); } else ok=false; }
-          toast(ok?n+' extra cop'+(n===1?'y':'ies')+' deleted':'Some copies could not be deleted. Try again.',4500);
+          toast(ok?n+' extra cop'+(n===1?'y':'ies')+' deleted':'Some copies could not be deleted. '+((lastWErr&&(lastWErr.message||lastWErr.code))||'')+' Try again.',6000);
         }catch(e){ toast('Could not delete: '+((e&&e.message)||'error'),5000); }
         draw(); setTimeout(draw,1500); }); });
       b.insertBefore(da,b.children[2]||null); }
