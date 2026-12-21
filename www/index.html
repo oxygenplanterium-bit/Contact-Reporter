@@ -991,7 +991,11 @@ function sentLogCard(body){
   ids.forEach(function(fid){ var m=view[fid], keys=Object.keys(m).sort(function(a,b){ return (m[b].at||0)-(m[a].at||0); }), t=(pdfLib[fid]&&pdfLib[fid].t)||'Deleted file';
     var hb=document.createElement('button'); hb.type='button'; hb.className='btn'; hb.setAttribute('aria-expanded',String(!!sentOpen[fid])); hb.style.cssText='display:flex;justify-content:space-between;gap:8px;width:100%;min-height:40px;text-align:left';
     hb.append(mk('span',null,t+' ('+keys.length+' sent)'),mk('span',null,sentOpen[fid]?'▴':'▾')); hb.addEventListener('click',function(){ sentOpen[fid]=!sentOpen[fid]; sig=''; render(); }); c.append(hb);
-    if(sentOpen[fid]){ keys.forEach(function(k,ix){ var e=m[k]; var cc=ctGet(k); var ln=mk('div','pmeta',((cc&&cc.n)||e.n||'Contact')+' · '+fmtIso(dayKey(e.at))+' '+fmtTime(e.at)+(e.by?' · by '+e.by:'')+(e.k>1?' · sent '+e.k+' times':'')); ln.style.cssText+=';display:flex;align-items:flex-start'; var sb=snoBadge(ix+1); sb.style.flex='none'; ln.prepend(sb); c.append(ln); });
+    if(sentOpen[fid]){ var gr={}, go=[]; keys.forEach(function(k){ var e=m[k], gk=String(e.u||e.by||'-'); if(!gr[gk]){ gr[gk]={n:e.by||'Unknown',l:[]}; go.push(gk); } gr[gk].l.push(k); });
+        go.forEach(function(gk){ var G=gr[gk], ok=fid+'|'+gk, op=!!sentOpen[ok];
+          var gb=document.createElement('button'); gb.type='button'; gb.className='btn'; gb.setAttribute('aria-expanded',String(op)); gb.style.cssText='display:flex;justify-content:space-between;gap:8px;width:100%;min-height:40px;text-align:left;margin-top:2px';
+          gb.append(mk('span',null,'By '+G.n+' ('+G.l.length+')'),mk('span',null,op?'▴':'▾')); gb.addEventListener('click',function(){ sentOpen[ok]=!sentOpen[ok]; sig=''; render(); }); c.append(gb);
+          if(op) G.l.forEach(function(k,ix){ var e=m[k]; var cc=ctGet(k); var ln=mk('div','pmeta',((cc&&cc.n)||e.n||'Contact')+' · '+fmtIso(dayKey(e.at))+' '+fmtTime(e.at)+(e.k>1?' · sent '+e.k+' times':'')); ln.style.cssText+=';display:flex;align-items:flex-start'; var sb=snoBadge(ix+1); sb.style.flex='none'; ln.prepend(sb); c.append(ln); }); });
       if(isOwner){ var cl=btn('Clear This Log',function(){},'danger'); cl.addEventListener('click',function(){ arm(cl,'sl'+fid,'Clear This Log',async function(){ if(await delDoc('cr/sent/'+fid)) toast('Send log cleared'); }); }); c.append(cl); } } });
   colCard(c,'sentlog'); body.append(c);
 }
