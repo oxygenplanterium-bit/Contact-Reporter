@@ -766,7 +766,7 @@ async function grGuard(patch){
   if(!patch||!patch.ct) return patch;
   var ids=Object.keys(patch.ct).filter(function(i){ return patch.ct[i]&&patch.ct[i].p; }); if(!ids.length) return patch;
   var gm=groups; try{ var l=await db.list('cr/g/'); if(l) gm=listToMap(l,'cr/g/'); }catch(e){}
-  var byId={}, byPh={}; Object.keys(gm||{}).forEach(function(g){ var c=(gm[g]||{}).ct||{}; Object.keys(c).forEach(function(i){ if(!c[i]||!c[i].p) return; var q=phone10(c[i].p); byId[i]=q; (byPh[q]=byPh[q]||{})[i]=1; }); });
+  var byId={}, byPh={}; [gm,groups].forEach(function(src){ Object.keys(src||{}).forEach(function(g){ var c=(src[g]||{}).ct||{}; Object.keys(c).forEach(function(i){ if(!c[i]||!c[i].p) return; var q=phone10(c[i].p); if(byId[i]===undefined) byId[i]=q; (byPh[q]=byPh[q]||{})[i]=1; }); }); });
   var out={}, skipped=0, used={};
   Object.keys(patch.ct).forEach(function(i){ var v=patch.ct[i]; if(!v||!v.p){ out[i]=v; return; }
     var q=phone10(v.p); if(byId[i]===q){ out[i]=v; return; }
