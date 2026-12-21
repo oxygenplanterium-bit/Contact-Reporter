@@ -1250,7 +1250,7 @@ function dupDlg(){
         x[1].forEach(function(it){
           var c=it[1], id=it[0], row=mk('div'); row.style.cssText='display:flex;align-items:center;justify-content:space-between;gap:8px;border-top:1px solid var(--line);padding-top:6px';
           var tx=mk('div'); tx.style.cssText='min-width:0;flex:1 1 auto'; tx.append(mk('div',null,c.n)); var gn=c.g&&groups[c.g]?groups[c.g].n:''; var mt=mk('div','pmeta',gn||'Not in any group'); mt.style.fontSize='.8rem'; tx.append(mt);
-          var dl=btn('Delete',function(){},'danger'); dl.addEventListener('click',function(){ arm(dl,'dupd'+id,'Delete',async function(){ var pt={ct:{}}; pt.ct[id]=null; if(await grPut(c.g||'none',pt)){ toast('Contact deleted'); setTimeout(draw,300); } }); });
+          var dl=btn('Delete',function(){},'danger'); dl.addEventListener('click',function(){ arm(dl,'dupd'+id,'Delete',async function(){ var pt={ct:{}}; pt.ct[id]=null; if(await grPut(c.g||'none',pt)){ try{ var gg=groups[c.g||'none']; if(gg&&gg.ct) delete gg.ct[id]; }catch(e){} toast('Contact deleted'); draw(); setTimeout(draw,1500); } }); });
           row.append(tx,dl); card.append(row);
         });
         b.append(card);
@@ -1258,10 +1258,13 @@ function dupDlg(){
     }
     if(l.length){ var extra=0; l.forEach(function(x){ extra+=x[1].length-1; });
       var da=mk('button','btn shpdf','Delete All '+extra+' Extra Copies'); da.type='button'; da.style.cssText='width:100%;margin:0 0 10px;min-height:54px'; da.dataset.lbl=da.textContent;
-      da.addEventListener('click',function(){ arm(da,'dupall',da.dataset.lbl,async function(){ da.disabled=true; var by={}, n=0;
-        l.forEach(function(x){ var arr=x[1].slice(), keep=arr.filter(function(it){ return it[1].g; })[0]||arr[0]; arr.forEach(function(it){ if(it===keep) return; var g=it[1].g||'none'; (by[g]=by[g]||{ct:{}}).ct[it[0]]=null; n++; }); });
-        var ok=true; for(var g in by){ ok=(await grPut(g,by[g]))&&ok; }
-        toast(ok?n+' extra cop'+(n===1?'y':'ies')+' deleted':'Some copies could not be deleted. Try again.',4500); setTimeout(draw,400); }); });
+      da.addEventListener('click',function(){ arm(da,'dupall',da.dataset.lbl,async function(){ da.disabled=true; da.textContent='Deleting...'; var by={}, n=0;
+        try{
+          l.forEach(function(x){ var arr=x[1].slice(), good=function(it){ var g=it[1].g&&groups[it[1].g]; return !!(g&&whoNames(g).length); }, keep=arr.filter(good)[0]||arr.filter(function(it){ return it[1].g; })[0]||arr[0]; arr.forEach(function(it){ if(it===keep) return; var g=it[1].g||'none'; (by[g]=by[g]||{ct:{}}).ct[it[0]]=null; n++; }); });
+          var ok=true; for(var g in by){ if(await grPut(g,by[g])){ var gg=groups[g]; if(gg&&gg.ct) Object.keys(by[g].ct).forEach(function(i){ delete gg.ct[i]; }); } else ok=false; }
+          toast(ok?n+' extra cop'+(n===1?'y':'ies')+' deleted':'Some copies could not be deleted. Try again.',4500);
+        }catch(e){ toast('Could not delete: '+((e&&e.message)||'error'),5000); }
+        draw(); setTimeout(draw,1500); }); });
       b.insertBefore(da,b.children[2]||null); }
     var cl=mk('button','btn','Close'); cl.type='button'; cl.addEventListener('click',function(){ d.close(); }); b.append(cl);
   }
