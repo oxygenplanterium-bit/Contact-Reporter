@@ -2802,9 +2802,12 @@ function coList(){ var s=settings||{}, m=s.copts;
   if(s.coCustom!==true) return CO_DEF.map(function(x,i){ return {id:'d'+i,t:x[0],c:x[1],w:x[2]?1:0,o:i}; });
   return Object.keys(m||{}).filter(function(k){ return m[k]&&m[k].t; }).map(function(k){ return {id:k,t:m[k].t,c:m[k].c||'#2a78d6',w:m[k].w?1:0,o:Number(m[k].o)||0}; }).sort(function(a,b){ return a.o-b.o; }); }
 async function coSave(chg){
-  var cur=coList(), o={}; cur.forEach(function(x){ o[x.id]={t:x.t,c:x.c,w:x.w,o:x.o}; });
-  Object.keys(chg).forEach(function(k){ if(chg[k]) o[k]=chg[k]; else delete o[k]; });
-  var ok=await putDoc('cr/settings',{copts:o,coCustom:true}); if(ok&&settings&&settings.coCustom!==true){ } return ok; }
+  var cur=coList(), o={}, po={}; cur.forEach(function(x){ o[x.id]={t:x.t,c:x.c,w:x.w,o:x.o}; po[x.id]=o[x.id]; });
+  Object.keys(chg).forEach(function(k){ if(chg[k]){ o[k]=chg[k]; po[k]=chg[k]; } else { delete o[k]; po[k]=null; } });
+  Object.keys((settings&&settings.copts)||{}).forEach(function(k){ if(!(k in po)) po[k]=null; });
+  var ok=await putDoc('cr/settings',{copts:po,coCustom:true});
+  if(ok){ settings=Object.assign({},settings||{},{copts:o,coCustom:true}); }
+  return ok; }
 function coEdit(id,after){
   var cur=coList().filter(function(x){ return x.id===id; })[0]||{t:'',c:CO_COL[0],w:0}, r=dlg('dlgCo'), d=r[0], b=r[1], col=cur.c;
   b.append(mk('h2',null,id?'Edit Option':'Add Option'));
@@ -2829,12 +2832,12 @@ function coManage(){
     b.append(mk('p','pmeta','These are the buttons captains tap under Conversation Report. Changes show for everyone. Reports already saved keep their old wording.'));
     var l=coList(); if(!l.length) b.append(mk('p','pmeta','No options. Tap Add Option.'));
     l.forEach(function(x,i){ var row=mk('div'); row.style.cssText='display:flex;align-items:center;gap:6px;border:2px solid '+x.c+';border-radius:12px;padding:6px 8px;margin-bottom:6px'; var t=mk('div',null,x.t); t.style.cssText='flex:1 1 auto;min-width:0;font-weight:700;font-size:.9rem;overflow-wrap:anywhere'; row.append(t);
-      function mv(dir,lab){ var m=btn(lab,async function(){ var o=l[i+dir]; if(!o) return; var c={}; c[x.id]={t:x.t,c:x.c,w:x.w,o:o.o}; c[o.id]={t:o.t,c:o.c,w:o.w,o:x.o}; if(await coSave(c)){ setTimeout(draw,200); } },''); m.style.cssText='min-width:38px;padding:4px 8px'; m.disabled=!l[i+dir]; return m; }
-      var ed=btn('Edit',function(){ coEdit(x.id,function(){ setTimeout(draw,200); }); },''); ed.style.padding='4px 10px';
-      var dl=btn('Delete',function(){},'danger'); dl.style.padding='4px 10px'; dl.addEventListener('click',function(){ arm(dl,'cod'+x.id,'Delete',async function(){ var c={}; c[x.id]=null; if(await coSave(c)){ toast('Option deleted'); setTimeout(draw,200); } }); });
+      function mv(dir,lab){ var m=btn(lab,async function(){ var o=l[i+dir]; if(!o) return; var c={}; c[x.id]={t:x.t,c:x.c,w:x.w,o:o.o}; c[o.id]={t:o.t,c:o.c,w:o.w,o:x.o}; if(await coSave(c)){ draw(); } },''); m.style.cssText='min-width:38px;padding:4px 8px'; m.disabled=!l[i+dir]; return m; }
+      var ed=btn('Edit',function(){ coEdit(x.id,function(){ draw(); }); },''); ed.style.padding='4px 10px';
+      var dl=btn('Delete',function(){},'danger'); dl.style.padding='4px 10px'; dl.addEventListener('click',function(){ arm(dl,'cod'+x.id,'Delete',async function(){ var c={}; c[x.id]=null; if(await coSave(c)){ toast('Option deleted'); draw(); } }); });
       row.append(mv(-1,'▲'),mv(1,'▼'),ed,dl); b.append(row); });
-    var ad=btn('Add Option',function(){ coEdit('',function(){ setTimeout(draw,200); }); },'primary'); ad.style.cssText+=';width:100%;margin:6px 0'; b.append(ad);
-    var rs=btn('Restore Original Options',function(){},'danger'); rs.style.cssText+=';width:100%;margin:0 0 6px'; rs.addEventListener('click',function(){ arm(rs,'coreset','Restore Original Options',async function(){ if(await putDoc('cr/settings',{coCustom:false,copts:null})){ toast('Original options restored'); setTimeout(draw,300); } }); }); b.append(rs);
+    var ad=btn('Add Option',function(){ coEdit('',function(){ draw(); }); },'primary'); ad.style.cssText+=';width:100%;margin:6px 0'; b.append(ad);
+    var rs=btn('Restore Original Options',function(){},'danger'); rs.style.cssText+=';width:100%;margin:0 0 6px'; rs.addEventListener('click',function(){ arm(rs,'coreset','Restore Original Options',async function(){ if(await putDoc('cr/settings',{coCustom:false,copts:null})){ settings=Object.assign({},settings||{},{coCustom:false,copts:null}); toast('Original options restored'); draw(); } }); }); b.append(rs);
     var cl=mk('button','btn','Close'); cl.type='button'; cl.addEventListener('click',function(){ d.close(); }); b.append(cl); }
   draw(); openDlg(d);
 }
