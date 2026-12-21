@@ -2225,10 +2225,10 @@ function formApp(f){ var m=(settings&&settings.fapp)||{}; return m[String(f.id)]
 function formAppSu(f){ var m=(settings&&settings.fsu)||{}; return m[String(f.id)]===true; }
 function formsList(){ var l=formsData||[]; if(accountOwner) return l; var su=isSuUser(); return l.filter(function(f){ return (su&&formAppSu(f))||(formApp(f)&&String(f.sender||'')===String(uid)); }); }
 function formAppBtn(f){ if(!accountOwner) return null;
-  var w=mk('div'); w.style.cssText='display:flex;flex-direction:column;gap:6px';
+  var w=mk('div'); w.style.cssText='display:grid;grid-template-columns:1fr 1fr;gap:8px';
   function one(key,fn,lab,who){ var on=fn(f), b=btn(on?'Hide From '+lab:'Approve For '+lab,async function(){ b.disabled=true; var o={}; o[String(f.id)]=on?null:true; var pt={}; pt[key]=o;
-      if(await putDoc('cr/settings',pt)){ var m=Object.assign({},(settings&&settings[key])||{}); if(on) delete m[String(f.id)]; else m[String(f.id)]=true; var ns={}; ns[key]=m; settings=Object.assign({},settings||{},ns); toast(on?'Hidden from '+who:'Approved. '+who+' can see it now'); sig=''; render(); } else b.disabled=false; },on?'':'primary'); b.style.cssText+=';width:100%;min-height:42px'; return b; }
-  if(!formApp(f)||!formAppSu(f)){ var n=mk('div','pmeta','Waiting For Your Approval: '+(formApp(f)?'':'Sender Not Approved. ')+(formAppSu(f)?'':'SuperUsers Not Approved.')); n.style.color='var(--warn)'; w.append(n); }
+      if(await putDoc('cr/settings',pt)){ var m=Object.assign({},(settings&&settings[key])||{}); if(on) delete m[String(f.id)]; else m[String(f.id)]=true; var ns={}; ns[key]=m; settings=Object.assign({},settings||{},ns); toast(on?'Hidden from '+who:'Approved. '+who+' can see it now'); sig=''; render(); } else b.disabled=false; },on?'':'primary'); b.style.cssText+=';width:100%;min-height:48px;padding:6px 8px;font-size:.82rem;line-height:1.2;white-space:normal;margin:0'; return b; }
+  if(!formApp(f)||!formAppSu(f)){ var n=mk('div','pmeta','Waiting For Your Approval: '+(formApp(f)?'':'Sender Not Approved. ')+(formAppSu(f)?'':'SuperUsers Not Approved.')); n.style.color='var(--warn)'; n.style.gridColumn='1 / -1'; w.append(n); }
   w.append(one('fapp',formApp,'Sender','the sender'),one('fsu',formAppSu,'SuperUsers','SuperUsers')); return w; }
 function formsNew(){ var sn=formsSeen(); return formsList().filter(function(f){ return new Date(f.at).getTime()>sn; }); }
 function formsMarkSeen(){ var m=0; formsList().forEach(function(f){ m=Math.max(m,new Date(f.at).getTime()); }); try{ localStorage.setItem('crFormsSeen',String(Math.max(m,Date.now()))); }catch(e){} sig=''; render(); }
