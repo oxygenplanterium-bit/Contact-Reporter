@@ -2126,7 +2126,7 @@ function chDlg(id,u){
     var sl=mk('label','sw'), si=document.createElement('input'); si.type='checkbox'; si.checked=on; si.setAttribute('role','switch'); si.setAttribute('aria-label',x[1]); sl.style.marginTop='8px'; sl.append(mk('h2',null,x[1]),si,document.createElement('i'));
     si.addEventListener('change',async function(){ var cur=chOf(users[id]||u), v=si.checked, nx=cur.filter(function(c){ return c!==x[0]; }); if(v) nx.push(x[0]);
       if(!nx.length){ toast('Keep at least one chapter on'); si.checked=true; return; }
-      var p={chs:{r:nx.indexOf('r')>=0?true:null,k:nx.indexOf('k')>=0?true:null}}; if(await putDoc('cr/users/'+id,p)) toast(x[1]+(v?' switched on':' switched off')); else si.checked=!v; });
+      var p={chs:{r:nx.indexOf('r')>=0?true:null,k:nx.indexOf('k')>=0?true:null}}, wasBoth=!!((users[id]||u).ac&&(users[id]||u).ac.both===true); if(wasBoth) p.ac={both:null}; if(await putDoc('cr/users/'+id,p)){ toast(x[1]+(v?' switched on':' switched off')+(wasBoth?' (View Both Chapters access removed)':'')); setTimeout(function(){ try{ d.close(); chDlg(id,users[id]||u); }catch(e){} },400); } else si.checked=!v; });
     b.append(sl); });
   var cl=mk('button','btn','Close'); cl.type='button'; cl.style.cssText='margin-top:10px;width:100%;min-height:44px'; cl.addEventListener('click',function(){ d.close(); }); b.append(cl);
   openDlg(d);
