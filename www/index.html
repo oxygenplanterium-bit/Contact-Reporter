@@ -2057,7 +2057,7 @@ function helpDlg(){
 }
 function helpVideo(){
   var r=dlg('dlgHelpVid'), d=r[0], b=r[1]; d.style.cssText='padding:0;max-width:560px;width:100%;height:100%;max-height:100%;border:0;background:#13291F';
-  b.style.cssText='padding:0;height:100%;display:flex;flex-direction:column';
+  b.style.cssText='padding:calc(env(safe-area-inset-top,0px) + 54px) 0 calc(env(safe-area-inset-bottom,0px) + 8px);height:100%;display:flex;flex-direction:column;box-sizing:border-box;background:#13291F';
   var f=document.createElement('iframe'); f.src='help-video.html'; f.title='Help Video'; f.setAttribute('allow','autoplay'); f.style.cssText='flex:1;border:0;width:100%;background:#13291F';
   var cl=mk('button','btn shpdf','Close'); cl.type='button'; cl.style.cssText='margin:8px 14px 12px'; cl.addEventListener('click',function(){ d.close(); });
   b.append(f,cl); openDlg(d);
