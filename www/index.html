@@ -2234,7 +2234,12 @@ async function formsPoll(){
     formsInit=true; if(now.length!==prev||!had){ sig=''; render(); }
   }catch(e){}
 }
-function formsPollStart(){ if(formsPollOn) return; formsPollOn=true; setTimeout(formsPoll,3000); setInterval(function(){ if(!document.hidden) formsPoll(); },60000); }
+function formsPollStart(){ if(formsPollOn) return; formsPollOn=true; setTimeout(formsPoll,3000); setInterval(function(){ if(!document.hidden) formsPoll(); },30000); }
+function notifPrompt(body){
+  if(accountOwner||isOwner||!window.Notification||Notification.permission!=='default') return;
+  var c=mk('div','card'); c.style.cssText='display:flex;flex-direction:column;gap:8px;padding:10px 12px;margin-bottom:8px'; c.append(mk('b',null,'Get Alerts'),mk('p','pmeta','Turn on notifications to know when a contact sends back a form you shared.'));
+  var nb=btn('Turn On Notifications',async function(){ try{ await Notification.requestPermission(); }catch(e){} sig=''; render(); },'primary'); nb.className+=' creamBtn'; c.append(nb); body.append(c);
+}
 function formsHomeCard(body){
   var nw=formsNew(); if(!nw.length) return;
   var c=mk('div','card'); c.style.cssText='display:flex;flex-direction:column;gap:8px;padding:10px 12px;margin-bottom:8px;border-color:var(--warn)';
@@ -2917,6 +2922,7 @@ function viewHm(body){
       body.append(pc); }
   }
   try{ formsHomeCard(body); }catch(er){}
+  try{ notifPrompt(body); }catch(er){}
   try{ recogCard(body); }catch(er){}
   try{ var fcd=mk('div','card'); fcd.style.cssText='display:flex;flex-direction:column;gap:8px;padding:10px 12px;margin-top:8px'; formsCard(fcd); body.append(fcd); }catch(er){}
   if(!body.children.length) body.append(emptyBox('\u2728','All Clear','Nothing needs your attention right now.'));
