@@ -2849,7 +2849,7 @@ function convOptCard(body){
 function tcDraw(box,d){ var cnt=d.cnt, spoke=d.spoke, fail=d.fail; box.textContent=''; var top=Object.keys(cnt).sort(function(a,b){ return cnt[b]-cnt[a]; }).slice(0,5);
     if(!top.length){ box.append(mk('p','pmeta','No conversation options were used in this period.')); }
     else{ box.append(mk('p','pmeta',spoke+' conversation report'+(spoke===1?'':'s')+' from all captains and SuperUsers.')); var mx=cnt[top[0]];
-      top.forEach(function(t,i){ var row=mk('div'); row.style.cssText='margin:6px 0'; var hd=mk('div'); hd.style.cssText='display:flex;justify-content:space-between;gap:8px;font-weight:700;font-size:.92rem'; hd.append(mk('span',null,(i+1)+'. '+t),mk('span',null,String(cnt[t]))); var bar=mk('div'); bar.style.cssText='height:10px;border-radius:6px;background:#E3E9E6;margin-top:3px;overflow:hidden'; var f=mk('div'); f.style.cssText='height:100%;background:#1F4D36;width:'+Math.max(4,Math.round(cnt[t]/mx*100))+'%'; bar.append(f); row.append(hd,bar); box.append(row); }); }
+      top.forEach(function(t,i){ var row=mk('div'); row.style.cssText='margin:6px 0'; var hd=mk('div'); hd.style.cssText='display:flex;justify-content:space-between;gap:8px;font-weight:700;font-size:.92rem'; hd.append(mk('span',null,(i+1)+'. '+t),mk('span',null,String(cnt[t]))); var bar=mk('div'); bar.style.cssText='height:10px;border-radius:6px;background:rgba(244,235,208,.22);margin-top:3px;overflow:hidden'; var f=mk('div'); f.style.cssText='height:100%;border-radius:6px;background:#F4EBD0;width:'+Math.max(4,Math.round(cnt[t]/mx*100))+'%'; bar.append(f); row.append(hd,bar); box.append(row); }); }
     if(fail) box.append(mk('p','pmeta','Some days could not be loaded.')); }
 var tcData=null;
 var tcPer=7, tcBusy=false;
@@ -2867,7 +2867,7 @@ function topConvCard(body){
   var c=mk('div','card'); c.style.cssText='display:flex;flex-direction:column;gap:8px;margin-top:10px'; c.append(mk('h2',null,'Top 5 Conversation Options'));
   c.append(mk('p','pmeta','The five options used most in conversation reports by all captains and SuperUsers.'));
   var box=mk('div'), row=mk('div'); row.style.cssText='display:grid;grid-template-columns:repeat(3,1fr);gap:6px';
-  [['Today',1],['7 Days',7],['30 Days',30]].forEach(function(x){ var b=mk('button','btn',x[0]); b.type='button'; b.setAttribute('aria-pressed',tcPer===x[1]); b.addEventListener('click',function(){ tcPer=x[1]; Array.prototype.forEach.call(row.children,function(y){ y.setAttribute('aria-pressed',y===b); }); tcRun(box); }); row.append(b); });
+  [['Today',1],['7 Days',7],['30 Days',30]].forEach(function(x){ var b=mk('button','btn',x[0]); b.type='button'; function st(y,on){ y.setAttribute('aria-pressed',on); y.style.setProperty('color','#1F4D36','important'); y.style.setProperty('background',on?'#F4EBD0':'#E9EEEB','important'); y.style.setProperty('font-weight','800','important'); y.style.setProperty('border',on?'3px solid #2E8B57':'2px solid #F4EBD0','important'); } st(b,tcPer===x[1]); b.addEventListener('click',function(){ tcPer=x[1]; Array.prototype.forEach.call(row.children,function(y){ st(y,y===b); }); tcRun(box); }); row.append(b); });
   c.append(row,box); body.append(c); tcRun(box);
 }
 function goalN(){ var g=Number(settings&&settings.goal); return g>0?Math.min(500,Math.round(g)):20; }
