@@ -760,7 +760,22 @@ async function putDoc0(path,patch,base){
     if(String(path).indexOf('cr/log/')===0&&e&&e.code!=='revoked'&&isNet(e)){ obAdd(path,patch,base); toast('No internet. Saved on this phone and will send when you are back online.',4500); return true; }
     return writeErr(e); }
 }
-function grPut(gid,patch){ return putDoc('cr/g/'+gid,patch,gid==='none'?{n:'No group',all:false,to:[],ct:{}}:{all:false,to:[],ct:{}}); }
+var grQ=Promise.resolve();
+/* Never save a duplicate phone number: runs one save at a time, re-reads the saved contacts, and drops any new or changed contact whose number already exists. */
+async function grGuard(patch){
+  if(!patch||!patch.ct) return patch;
+  var ids=Object.keys(patch.ct).filter(function(i){ return patch.ct[i]&&patch.ct[i].p; }); if(!ids.length) return patch;
+  var gm=groups; try{ var l=await db.list('cr/g/'); if(l) gm=listToMap(l,'cr/g/'); }catch(e){}
+  var byId={}, byPh={}; Object.keys(gm||{}).forEach(function(g){ var c=(gm[g]||{}).ct||{}; Object.keys(c).forEach(function(i){ if(!c[i]||!c[i].p) return; var q=phone10(c[i].p); byId[i]=q; (byPh[q]=byPh[q]||{})[i]=1; }); });
+  var out={}, skipped=0, used={};
+  Object.keys(patch.ct).forEach(function(i){ var v=patch.ct[i]; if(!v||!v.p){ out[i]=v; return; }
+    var q=phone10(v.p); if(byId[i]===q){ out[i]=v; return; }
+    var other=Object.keys(byPh[q]||{}).some(function(x){ return x!==i; }); if(other||(used[q]&&used[q]!==i)){ skipped++; return; }
+    used[q]=i; out[i]=v; });
+  if(skipped) toast(skipped+' duplicate number'+(skipped>1?'s were':' was')+' not saved',4500);
+  var np={}; Object.keys(patch).forEach(function(k){ np[k]=patch[k]; }); np.ct=out; return np;
+}
+function grPut(gid,patch){ var run=async function(){ var pt=await grGuard(patch); if(pt&&pt.ct&&Object.keys(pt.ct).length===0&&patch.ct&&Object.keys(patch.ct).length) return false; return putDoc('cr/g/'+gid,pt,gid==='none'?{n:'No group',all:false,to:[],ct:{}}:{all:false,to:[],ct:{}}); }; var r=grQ.then(run,run); grQ=r.catch(function(){}); return r; }
 async function delDoc(path){ try{ await db.doc(path).delete(); return true; }catch(e){ return writeErr(e); } }
 /* ---------- local copy of the data: opens instantly, works offline ---------- */
 var ccP=null, ccT={};
@@ -1241,6 +1256,13 @@ function dupDlg(){
         b.append(card);
       });
     }
+    if(l.length){ var extra=0; l.forEach(function(x){ extra+=x[1].length-1; });
+      var da=mk('button','btn shpdf','Delete All '+extra+' Extra Copies'); da.type='button'; da.style.cssText='width:100%;margin:0 0 10px;min-height:54px'; da.dataset.lbl=da.textContent;
+      da.addEventListener('click',function(){ arm(da,'dupall',da.dataset.lbl,async function(){ da.disabled=true; var by={}, n=0;
+        l.forEach(function(x){ var arr=x[1].slice(), keep=arr.filter(function(it){ return it[1].g; })[0]||arr[0]; arr.forEach(function(it){ if(it===keep) return; var g=it[1].g||'none'; (by[g]=by[g]||{ct:{}}).ct[it[0]]=null; n++; }); });
+        var ok=true; for(var g in by){ ok=(await grPut(g,by[g]))&&ok; }
+        toast(ok?n+' extra cop'+(n===1?'y':'ies')+' deleted':'Some copies could not be deleted. Try again.',4500); setTimeout(draw,400); }); });
+      b.insertBefore(da,b.children[2]||null); }
     var cl=mk('button','btn','Close'); cl.type='button'; cl.addEventListener('click',function(){ d.close(); }); b.append(cl);
   }
   draw(); openDlg(d);
