@@ -2651,18 +2651,21 @@ function focusCard(wrap){
   });
 }
 var shTmr=0;
+function shoutLeft(sh){ var ms=sh.at+86400000-Date.now(); if(ms<=0) return 'Expired'; var m=Math.ceil(ms/60000), h=Math.floor(m/60); m=m%60; return (h?h+'h ':'')+m+'m Left Of 24h'; }
+function shoutNote(sh){ var n=rcNote((sh.by||'Owner')+(sh.at?' \u00b7 '+fmtIso(dayKey(sh.at)):'')); if(!sh.at) return n; var w=mk('div'); w.style.cssText='display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap'; var r=mk('span','shrem',shoutLeft(sh)); r.dataset.at=sh.at; r.style.cssText='font-weight:800;color:#1F4D36;font-size:.9rem;margin-left:auto;text-align:right'; w.append(n,r); return w; }
+setInterval(function(){ Array.prototype.forEach.call(document.querySelectorAll('.shrem'),function(e){ e.textContent=shoutLeft({at:+e.dataset.at}); }); },30000);
 function shoutLive(){ var sh=sentLog&&sentLog['_shout']; return (sh&&sh.t&&sh.at&&(Date.now()-sh.at)<86400000)?sh:null; }
 function shoutTimer(sh){ clearTimeout(shTmr); if(sh){ var ms=sh.at+86400000-Date.now()+1000; if(ms>0&&ms<2147483000) shTmr=setTimeout(function(){ sig=''; render(); },ms); } }
 function recogCard(body){
   shoutTimer(shoutLive());
-  if(!recogVis()){ var sh0=shoutLive(); if(!sh0) return; var w0=mk('div'); w0.style.cssText='margin:6px 0 4px'; body.append(w0); var b00=rcBox(w0,'Shout Out',['A short message from the Owner or a SuperUser to all captains.','It stays on Home for 24 hours, or until a new one is posted.']); var s00=mk('div',null,sh0.t); s00.style.cssText='font-weight:700;overflow-wrap:anywhere;font-size:1.02rem'; b00.append(s00,rcNote((sh0.by||'Owner')+(sh0.at?' \u00b7 '+fmtIso(dayKey(sh0.at)):''))); return; }
+  if(!recogVis()){ var sh0=shoutLive(); if(!sh0) return; var w0=mk('div'); w0.style.cssText='margin:6px 0 4px'; body.append(w0); var b00=rcBox(w0,'Shout Out',['A short message from the Owner or a SuperUser to all captains.','It stays on Home for 24 hours, or until a new one is posted.']); var s00=mk('div',null,sh0.t); s00.style.cssText='font-weight:700;overflow-wrap:anywhere;font-size:1.02rem'; b00.append(s00,shoutNote(sh0)); return; }
   if((!recog.data||recog.key!==todayKey()||Date.now()-recog.at>120000)&&!recog.busy) recogLoad();
   var canPost=accountOwner||isOwner||isSuUser(), sh=sentLog&&sentLog['_shout'];
   var wrap=mk('div'); wrap.style.cssText='margin:6px 0 4px'; body.append(wrap);
   if(!recog.data){ rcBox(wrap,'Visibility And Recognition').append(skel()); return; }
   var list=recogAll(), b0, b1, b4;
   var shLive=sh&&sh.t&&sh.at&&(Date.now()-sh.at)<86400000;
-  if(shLive){ b0=rcBox(wrap,'Shout Out',['A short message from the Owner or a SuperUser to all captains.','It stays on Home for 24 hours, or until the Owner or a SuperUser posts a new one or clears it.']); var st0=mk('div',null,sh.t); st0.style.cssText='font-weight:700;overflow-wrap:anywhere;font-size:1.02rem'; b0.append(st0,rcNote((sh.by||'Owner')+(sh.at?' · '+fmtIso(dayKey(sh.at)):''))); }
+  if(shLive){ b0=rcBox(wrap,'Shout Out',['A short message from the Owner or a SuperUser to all captains.','It stays on Home for 24 hours, or until the Owner or a SuperUser posts a new one or clears it.']); var st0=mk('div',null,sh.t); st0.style.cssText='font-weight:700;overflow-wrap:anywhere;font-size:1.02rem'; b0.append(st0,shoutNote(sh)); }
   if(!accountOwner){
     var me=recogInfo(uid), T=recogTg(me), td=(me.d[todayKey()]||[0])[0], sk=recogStreak(me), mine=recogScore(recogRange(me,recogKeys(0,(new Date().getDay()+6)%7+1))), lead=recogBest(list,recogKeys(0,(new Date().getDay()+6)%7+1));
     b1=rcBox(wrap,canPost?'Your Day':'Captains Today',['Daily Target is the number of contacts assigned to you. Each call you make today counts towards it, whatever the outcome.','Daily Streak is the number of days in a row you reached your target.','The Set bar shows how many of your assigned contacts you have called in your current set. A full set earns a gold star.','Points: each call 1, each outcome 2, each conversation 5.'],'ct1');
