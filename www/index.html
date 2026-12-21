@@ -1803,7 +1803,7 @@ function captainsCard(body){
 }
 function viewSet(body){ if(isOwner) viewSetOwner(body); else { captainsCard(body); if(acOk('apr')) alertCard(body); if(acOk('sum')) sumCard(body); if(acOk('dash')) dashCard(body); if(acOk('cats')) catCard(body); else catCard(body,true); if(acOk('shts')) try{ sheetsCard(body,false,true); }catch(er){} pdfLibCard(body); sentLogCard(body); if(me&&me.rl==='su'){ try{ removedCard(body); }catch(er){} } } acctCard(body); }
 var IC_AC='<path d="M12 3l8 3v5c0 5-3.4 8.4-8 10-4.6-1.6-8-5-8-10V6z"/><path d="M9 12l2 2 4-4"/>';
-var AC_LIST=[['shts','Sheets','See all sheets with their captains and use Change Captain to move a sheet to another captain. Adding or deleting a sheet and the chapter choice stay with the owner.'],['apr','Approve New Users','Get the new sign-up alert on the home screen and approve or reject new users, the same as the owner'],['sum','Daily And Weekly Summary','The daily and weekly summary of calls for all users'],['dash','Captains Dashboard','The whole dashboard with all captains and charts'],['logs','All Call Logs','See every user and captain call log, including their own'],['cats','Edit Categories','Edit Open Categories and Closed Categories and make their flyers'],['grp','Group Call Logs Report','See all call logs by group, with the group filter, and download the group report'],['cts','All Contacts','See all contacts and groups, the same as the owner sees them (view only)'],['cadd','Add Contacts','Add new contacts. Also shows them all contacts'],['casg','Assign Contacts','Assign contacts to users. Also shows them all contacts'],['tgasg','Assign Contacts By Tag','Assign all contacts that carry a chosen tag to any user in one tap. Also shows them all contacts'],['cimp','Import Contacts','Import contacts from the phone or a file. Also shows them all contacts'],['pdf','Add PDF Or JPG Files','Add and delete PDF or JPG files in the Files To Share list'],['both','View Both Chapters','Shows the {R} and {K} switch at the top and lets this person work in both chapters. This does not make the person a SuperUser'],['frm','Received Forms','See the Open Categories form replies of all users, view them and share them as PDF'],['rep','Download Full Report','Download the whole detailed report of all users and captains, including their own']];
+var AC_LIST=[['shts','Sheets','See all sheets with their captains and use Change Captain to move a sheet to another captain. Adding or deleting a sheet and the chapter choice stay with the owner.'],['apr','Approve New Users','Get the new sign-up alert on the home screen and approve or reject new users, the same as the owner'],['sum','Daily And Weekly Summary','The daily and weekly summary of calls for all users'],['dash','Dashboard','The whole dashboard with all captains and charts'],['logs','All Call Logs','See every user and captain call log, including their own'],['cats','Edit Categories','Edit Open Categories and Closed Categories and make their flyers'],['grp','Group Call Logs Report','See all call logs by group, with the group filter, and download the group report'],['cts','All Contacts','See all contacts and groups, the same as the owner sees them (view only)'],['cadd','Add Contacts','Add new contacts. Also shows them all contacts'],['casg','Assign Contacts','Assign contacts to users. Also shows them all contacts'],['tgasg','Assign Contacts By Tag','Assign all contacts that carry a chosen tag to any user in one tap. Also shows them all contacts'],['cimp','Import Contacts','Import contacts from the phone or a file. Also shows them all contacts'],['pdf','Add PDF Or JPG Files','Add and delete PDF or JPG files in the Files To Share list'],['both','View Both Chapters','Shows the {R} and {K} switch at the top and lets this person work in both chapters. This does not make the person a SuperUser'],['frm','Received Forms','See the Open Categories form replies of all users, view them and share them as PDF'],['rep','Download Full Report','Download the whole detailed report of all users and captains, including their own']];
 function acText(u){ var a=(u&&u.ac)||{}, n=AC_LIST.filter(function(x){ return a[x[0]]===true; }).map(function(x){ return x[1]; }); return n.length?'Access: '+n.join(', '):''; }
 function accessDlg(id){
   if(users[id]&&users[id].ac&&users[id].ac.ctm!==undefined) putDoc('cr/users/'+id,{ac:{ctm:null}});
@@ -2031,7 +2031,7 @@ var INFO_TXT=[
 ['launching chapters','Add the chapters that are getting ready to launch, with their launch dates.'],
 ['files to share','PDF files added here can be sent to contacts with the Send File button.'],
 ['daily and weekly summary','Shows how many calls each captain made today or in the last 7 days, and who has not called. Download Summary PDF saves a copy.'],
-['captains dashboard','Shows each captain\'s calls and results for the chosen period. Use the period tabs to change it.'],
+['dashboard','Shows the calls and results of every user, SuperUser, captain and the Owner for the chosen chapter and period. Pick one chapter or All Chapters, and use the period tabs to change the days.'],
 ['daily call goal','The number of calls each captain aims to make every day. It shows as a progress bar on their Home screen.'],
 ['launch ambassadors','These names and numbers appear at the bottom of the Closed Categories and Open Categories flyers. Create the flyers again after changing them.'],
 ['subscription','Switch it on to ask users for a subscription payment by UPI. Set the UPI ID and amount in Subscription Settings first.']
@@ -2325,7 +2325,7 @@ function catCard(body,vo){
     (chW||body).append(c); });
 }
 /* ---------- captains dashboard (owner) ---------- */
-var dsh={per:7,data:null,key:'',busy:false}, DSH_OUT=[['spoke','Spoke','var(--v1)'],['noans','No answer','var(--v2)'],['busy','Busy','var(--v3)'],['wrong','Wrong number','var(--v4)'],['off','Switched off','var(--v5)'],['cb','Call back later','var(--v6)'],['','Report pending','var(--vg)']];
+var dsh={per:7,data:null,key:'',busy:false,ch:''}, DSH_OUT=[['spoke','Spoke','var(--v1)'],['noans','No answer','var(--v2)'],['busy','Busy','var(--v3)'],['wrong','Wrong number','var(--v4)'],['off','Switched off','var(--v5)'],['cb','Call back later','var(--v6)'],['','Report pending','var(--vg)']];
 function escH(t){ return String(t==null?'':t).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
 async function dshLoad(){
   if(dsh.busy) return; dsh.busy=true; var key=todayKey();
@@ -2341,13 +2341,19 @@ function dshCaps(){
   if(accountOwner&&uid&&!list.some(function(it){ return it[0]===uid; })){ var ur=users[uid]||{}, ph=ur.ph||myPhone||'', m2=mark[phone10(ph)]; if(m2&&Object.keys(m2).some(function(v){ return v!==uid; })) list.push([uid,{n:(ur.n||myName||'Owner')+' (Owner)',ph:ph,st:'ok'}]); }
   return list;
 }
+function dshSel(){ var m=myChs(); return (dsh.ch==='all'||m.indexOf(dsh.ch)>=0)?dsh.ch:(m.indexOf(curCh)>=0?curCh:m[0]); }
+function dshPeople(){
+  var sel=dshSel(), list=okUsers().map(function(it){ return accountOwner&&it[0]===uid?[it[0],Object.assign({},it[1],{n:(it[1].n||'Owner')+' (Owner)'})]:it; });
+  if(accountOwner&&uid&&!list.some(function(it){ return it[0]===uid; })){ var ur=users[uid]||{}; list.push([uid,{n:(ur.n||myName||'Owner')+' (Owner)',st:'ok'}]); }
+  return sel==='all'?list:list.filter(function(it){ return (accountOwner&&it[0]===uid)||chOf(it[1]).indexOf(sel)>=0; });
+}
 function dshCalc(){
-  var caps=chUsers(dshCaps()), chm=chIdMap(), ids={}; caps.forEach(function(it){ ids[it[0]]=it[1].n||'Captain'; });
+  var sel=dshSel(), caps=dshPeople(), keep=curCh, chm={}; if(sel!=='all'){ curCh=sel; try{ chm=chIdMap(); }catch(e){} curCh=keep; } var chOk=function(id){ return sel==='all'||(id in chm?chm[id]:sel==='r'); }, ids={}; caps.forEach(function(it){ ids[it[0]]=it[1].n||'Captain'; });
   var days=[]; for(var i=0;i<dsh.per;i++) days.push(dayKey(Date.now()-i*DAY));
   var per={}; Object.keys(ids).forEach(function(id){ per[id]={id:id,n:ids[id],c:0,out:{},last:0}; });
   var tot={}; DSH_OUT.forEach(function(o){ tot[o[0]]=0; });
-  days.forEach(function(d){ (dsh.data[d]||[]).forEach(function(e){ var r=per[e.sid]; if(!r||!chIdOk(chm,e.c)) return; r.c++; var k=DSH_OUT.some(function(o){ return o[0]===e.o; })?e.o:''; r.out[k]=(r.out[k]||0)+1; tot[k]++; if(e.at>r.last) r.last=e.at; }); });
-  var nd=Math.max(7,dsh.per), series=[]; for(var j=nd-1;j>=0;j--){ var dk=dayKey(Date.now()-j*DAY), n=0; (dsh.data[dk]||[]).forEach(function(e){ if(ids[e.sid]&&chIdOk(chm,e.c)) n++; }); series.push([dk,n]); }
+  days.forEach(function(d){ (dsh.data[d]||[]).forEach(function(e){ var r=per[e.sid]; if(!r||!chOk(e.c)) return; r.c++; var k=DSH_OUT.some(function(o){ return o[0]===e.o; })?e.o:''; r.out[k]=(r.out[k]||0)+1; tot[k]++; if(e.at>r.last) r.last=e.at; }); });
+  var nd=Math.max(7,dsh.per), series=[]; for(var j=nd-1;j>=0;j--){ var dk=dayKey(Date.now()-j*DAY), n=0; (dsh.data[dk]||[]).forEach(function(e){ if(ids[e.sid]&&chOk(e.c)) n++; }); series.push([dk,n]); }
   var list=Object.keys(per).map(function(k){ return per[k]; }).sort(function(a,b){ return b.c-a.c||a.n.localeCompare(b.n); });
   var calls=list.reduce(function(a,r){ return a+r.c; },0), spoke=tot.spoke||0, pend=tot['']||0;
   return {list:list,tot:tot,series:series,calls:calls,spoke:spoke,pend:pend,caps:list.length,rate:calls?Math.round(spoke*100/calls):0};
@@ -2378,12 +2384,12 @@ function dshDonut(D){
   return '<div style="display:flex;align-items:center;gap:10px">'+g+lg+'</div>';
 }
 function dshPdf(D){
-  var doc=new PDF.Doc(), g='0 0.4 0.15'; pdfHead(doc,'Captains Report',true);
+  var doc=new PDF.Doc(), g='0 0.4 0.15'; pdfHead(doc,'Dashboard Report - '+(dshSel()==='all'?'All Chapters':chTitle(dshSel())),true);
   doc.text('Last '+dsh.per+' day'+(dsh.per===1?'':'s')+' - prepared by Owner on '+fmtIso(todayKey())+' at '+fmtTime(Date.now()),{size:9});
-  doc.text(D.caps+' captains - '+D.calls+' calls - '+D.spoke+' answered ('+D.rate+'%) - '+D.pend+' reports pending',{size:9}); doc.rule();
-  var xs=[40,215,285,355,425], ws=[175,70,70,70,130]; doc.row(['Captain','Calls','Answered','Rate','Last Call'],xs,ws,{bold:true,size:10,fill:g,color:'1 1 1'});
+  doc.text(D.caps+' people - '+D.calls+' calls - '+D.spoke+' answered ('+D.rate+'%) - '+D.pend+' reports pending',{size:9}); doc.rule();
+  var xs=[40,215,285,355,425], ws=[175,70,70,70,130]; doc.row(['Name','Calls','Answered','Rate','Last Call'],xs,ws,{bold:true,size:10,fill:g,color:'1 1 1'});
   D.list.forEach(function(r,i){ var sp=r.out.spoke||0; doc.row([r.n,String(r.c),String(sp),(r.c?Math.round(sp*100/r.c):0)+'%',r.last?fmtIso(dayKey(r.last))+' '+fmtTime(r.last):'-'],xs,ws,{size:10,fill:i%2?'1 1 1':'0.93 0.97 0.94'}); });
-  return doc.build(brandName()+' - Captains Report');
+  return doc.build(brandName()+' - Dashboard Report');
 }
 function dshTip(card){
   function tip(){ var t=document.getElementById('vzTip'); if(!t){ t=mk('div'); t.id='vzTip'; t.hidden=true; document.body.append(t); } return t; }
@@ -2394,26 +2400,28 @@ function dshTip(card){
 function dashCard(body){
   var c=mk('div','card dshcard'); c.style.cssText='display:flex;flex-direction:column;gap:8px;margin-top:10px';
   var shw=true; try{ shw=localStorage.getItem('crDashShow')!=='0'; }catch(e){}
-  var sl=mk('label','sw'), si=document.createElement('input'); si.type='checkbox'; si.checked=shw; si.setAttribute('role','switch'); si.setAttribute('aria-label','Show captains dashboard'); sl.append(mk('h2',null,'Captains Dashboard'),si,document.createElement('i')); c.append(sl);
+  var sl=mk('label','sw'), si=document.createElement('input'); si.type='checkbox'; si.checked=shw; si.setAttribute('role','switch'); si.setAttribute('aria-label','Show dashboard'); sl.append(mk('h2',null,'Dashboard'),si,document.createElement('i')); c.append(sl);
   si.addEventListener('change',function(){ try{ document.activeElement.blur(); }catch(e){} try{ localStorage.setItem('crDashShow',si.checked?'1':'0'); }catch(e){} sig=''; render(); });
   if(!shw){ body.append(c); return; }
-  if(!dshCaps().length){ c.append(mk('p','pmeta','No captains yet. A captain is an approved user, or you, whose phone number is saved in a contact tagged with the name of another user, or Owner.')); body.append(c); return; }
+  var chm0=myChs(), cs=mk('div','aseg'); cs.style.gridTemplateColumns='repeat('+(chm0.length+(chm0.length>1?1:0))+',1fr)'; chm0.forEach(function(x){ var b=mk('button','btn',chName(x)); b.type='button'; b.setAttribute('aria-pressed',dshSel()===x); b.addEventListener('click',function(){ dsh.ch=x; sig=''; render(); }); cs.append(b); });
+  if(chm0.length>1){ var ba=mk('button','btn','All Chapters'); ba.type='button'; ba.setAttribute('aria-pressed',dshSel()==='all'); ba.addEventListener('click',function(){ dsh.ch='all'; sig=''; render(); }); cs.append(ba); } c.append(cs);
+  if(!dshPeople().length){ c.append(mk('p','pmeta','No users in this chapter yet.')); body.append(c); return; }
   var sg=mk('div','aseg'); sg.style.gridTemplateColumns='1fr 1fr 1fr'; [[1,'Today'],[7,'7 Days'],[30,'30 Days']].forEach(function(t){ var b=mk('button','btn',t[1]); b.type='button'; b.setAttribute('aria-pressed',dsh.per===t[0]); b.addEventListener('click',function(){ dsh.per=t[0]; sig=''; render(); }); sg.append(b); }); c.append(sg);
   if(dsh.key!==todayKey()||!dsh.data){ c.append(skel()); dshLoad(); body.append(c); return; }
   var D=dshCalc(), w=mk('div','dsh');
-  var kp=mk('div','kp'); [[D.caps,'Captains'],[D.calls,'Calls'],[D.rate+'%','Answered ('+D.spoke+')'],[D.pend,'Reports pending']].forEach(function(k){ var t=mk('div','kt'); t.append(mk('b',null,String(k[0])),mk('span',null,k[1])); kp.append(t); }); w.append(kp);
-  var s1=mk('div'); s1.append(mk('h3',null,'Calls Per Captain')); var b1=mk('div'); b1.innerHTML=dshBars(D); s1.append(b1); var lg=mk('div','lg'); lg.innerHTML=DSH_OUT.map(function(o){ return '<span><i style="background:'+o[2]+'"></i>'+escH(o[1])+'</span>'; }).join(''); s1.append(lg); w.append(s1);
+  var kp=mk('div','kp'); [[D.caps,'People'],[D.calls,'Calls'],[D.rate+'%','Answered ('+D.spoke+')'],[D.pend,'Reports pending']].forEach(function(k){ var t=mk('div','kt'); t.append(mk('b',null,String(k[0])),mk('span',null,k[1])); kp.append(t); }); w.append(kp);
+  var s1=mk('div'); s1.append(mk('h3',null,'Calls Per Person')); var b1=mk('div'); b1.innerHTML=dshBars(D); s1.append(b1); var lg=mk('div','lg'); lg.innerHTML=DSH_OUT.map(function(o){ return '<span><i style="background:'+o[2]+'"></i>'+escH(o[1])+'</span>'; }).join(''); s1.append(lg); w.append(s1);
   var s2=mk('div'); s2.append(mk('h3',null,'Calls By Day')); var b2=mk('div'); b2.innerHTML=dshCols(D); s2.append(b2); w.append(s2);
   var s3=mk('div'); s3.append(mk('h3',null,'Call Outcomes')); var b3=mk('div'); b3.innerHTML=dshDonut(D); s3.append(b3); w.append(s3);
-  var s4=mk('div'); s4.append(mk('h3',null,'Captain Report')); var tb='<table><thead><tr><th>Captain</th><th>Calls</th><th>Spoke</th><th>Rate</th></tr></thead><tbody>'; D.list.forEach(function(r){ var sp=r.out.spoke||0; tb+='<tr><td>'+escH(r.n)+'</td><td>'+r.c+'</td><td>'+sp+'</td><td>'+(r.c?Math.round(sp*100/r.c):0)+'%</td></tr>'; }); tb+='</tbody></table>'; var tw=mk('div'); tw.innerHTML=tb; s4.append(tw); w.append(s4);
-  var ar=mk('div','sline'), dl=btn('Download Captains Report PDF',async function(){ try{ dl.disabled=true; await savePdf(dshPdf(D),'Captains-Report-'+todayKey()+'.pdf',true); }catch(e){ toast('Could not create the PDF'); } dl.disabled=false; },'primary'), rf=btn('Refresh',function(){ dsh.key=''; dsh.data=null; sig=''; render(); },''); dl.className+=' shpdf'; rf.className+=' shpdf'; ar.className=''; ar.style.cssText='display:grid;grid-template-columns:1fr 1fr;gap:8px'; ar.append(dl,rf); w.append(ar);
+  var s4=mk('div'); s4.append(mk('h3',null,'Report')); var tb='<table><thead><tr><th>Name</th><th>Calls</th><th>Spoke</th><th>Rate</th></tr></thead><tbody>'; D.list.forEach(function(r){ var sp=r.out.spoke||0; tb+='<tr><td>'+escH(r.n)+'</td><td>'+r.c+'</td><td>'+sp+'</td><td>'+(r.c?Math.round(sp*100/r.c):0)+'%</td></tr>'; }); tb+='</tbody></table>'; var tw=mk('div'); tw.innerHTML=tb; s4.append(tw); w.append(s4);
+  var ar=mk('div','sline'), dl=btn('Download Dashboard PDF',async function(){ try{ dl.disabled=true; await savePdf(dshPdf(D),'Dashboard-'+todayKey()+'.pdf',true); }catch(e){ toast('Could not create the PDF'); } dl.disabled=false; },'primary'), rf=btn('Refresh',function(){ dsh.key=''; dsh.data=null; sig=''; render(); },''); dl.className+=' shpdf'; rf.className+=' shpdf'; ar.className=''; ar.style.cssText='display:grid;grid-template-columns:1fr 1fr;gap:8px'; ar.append(dl,rf); w.append(ar);
   c.append(w); body.append(c); dshTip(c);
 }
 function setGroup(root,title,key,defOpen){
   var open=(('g_'+key) in cardOpen)?!!cardOpen['g_'+key]:!!defOpen;
   var w=mk('div','setgrp'); w.style.cssText='margin:14px 0 0;border:1px solid var(--line);border-radius:16px;overflow:hidden;background:var(--card)';
   var h=mk('div'); h.setAttribute('role','button'); h.tabIndex=0; h.style.cssText='width:100%;box-sizing:border-box;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:14px 16px;border:0;background:var(--accent);color:#fff;font-weight:800;font-size:1.02rem;cursor:pointer;min-height:48px;text-align:left';
-  var t=mk('span',null,title), ch=mk('span',null,'\u25bc'); ch.style.cssText='font-size:1.7rem;line-height:1;font-weight:900;transition:transform .15s;padding-right:4px'; var GH={team:'Everything about who uses the app: Users and Super Users, Sheets, Captains Login and Captains Online, Approved Records and Removed Users.',rep:'Reports on how the captains are doing: Daily And Weekly Summary, Captains Dashboard, Daily Call Goal and the Send Log.',files:'Launching Chapters and launch dates, Closed and Open Categories, Launch Ambassadors and the PDF files you share with contacts.',app:'Settings for the whole app: app title and logo, header style, subscription, Download All Contacts and Auto Backup.'};
+  var t=mk('span',null,title), ch=mk('span',null,'\u25bc'); ch.style.cssText='font-size:1.7rem;line-height:1;font-weight:900;transition:transform .15s;padding-right:4px'; var GH={team:'Everything about who uses the app: Users and Super Users, Sheets, Captains Login and Captains Online, Approved Records and Removed Users.',rep:'Reports on how the captains are doing: Daily And Weekly Summary, Dashboard, Daily Call Goal and the Send Log.',files:'Launching Chapters and launch dates, Closed and Open Categories, Launch Ambassadors and the PDF files you share with contacts.',app:'Settings for the whole app: app title and logo, header style, subscription, Download All Contacts and Auto Backup.'};
   var ib=mk('button',null,'i'); ib.type='button'; ib.className='infoBtn'; ib.setAttribute('aria-label','Help for '+title); ib.style.flex='0 0 auto'; ib.addEventListener('click',function(ev){ ev.stopPropagation(); rcHelp(title,[GH[key]||'Tap the title to open or close this section.']); });
   t.style.flex='1 1 auto'; h.append(t,ch,ib);
   var c=mk('div'); c.style.cssText='padding:4px 10px 12px;display:flex;flex-direction:column'; c.hidden=!open;
