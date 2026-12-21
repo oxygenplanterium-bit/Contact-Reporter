@@ -1271,7 +1271,7 @@ function ctEdit(id){
   var plus=mk('button','btn','+'); plus.type='button'; plus.setAttribute('aria-label','Add custom field'); plus.title='Add custom field'; plus.style.cssText='align-self:center;width:44px;height:44px;border-radius:50%;font-size:1.4rem;line-height:1;padding:0'; plus.addEventListener('click',titleDlg);
   b.append(plus,er,row);
   cn.addEventListener('click',function(){ d.close(); });
-  sv.addEventListener('click',async function(){
+  sv.addEventListener('click',once(async function(){
     var n=cleanName(nm.value), p=ph.value.trim();
     if(!n){ er.textContent='Enter a name.'; return; }
     p=phone10(p); if(p.length!==10){ er.textContent='The phone number must be exactly 10 digits.'; return; }
@@ -1283,9 +1283,10 @@ function ctEdit(id){
     var ok=await grPut(ng,pt);
     if(ok&&og!==ng){ var rm={ct:{}}; rm.ct[k]=null; ok=await grPut(og,rm); }
     if(ok){ d.close(); toast('Contact saved'); }
-  });
+  }));
   openDlg(d);
 }
+function once(fn){ var busy=false; return async function(){ if(busy) return; busy=true; try{ return await fn.apply(this,arguments); } finally{ busy=false; } }; }
 function ctBulk(){
   var r=dlg('dlgCt'), d=r[0], b=r[1];
   b.append(mk('h2',null,'Add Many Contacts'));
@@ -1294,7 +1295,7 @@ function ctBulk(){
   var row=mk('div','two'), sv=mk('button','btn primary','Add'), cn=mk('button','btn','Cancel'); sv.type=cn.type='button'; row.append(sv,cn);
   b.append(fld('Contacts',ta),fld('Group for all',gs),er,row);
   cn.addEventListener('click',function(){ d.close(); });
-  sv.addEventListener('click',async function(){
+  sv.addEventListener('click',once(async function(){
     var seen={}, seenN={}; ctAll().forEach(function(it){ seen[phone10(it[1].p)]=1; seenN[nameKey(it[1].n)]=1; });
     var pt={ct:{}}, n=0, skip=0, bad=0;
     ta.value.split(/\r?\n/).forEach(function(ln){
@@ -1305,7 +1306,7 @@ function ctBulk(){
     });
     if(!n){ er.textContent='Nothing to add.'+(bad?' '+bad+' line(s) had no name and phone number.':'')+(skip?' '+skip+' already saved.':''); return; }
     if(await grPut(gs.value||'none',pt)){ d.close(); toast(n+' contact'+(n>1?'s':'')+' added'+(skip||bad?'; '+(skip+bad)+' skipped':'')); }
-  });
+  }));
   openDlg(d);
 }
 /* ---------- import contacts: Excel (.xlsx), CSV, phone contacts (.vcf) ---------- */
