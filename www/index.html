@@ -710,7 +710,8 @@ function isSuMode(){ return false; }
 function viewAll(){ return isOwner||isSuMode(); }
 function grList(){ return Object.keys(groups).filter(function(k){ if(k==='none'||!groups[k]||!groups[k].n) return false; if(isOwner||(ctsOk()&&ctTab==='all')) return true; var g=groups[k]; return !!(g.all||(g.to||[]).indexOf(accountOwner?(viewAs||uid):uid)>=0); }).map(function(k){ return [k,groups[k]]; }).sort(byName); }
 function ctAll(every){ var out=[]; Object.keys(groups).forEach(function(gid){ var g=groups[gid]||{}, c=g.ct||{};
-    if(!isOwner&&!every&&!(ctsOk()&&ctTab==='all')&&!(gid!=='none'&&(g.all||(g.to||[]).indexOf(accountOwner?(viewAs||uid):uid)>=0))) return; Object.keys(c).forEach(function(id){ if(c[id]&&c[id].n) out.push([id,{n:c[id].n,p:c[id].p||'',nt:c[id].nt||'',bc:c[id].bc||'',bk:c[id].bk||'',pl:c[id].pl||'',tg:c[id].tg||'',cf:c[id].cf||{},g:gid==='none'?'':gid}]); }); }); return out.sort(byName); }
+    if(!isOwner&&!every&&!(ctsOk()&&ctTab==='all')&&!(gid!=='none'&&(g.all||(g.to||[]).indexOf(accountOwner?(viewAs||uid):uid)>=0))) return; Object.keys(c).forEach(function(id){ if(c[id]&&c[id].n) out.push([id,{n:c[id].n,p:c[id].p||'',nt:c[id].nt||'',bc:c[id].bc||'',bk:c[id].bk||'',pl:c[id].pl||'',tg:c[id].tg||'',cf:c[id].cf||{},g:gid==='none'?'':gid}]); }); }); return ctUniq(out).sort(byName); }
+function ctUniq(l){ var m={}, o=[]; l.forEach(function(it){ var k=it[0], q=m[k]; if(q===undefined){ m[k]=o.length; o.push(it); } else if(!o[q][1].g&&it[1].g) o[q]=it; }); return o; }
 function ctText(c){ var t=[c.n,c.p,c.nt,c.bc,c.bk,c.pl,c.tg]; if(isOwner){ var wn=whoNames(c.g&&groups[c.g]); t.push(wn.length?wn.join(' '):'nobody unassigned'); } Object.keys(c.cf||{}).forEach(function(k){ t.push(c.cf[k].l,c.cf[k].v); }); return t.filter(Boolean).join(' ').toLowerCase(); }
 function tagsClean(v){ var seen={}, o=[]; String(v||'').split(/[,;\n]+/).forEach(function(x){ x=cleanName(x); var k=x.toLowerCase(); if(x&&!seen[k]){ seen[k]=1; o.push(x); } }); return o.join(', ').slice(0,120); }
 function ctCopy(c){ var o={n:c.n,p:c.p,nt:c.nt||'',bc:c.bc||'',bk:c.bk||'',pl:c.pl||'',tg:c.tg||''}; if(c.cf&&Object.keys(c.cf).length) o.cf=c.cf; return o; }
@@ -760,6 +761,18 @@ async function putDoc0(path,patch,base){
     if(String(path).indexOf('cr/log/')===0&&e&&e.code!=='revoked'&&isNet(e)){ obAdd(path,patch,base); toast('No internet. Saved on this phone and will send when you are back online.',4500); return true; }
     return writeErr(e); }
 }
+/* A contact must live in exactly one group. If a move was interrupted and the same contact sits in two groups, remove the stray copy (the owner's phone does this quietly). */
+var healBusy=false;
+async function healSameId(){
+  if(healBusy||!accountOwner||!settingsLoaded) return; var at={};
+  Object.keys(groups||{}).forEach(function(g){ Object.keys((groups[g]||{}).ct||{}).forEach(function(i){ var c=groups[g].ct[i]; if(c&&c.n) (at[i]=at[i]||[]).push(g); }); });
+  var rem={}, n=0; Object.keys(at).forEach(function(i){ var gs=at[i]; if(gs.length<2) return; var good=gs.filter(function(g){ return g!=='none'&&whoNames(groups[g]).length; })[0]||gs.filter(function(g){ return g!=='none'; })[0]||gs[0];
+    gs.forEach(function(g){ if(g!==good){ (rem[g]=rem[g]||{ct:{}}).ct[i]=null; n++; } }); });
+  if(!n) return; healBusy=true;
+  try{ for(var g in rem){ if(await grPut(g,rem[g])){ var gg=groups[g]; if(gg&&gg.ct) Object.keys(rem[g].ct).forEach(function(i){ delete gg.ct[i]; }); } } sig=''; render(); }catch(e){}
+  healBusy=false;
+}
+setInterval(function(){ try{ healSameId(); }catch(e){} },45000);
 var grQ=Promise.resolve();
 /* Never save a duplicate phone number: runs one save at a time, re-reads the saved contacts, and drops any new or changed contact whose number already exists. */
 async function grGuard(patch){
