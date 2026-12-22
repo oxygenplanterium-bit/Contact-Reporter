@@ -34,11 +34,11 @@ function show(){
   if(ph) h+=a('tel:'+(D.ph.trim().charAt(0)==='+'?'+':'')+ph,'phone','Call','p'); if(wa) h+=a('https://wa.me/'+wa,'brand-whatsapp','WhatsApp'); if(D.em) h+=a('mailto:'+D.em,'mail','Email'); if(lm) h+=a(lm,'map-pin','Directions');
   h+='<button type="button" id="sv" class="wide">'+CE.ic('user-plus','currentColor',19)+'Save Contact</button>'; act.innerHTML=h; A.appendChild(act);
   document.getElementById('sv').onclick=function(){ var b=new Blob([CE.vcf(D,url)],{type:'text/vcard'}), u=URL.createObjectURL(b), l=document.createElement('a'); l.href=u; l.download=(String(D.n||'contact').replace(/[^A-Za-z0-9 _-]+/g,'').trim()||'contact')+'.vcf'; document.body.appendChild(l); l.click(); setTimeout(function(){ l.remove(); URL.revokeObjectURL(u); },800); };
-  if(D.ab){ var s=document.createElement('div'); s.className='sec'; s.innerHTML='<h2>About</h2><p>'+e(D.ab)+'</p>'; A.appendChild(s); }
+  if(D.ab&&D.lay!==20){ var s=document.createElement('div'); s.className='sec'; s.innerHTML='<h2>About</h2><p>'+e(D.ab)+'</p>'; A.appendChild(s); }
   var ex=(D.ex||[]).filter(function(x){ return x&&x.l&&x.v; }).slice(0,8);
   if(ex.length){ var s2=document.createElement('div'); s2.className='sec'; s2.innerHTML='<h2>More Details</h2>'+ex.map(function(x){ var hr=fix(x.v,x.t); return '<div class="x"><span>'+e(x.l)+'</span>'+(hr?'<a href="'+e(hr)+'" rel="noopener">'+e(x.v)+'</a>':'<b>'+e(x.v)+'</b>')+'</div>'; }).join(''); A.appendChild(s2); }
   var ps=(D.ph2||[]).filter(CE.okImg).slice(0,10);
-  if(ps.length){ var s3=document.createElement('div'); s3.className='sec'; s3.innerHTML='<h2>Photos</h2><div class="ph">'+ps.map(function(u,i){ return '<img src="'+e(u)+'" alt="Photo '+(i+1)+'" loading="lazy" data-i="'+i+'">'; }).join('')+'</div>'; A.appendChild(s3);
+  if(ps.length&&D.lay!==20){ var s3=document.createElement('div'); s3.className='sec'; s3.innerHTML='<h2>Photos</h2><div class="ph">'+ps.map(function(u,i){ return '<img src="'+e(u)+'" alt="Photo '+(i+1)+'" loading="lazy" data-i="'+i+'">'; }).join('')+'</div>'; A.appendChild(s3);
     var big=document.getElementById('big'); s3.addEventListener('click',function(ev){ var i=ev.target.getAttribute&&ev.target.getAttribute('data-i'); if(i==null) return; big.innerHTML='<img src="'+e(ps[+i])+'" alt="Photo">'; big.style.display='flex'; }); big.onclick=function(){ big.style.display='none'; }; }
 }
 if(!code){ msg('This Card Link Is Not Complete.'); return; }
