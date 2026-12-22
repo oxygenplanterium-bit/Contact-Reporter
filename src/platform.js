@@ -298,3 +298,20 @@ window.claude = {
     return null;
   }
 };
+
+/* Digital visiting card: save, read, photos (bucket "cards", own folder only) and the owner's card list. */
+window.crCards = {
+  async save(data, live) { await ready; const r = await sb.rpc('save_card', { p_data: data, p_live: live !== false }); if (r.error) throw mapErr(r.error); return r.data; },
+  async mine() { await ready; const r = await sb.rpc('my_card'); if (r.error) throw mapErr(r.error); return r.data || null; },
+  async list() { await ready; const r = await sb.rpc('list_cards'); if (r.error) throw mapErr(r.error); return r.data || []; },
+  async setLive(uid, live) { await ready; const r = await sb.rpc('set_card_live', { p_uid: uid, p_live: !!live }); if (r.error) throw mapErr(r.error); return true; },
+  async upload(blob, ext) {
+    await ready; const u = await sb.auth.getUser(); const id = u && u.data && u.data.user && u.data.user.id; if (!id) throw new Error('Sign in again');
+    const rb = crypto.getRandomValues(new Uint8Array(6)); let k = ''; for (let i = 0; i < 6; i++) k += rb[i].toString(16).padStart(2, '0');
+    const path = id + '/' + Date.now().toString(36) + k + '.' + (ext || 'jpg');
+    const r = await sb.storage.from('cards').upload(path, blob, { contentType: blob.type || 'image/jpeg', upsert: false });
+    if (r.error) throw mapErr(r.error);
+    return { path, url: sb.storage.from('cards').getPublicUrl(path).data.publicUrl };
+  },
+  async remove(path) { await ready; await sb.storage.from('cards').remove([path]); return true; }
+};
