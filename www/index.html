@@ -2553,6 +2553,11 @@ var dcUid=null;
 function dcEnsure(){ if(dcUid!==uid){ dcUid=uid; dcMine=null; dcTried=false; } if(dcTried||!window.crCards||!dcAllowed()) return; dcTried=true; window.crCards.mine().then(function(r){ dcMine=r; sig=''; try{ render(); }catch(e){} },function(){ dcMine=null; }); }
 function pdfGet(k){ if(pdfLib[k]) return pdfLib[k]; if(k===dcKey()&&dcMine&&dcMine.code&&dcMine.live!==false&&dcAllowed()) return {t:'My Digital Card',u:dcUrl(dcMine.code),lk:1,vc:1}; return null; }
 function pdfTitle(fid){ var d=pdfGet(fid); if(d) return d.t; return String(fid).indexOf('dc')===0?'Digital Visiting Card':'Deleted file'; }
+function dcBrandNow(){ var b=brandOn()?settings.brand:null, l=(b&&b.l)||'icon-192.png'; return {t:(b&&b.t)||'Contact Reporter',g:(b&&b.g)||'',l:l}; }
+function dcLogoAbs(l){ if(/^data:/.test(l)) return l; try{ return new URL(l,location.href).href; }catch(e){ return ''; } }
+async function dcBrandSave(old){ var n=dcBrandNow(), hb={t:n.t,g:n.g,l:''};
+  if(/^data:image\//.test(n.l)){ var k=n.l.length+':'+n.l.slice(-24); if(old&&old.k===k&&old.l){ hb.l=old.l; hb.k=k; } else { try{ var bl=await (await fetch(n.l)).blob(), u=await window.crCards.upload(bl,bl.type==='image/png'?'png':bl.type==='image/webp'?'webp':'jpg'); hb.l=u.url; hb.k=k; }catch(e){ hb.l=dcLogoAbs('icon-192.png'); } } }
+  else hb.l=dcLogoAbs(n.l); return hb; }
 function dcShrink(file,mx,q){ return new Promise(function(res,rej){ var url=URL.createObjectURL(file), im=new Image(); im.onload=function(){ var s=Math.min(1,mx/Math.max(im.width,im.height)), cv=document.createElement('canvas'); cv.width=Math.max(1,Math.round(im.width*s)); cv.height=Math.max(1,Math.round(im.height*s)); cv.getContext('2d').drawImage(im,0,0,cv.width,cv.height); URL.revokeObjectURL(url); cv.toBlob(function(b){ if(b) res(b); else rej(new Error('x')); },'image/jpeg',q); }; im.onerror=function(){ URL.revokeObjectURL(url); rej(new Error('x')); }; im.src=url; }); }
 function dcPath(u){ var i=String(u||'').indexOf('/cards/'); return i<0?'':u.slice(i+7); }
 function dcSw(label,on,fn){ var l=mk('label','sw'), i=document.createElement('input'); i.type='checkbox'; i.checked=!!on; i.setAttribute('role','switch'); i.setAttribute('aria-label',label); l.style.cssText+=';margin:0'; l.append(mk('span',null,label),i,document.createElement('i')); l.firstChild.style.cssText='font-weight:700;flex:1'; i.addEventListener('change',function(){ fn(i.checked,i); }); return l; }
@@ -2573,10 +2578,10 @@ function dcUserCard(body){
   var b=btn('My Digital Card',dcEdit,'primary'); b.className+=' bigbtn'; b.style.cssText+=';width:100%'; c.append(mk('b',null,'Digital Visiting Card'),mk('p','pmeta','Design your card and share it with your contacts.'),b); body.append(c);
 }
 var dcE=null;
-function dcDefault(){ var m=me||{}; return {n:m.n||'',rl:'',co:'',ph:m.ph||'',em:'',web:'',ab:'',loc:{on:false,v:'',lb:''},lay:0,pal:0,own:{hd:'#3B2A4D',bg:'#F8F3EA',ac:'#C79A5B',fg:'#2A2030'},f:'',img:'',ex:[],ph2:[],saved:[]}; }
+function dcDefault(){ var m=me||{}; return {n:m.n||'',rl:'',co:'',ph:m.ph||'',em:'',web:'',ab:'',loc:{on:false,v:'',lb:''},lay:20,pal:10,hb:null,own:{hd:'#3B2A4D',bg:'#F8F3EA',ac:'#C79A5B',fg:'#2A2030'},f:'',img:'',ex:[],ph2:[],saved:[]}; }
 function dcClean(E){ var o={}, s=function(v,n){ return String(v==null?'':v).trim().slice(0,n); };
   o.n=s(E.n,60); o.rl=s(E.rl,60); o.co=s(E.co,60); o.ph=s(E.ph,20); o.em=s(E.em,80); o.web=s(E.web,120); o.ab=s(E.ab,300);
-  var l=E.loc||{}; o.loc={on:!!l.on,v:s(l.v,300),lb:s(l.lb,40)}; o.lay=Math.max(0,Math.min(19,+E.lay||0)); o.pal=E.pal==='own'?'own':Math.max(0,Math.min(9,+E.pal||0)); var w=E.own||{}; o.own={hd:w.hd,bg:w.bg,ac:w.ac,fg:w.fg}; o.f=['pf','cg','dm'].indexOf(E.f)<0?'':E.f; o.img=CardEngine.okImg(E.img)?E.img:'';
+  var l=E.loc||{}; o.loc={on:!!l.on,v:s(l.v,300),lb:s(l.lb,40)}; o.lay=Math.max(0,Math.min(20,+E.lay||0)); o.pal=E.pal==='own'?'own':Math.max(0,Math.min(10,+E.pal||0)); var hb=E.hb||{}; o.hb={t:s(hb.t,60),g:s(hb.g,80),l:CardEngine.okImg(hb.l)?hb.l:'',k:s(hb.k,60)}; var w=E.own||{}; o.own={hd:w.hd,bg:w.bg,ac:w.ac,fg:w.fg}; o.f=['pf','cg','dm'].indexOf(E.f)<0?'':E.f; o.img=CardEngine.okImg(E.img)?E.img:'';
   o.ex=(E.ex||[]).filter(function(x){ return x&&s(x.l,1)&&s(x.v,1); }).slice(0,8).map(function(x){ return {l:s(x.l,30),v:s(x.v,120),t:['text','phone','email','link'].indexOf(x.t)<0?'text':x.t}; });
   o.ph2=(E.ph2||[]).filter(CardEngine.okImg).slice(0,10);
   o.saved=(E.saved||[]).slice(0,20).map(function(d){ return {nm:s(d.nm,24),lay:d.lay,pal:d.pal,own:d.own,f:d.f||'',img:CardEngine.okImg(d.img)?d.img:''}; });
@@ -2584,7 +2589,7 @@ function dcClean(E){ var o={}, s=function(v,n){ return String(v==null?'':v).trim
 async function dcEdit(){
   if(!window.crCards||!window.CardEngine){ toast('The card is not ready. Refresh the app.'); return; }
   if(!dcMine){ try{ dcMine=await window.crCards.mine(); }catch(e){ toast('Run docs/DIGITAL_CARD.sql in Supabase first',5000); return; } }
-  var CE=window.CardEngine, E=Object.assign(dcDefault(),(dcMine&&dcMine.data)||{}); E.loc=Object.assign({on:false,v:'',lb:''},E.loc||{}); E.own=Object.assign(dcDefault().own,E.own||{}); E.ex=(E.ex||[]).slice(); E.ph2=(E.ph2||[]).slice(); E.saved=(E.saved||[]).slice();
+  var CE=window.CardEngine, E=Object.assign(dcDefault(),(dcMine&&dcMine.data)||{}); E.loc=Object.assign({on:false,v:'',lb:''},E.loc||{}); E.own=Object.assign(dcDefault().own,E.own||{}); E.ex=(E.ex||[]).slice(); E.ph2=(E.ph2||[]).slice(); E.saved=(E.saved||[]).slice(); (function(){ var n=dcBrandNow(); E.hb={t:n.t,g:n.g,l:dcLogoAbs(n.l),k:E.hb&&E.hb.k,old:E.hb&&E.hb.l}; })();
   var live=dcMine?dcMine.live!==false:true, code=dcMine&&dcMine.code||'', r=dlg('dlgCard'), d=r[0], b=r[1]; d.style.maxWidth='520px'; d.style.width='96vw';
   function url(){ return code?dcUrl(code):'https://example.com/card'; }
   b.append(mk('h2',null,'My Digital Card'));
@@ -2619,7 +2624,7 @@ async function dcEdit(){
   b.append(pg,pa,pf); paintPh();
   H('Save And Share'); b.append(dcSw('Card Link Is Active',live,function(on){ live=on; }));
   var shw=mk('div'); shw.style.cssText='display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px';
-  var sv=btn('Save Card',async function(){ sv.disabled=true; var D=dcClean(E); try{ var cd=await window.crCards.save(D,live); code=cd; dcMine={code:cd,live:live,data:D}; sig=''; upd(); toast('Card saved'); try{ render(); }catch(e){} }catch(e){ var m=String(e&&e.message||e); toast(/switched_off/.test(m)?'The Digital Card is switched off':/not_allowed/.test(m)?'You do not have access to the Digital Card':'Could not save. Run docs/DIGITAL_CARD.sql in Supabase first.',5000); } sv.disabled=false; },'primary'); sv.style.gridColumn='1/3';
+  var sv=btn('Save Card',async function(){ sv.disabled=true; try{ E.hb=await dcBrandSave({l:(dcMine&&dcMine.data&&dcMine.data.hb&&dcMine.data.hb.l)||'',k:(dcMine&&dcMine.data&&dcMine.data.hb&&dcMine.data.hb.k)||''}); }catch(e){} var D=dcClean(E); try{ var cd=await window.crCards.save(D,live); code=cd; dcMine={code:cd,live:live,data:D}; sig=''; upd(); toast('Card saved'); try{ render(); }catch(e){} }catch(e){ var m=String(e&&e.message||e); toast(/switched_off/.test(m)?'The Digital Card is switched off':/not_allowed/.test(m)?'You do not have access to the Digital Card':'Could not save. Run docs/DIGITAL_CARD.sql in Supabase first.',5000); } sv.disabled=false; },'primary'); sv.style.gridColumn='1/3';
   function need(fn){ return function(){ if(!code){ toast('Tap Save Card first'); return; } fn(); }; }
   function msg(){ return 'Hello, this is my Digital Visiting Card: '+url(); }
   var s1=btn('Share Card Link',need(async function(){ if(navigator.share){ try{ await navigator.share({title:(E.n||'My')+' Digital Card',text:msg()}); }catch(e){} } else { try{ await navigator.clipboard.writeText(msg()); toast('Link copied'); }catch(e){ prompt('Copy this link:',url()); } } }),''),
