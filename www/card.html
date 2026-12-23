@@ -8,6 +8,7 @@
 .act a,.act button{display:flex;align-items:center;justify-content:center;gap:8px;min-height:48px;border-radius:14px;border:1.5px solid #1b4332;background:#fff;color:#1b4332;font:inherit;font-weight:700;text-decoration:none;cursor:pointer;padding:8px}
 .act .p{background:#1b4332;color:#fff}.act .wide{grid-column:1/3}
 .sec{background:#fff;border-radius:16px;padding:14px;margin:14px 0;box-shadow:0 1px 3px rgba(0,0,0,.08)}
+.mapbtn{flex:1;text-align:center;padding:12px 8px;border-radius:12px;background:#1b4332;color:#fff;font-weight:700;text-decoration:none;font-size:.95rem}.mapbtn.alt{background:#fff;color:#1b4332;border:1.5px solid #1b4332}
 .sec h2{margin:0 0 8px;font-size:1rem;color:#1b4332}.sec p{margin:0;white-space:pre-wrap;overflow-wrap:anywhere}
 .x{display:flex;justify-content:space-between;gap:10px;padding:8px 0;border-top:1px solid #eee}.x:first-of-type{border-top:0}.x span{color:#666}.x b,.x a{overflow-wrap:anywhere;text-align:right;color:#1b4332}
 .ph{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}.ph img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:10px;cursor:pointer}
@@ -35,6 +36,17 @@ function show(){
   if(ph) h+=a('tel:'+(D.ph.trim().charAt(0)==='+'?'+':'')+ph,'phone','Call','p'); if(wa) h+=a('https://wa.me/'+wa,'brand-whatsapp','WhatsApp'); if(D.em) h+=a('mailto:'+D.em,'mail','Email'); if(lm) h+=a(lm,'map-pin','Directions');
   h+='<button type="button" id="sv" class="wide">'+CE.ic('user-plus','currentColor',19)+'Save Contact</button>'; act.innerHTML=h; A.appendChild(act);
   document.getElementById('sv').onclick=function(){ var b=new Blob([CE.vcf(D,url)],{type:'text/vcard'}), u=URL.createObjectURL(b), l=document.createElement('a'); l.href=u; l.download=(String(D.n||'contact').replace(/[^A-Za-z0-9 _-]+/g,'').trim()||'contact')+'.vcf'; document.body.appendChild(l); l.click(); setTimeout(function(){ l.remove(); URL.revokeObjectURL(u); },800); };
+  (function(){ var L=D.loc||{}, v=(L.on&&L.v)?String(L.v).trim():'', q='', dest='', open2=lm;
+    if(!v&&D.ad){ v=String(D.ad).trim(); } if(!v) return;
+    var m=v.match(/@(-?\d+\.\d+),(-?\d+\.\d+)/)||v.match(/[?&](?:q|query|ll|destination|daddr)=(-?\d+\.\d+)(?:,|%2C)(-?\d+\.\d+)/i)||v.match(/!3d(-?\d+\.\d+)!4d(-?\d+\.\d+)/);
+    if(m){ q=m[1]+','+m[2]; dest=q; } else if(!CE.okLink(v)){ q=v; dest=v; }
+    var dir=dest?'https://www.google.com/maps/dir/?api=1&destination='+encodeURIComponent(dest):(CE.okLink(v)?v:open2);
+    var s5=document.createElement('div'); s5.className='sec'; var h5='<h2>'+e((L.on&&L.lb)||'Location')+'</h2>';
+    if(q) h5+='<iframe title="Map" loading="lazy" referrerpolicy="no-referrer-when-downgrade" style="width:100%;height:220px;border:0;border-radius:12px;display:block" src="https://maps.google.com/maps?q='+encodeURIComponent(q)+'&z=15&output=embed"></iframe>';
+    else if(D.ad&&L.on) h5+='<iframe title="Map" loading="lazy" style="width:100%;height:220px;border:0;border-radius:12px;display:block" src="https://maps.google.com/maps?q='+encodeURIComponent(D.ad)+'&z=15&output=embed"></iframe>';
+    if(D.ad) h5+='<p style="margin:8px 0">'+e(D.ad)+'</p>';
+    h5+='<div style="display:flex;gap:8px;margin-top:10px"><a class="mapbtn" href="'+e(dir)+'" target="_blank" rel="noopener">Get Directions</a><a class="mapbtn alt" href="'+e(open2||dir)+'" target="_blank" rel="noopener">Open In Google Maps</a></div>';
+    s5.innerHTML=h5; A.appendChild(s5); })();
   if(D.ab&&D.lay!==20){ var s=document.createElement('div'); s.className='sec'; s.innerHTML='<h2>About</h2><p>'+e(D.ab)+'</p>'; A.appendChild(s); }
   var so=(D.so||[]).map(function(x){ return x&&{k:x.k,u:CE.socFix(x.u)}; }).filter(function(x){ return x&&x.u; }).slice(0,8);
   if(so.length&&D.lay!==20){ var s4=document.createElement('div'); s4.className='sec'; s4.innerHTML='<h2>Follow Me</h2><div style="display:flex;gap:10px;flex-wrap:wrap">'+so.map(function(x){ return '<a href="'+e(x.u)+'" target="_blank" rel="noopener" aria-label="'+e(x.k)+'" style="width:44px;height:44px;border-radius:50%;border:1.5px solid #1b4332;display:flex;align-items:center;justify-content:center;color:#1b4332">'+CE.ic(CE.socIc(x.k),'#1b4332',22)+'</a>'; }).join('')+'</div>'; A.appendChild(s4); }
