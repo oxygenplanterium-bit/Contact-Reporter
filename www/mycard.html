@@ -67,9 +67,9 @@ function cardUrl(){ return new URL('card.html?c='+st.mine.code,location.href).hr
 function draw(){
   A.textContent=''; A.append(head()); var w=mk('div','w'); A.append(w);
   if(st.tab==='acct'){ var b=mk('div','box'); b.append(mk('b',null,(st.doc&&st.doc.n)||'Account'),mk('p','pmeta',(st.doc&&st.doc.ph)||'')); var r=btn('Refresh App',function(){ location.reload(); },''); r.className+=' bigbtn'; var o=btn('Sign Out',async function(){ await window.crAuth.signOut(); location.reload(); },'danger'); o.className+=' bigbtn'; o.style.marginTop='8px'; b.append(r,o); w.append(b); }
-  else if(!st.mine||!st.mine.data||!st.mine.code){ var b2=mk('div','box'); b2.append(mk('h2',null,'Make Your Card'),mk('p','pmeta','Choose a design, add your details and photos, then share your card with anyone.')); var c=btn('Create My Card',function(){ ed.edit(); },'primary'); c.className+=' bigbtn'; b2.append(c); w.append(b2); }
+  else if(!st.mine||!st.mine.data||!st.mine.code){ var b2=mk('div','box'); b2.append(mk('h2',null,'Make Your Card'),mk('p','pmeta','Choose a design, add your details and photos, then share your card with anyone.')); var c=btn('Create My Card',function(){ ed.settings(); },'primary'); c.className+=' bigbtn'; b2.append(c); w.append(b2); }
   else { var D=st.mine.data, url=cardUrl(), ce=CE.cardEl(D,url); w.append(ce.el); ce.fit(); window.addEventListener('resize',ce.fit); w.append(Object.assign(mk('p','pmeta','Tap the card to flip it.'),{style:'text-align:center'}));
-    var act=mk('div','act'); var e1=btn('Edit Card',function(){ ed.edit(); },'primary'); e1.className+=' wide'; var msg='Hello, this is my Digital Visiting Card: '+url;
+    var act=mk('div','act'); var e1=btn('Edit Card',function(){ ed.settings(); },'primary'); e1.className+=' wide'; var msg='Hello, this is my Digital Visiting Card: '+url;
     act.append(e1,btn('Share Card Link',async function(){ if(navigator.share){ try{ await navigator.share({title:(D.n||'My')+' Digital Card',text:msg}); }catch(e){} } else { try{ await navigator.clipboard.writeText(msg); toast('Link copied'); }catch(e){ prompt('Copy this link:',url); } } },''),btn('Share On WhatsApp',function(){ waShare(msg); },''),
       btn('Show QR',function(){ var q=dlg('dlgQr'),qd=q[0],qb=q[1]; qb.append(mk('h2',null,'Scan To Save My Card')); var x=mk('div'); x.style.cssText='background:#fff;padding:14px;display:flex;justify-content:center'; x.innerHTML=CE.qrSvg(url,'#111',250); qb.append(x); var cl=btn('Close',function(){ qd.close(); },''); cl.className+=' bigbtn'; cl.style.marginTop='10px'; qb.append(cl); openDlg(qd); },''),
       btn('Open My Card Page',function(){ window.open(url,'_blank','noopener'); },'')); w.append(act); }
@@ -87,7 +87,7 @@ async function enter(user){
     if(cfg.on!==true){ screen('Digital Card Is Switched Off','The Digital Visiting Card is not available right now.',[rf,so]); return; }
     if(!owner&&!eff(doc,cfg)){ screen('No Access','The owner has not given you the Digital Visiting Card yet.',[rf,so]); return; }
     ed=window.CardEditor(H()); try{ st.mine=await window.crCards.mine(); }catch(e){ st.mine=null; toast('Could not load your card. Check your internet.',4000); }
-    draw(); if(!st.mine) setTimeout(function(){ ed.edit(); },300);
+    draw(); if(!st.mine) setTimeout(function(){ ed.settings(); },300);
   }catch(e){ screen('Could Not Load','Check your internet and try again.',[btn('Try Again',function(){ enter(user); },'primary')]); }
 }
 window.crAuth.onChange(function(s){ if(s&&s.user){ if(!st.user||st.user.id!==s.user.id) enter(s.user); } else if(st.user){ st.user=null; loginUI(); } });
