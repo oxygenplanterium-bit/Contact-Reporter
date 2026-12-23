@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Digital Visiting Card</title><meta name="robots" content="noindex"><meta name="theme-color" content="#1F3A5F">
+<link rel="manifest" href="mycard.webmanifest"><link rel="icon" href="card-icon-192.png"><link rel="apple-touch-icon" href="card-icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="My Card">
+<style>
+:root{--line:#d9dee5;--navy:#1F3A5F}
+*{box-sizing:border-box}body{margin:0;font:16px/1.4 system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;background:#F4F6F8;color:#14202e;padding-bottom:76px}
+.top{background:var(--navy);color:#fff;padding:calc(12px + env(safe-area-inset-top)) 16px 12px;display:flex;align-items:center;gap:10px;position:sticky;top:0;z-index:5}
+.top b{font-size:1.1rem}.ic{width:30px;height:30px;border-radius:8px;background:#fff;color:var(--navy);display:flex;align-items:center;justify-content:center;font-weight:700}
+.w{max-width:460px;margin:0 auto;padding:14px}
+.btn{font:inherit;padding:10px 14px;border:1.5px solid var(--navy);border-radius:12px;background:#fff;color:var(--navy);font-weight:700;cursor:pointer}
+.btn.small{padding:7px 10px;font-size:.88rem}.btn.primary{background:var(--navy);color:#fff}.btn.danger{border-color:#b3261e;color:#b3261e}.bigbtn{width:100%;min-height:46px}
+.btn:disabled{opacity:.5}
+label.f{display:block;margin:8px 0}label.f span{display:block;font-size:.85rem;color:#52606f;margin-bottom:3px}
+input[type=text],input[type=email],input[type=tel],input[type=password],input[type=search],textarea,select{width:100%;padding:10px;border:1px solid #9aa7b6;border-radius:10px;font:inherit;background:#fff;color:inherit}
+.pmeta{color:#52606f;font-size:.86rem;margin:4px 0}
+.sw{display:flex;align-items:center;gap:10px;position:relative;margin:6px 0}.sw input{position:absolute;right:0;width:46px;height:26px;opacity:0;margin:0;z-index:1;cursor:pointer}
+.sw i{flex:none;width:46px;height:26px;border-radius:99px;background:#c5ccd6;position:relative;transition:.15s;margin-left:auto}.sw i::after{content:'';position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;transition:.15s}
+.sw input:checked+i{background:var(--navy)}.sw input:checked+i::after{left:23px}
+dialog{border:0;border-radius:16px;padding:0;max-width:520px;width:96vw;max-height:92vh;overflow:auto}dialog::backdrop{background:rgba(0,0,0,.5)}.dbody{padding:16px}
+dialog h2{margin:0 0 8px;font-size:1.25rem}h3{margin:16px 0 6px}
+.bot{position:fixed;left:0;right:0;bottom:0;display:flex;gap:8px;padding:8px 12px calc(8px + env(safe-area-inset-bottom));background:#fff;border-top:1px solid var(--line)}
+.bot button{flex:1;border:0;border-radius:12px;padding:10px;font:inherit;font-weight:700;background:#eef1f5;color:#52606f}.bot button.on{background:var(--navy);color:#fff}
+#toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:#14202e;color:#fff;padding:10px 14px;border-radius:12px;max-width:90%;display:none;z-index:99;text-align:center}
+.box{background:#fff;border:1px solid var(--line);border-radius:14px;padding:16px;margin:14px 0}
+.msg{text-align:center;padding:40px 18px}.act{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}.act .wide{grid-column:1/3}
+#login{max-width:380px;margin:0 auto;padding:60px 18px}#login h1{font-size:1.4rem;text-align:center;margin:10px 0 2px}#login p{text-align:center;color:#52606f;margin:0 0 16px}
+#login .logo{width:60px;height:60px;border-radius:16px;background:var(--navy);color:#fff;margin:0 auto;display:flex;align-items:center;justify-content:center;font-size:30px}
+#lmsg{color:#b3261e;min-height:1.2em;font-size:.9rem;margin:6px 0}
+</style></head><body>
+<div id="app"><div class="msg">Loading...</div></div><div id="toast" role="status"></div>
+<script src="card-engine.js"></script><script src="card-editor.js"></script><script src="mycard.js"></script>
+<script>
+(function(){
+var A=document.getElementById('app'), CE=window.CardEngine, armed={}, st={tab:'card',mine:null,user:null,doc:null}, ed=null, ver=0;
+function mk(t,c,x){ var e=document.createElement(t); if(c) e.className=c; if(x!=null) e.textContent=x; return e; }
+function mkIn(type,ph,v){ var i=document.createElement('input'); i.type=type; if(ph) i.placeholder=ph; if(v!==undefined) i.value=v; return i; }
+function fld(t,el){ var l=mk('label','f'); l.append(mk('span',null,t),el); return l; }
+function btn(label,fn,cls){ var b=mk('button','btn small'+(cls?' '+cls:''),label); b.type='button'; b.addEventListener('click',fn); return b; }
+function dlg(id){ var d=document.getElementById(id); if(!d){ d=document.createElement('dialog'); d.id=id; document.body.append(d); d.addEventListener('click',function(e){ if(e.target===d) d.close(); }); } d.textContent=''; var b=mk('div','dbody'); d.append(b); return [d,b]; }
+function openDlg(d){ if(!d.open) d.showModal(); }
+function arm(b,key,label,fn){ if(!armed[key]){ armed[key]=true; b.textContent='Tap again to confirm'; setTimeout(function(){ armed[key]=false; b.textContent=label; },4000); return; } armed[key]=false; b.textContent=label; fn(); }
+function cleanName(s){ return String(s||'').trim().replace(/\s+/g,' '); }
+var tt; function toast(m,ms){ var t=document.getElementById('toast'); t.textContent=m; t.style.display='block'; clearTimeout(tt); tt=setTimeout(function(){ t.style.display='none'; },ms||2600); }
+function rcHelp(title,lines){ var r=dlg('dlgHelp'),d=r[0],b=r[1]; b.append(mk('h2',null,title)); (typeof lines==='string'?[lines]:lines).forEach(function(x){ b.append(mk('p',null,x)); }); var c=btn('Close',function(){ d.close(); },''); c.className+=' bigbtn'; b.append(c); openDlg(d); }
+function waShare(m){ try{ window.open('https://wa.me/?text='+encodeURIComponent(m),'_blank','noopener'); }catch(e){} }
+function eff(u,c){ var k=u.pk||(u.src==='card'?'dc':''); if(k==='dc'||k==='both') return true; if(k==='cr') return false; if(u.dc===true) return true; if(u.dc===false) return false; return u.rl==='su'?c.s===true:u.mn===true?c.c===true:c.u===true; }
+function head(){ var h=mk('div','top'); var i=mk('div','ic'); i.innerHTML=CE.ic('ti-user',"#1F3A5F",18); h.append(i,mk('b',null,st.tab==='acct'?'Account':'My Digital Card')); return h; }
+function screen(title,text,btns){ A.textContent=''; var w=mk('div','msg'); w.append(mk('h2',null,title),mk('p','pmeta',text)); (btns||[]).forEach(function(b){ w.append(b); }); A.append(w); }
+function loginUI(){
+  A.textContent=''; var w=mk('form'); w.id='login'; w.noValidate=true; var lg=mk('div','logo'); lg.innerHTML=CE.ic('ti-user','#fff',30); var nm=mkIn('text','Your name'); nm.hidden=true; nm.autocomplete='name';
+  var ph=mkIn('tel','Phone number'); ph.autocomplete='username'; var p1=mkIn('password','Password'), p2=mkIn('password','Type the password again'); p2.hidden=true; var msg=mk('div'); msg.id='lmsg'; msg.setAttribute('role','alert');
+  var go=mk('button','btn primary bigbtn','Sign In'); go.type='submit'; var sw=mk('button','btn bigbtn','Create New Account'); sw.type='button'; sw.style.marginTop='8px'; var up=false;
+  [nm,ph,p1,p2].forEach(function(i){ i.style.marginBottom='8px'; });
+  sw.addEventListener('click',function(){ up=!up; nm.hidden=p2.hidden=!up; go.textContent=up?'Create Account':'Sign In'; sw.textContent=up?'I Already Have An Account':'Create New Account'; msg.textContent=''; });
+  w.append(lg,mk('h1',null,'Digital Visiting Card'),mk('p',null,'Sign in to your card'),nm,ph,p1,p2,msg,go,sw,mk('p','pmeta','New here? Create an account with your phone number. The owner approves it before you can use the card.'));
+  w.addEventListener('submit',async function(e){ e.preventDefault(); msg.textContent=''; var who=ph.value.trim(), pw=p1.value; if(!who||!window.crAuth.phoneOk(who)){ msg.textContent='Enter a valid 10 digit phone number.'; return; } if(!pw){ msg.textContent='Enter your password.'; return; }
+    try{ if(up){ var n=cleanName(nm.value); if(!n){ msg.textContent='Enter your name.'; return; } if(pw.length<6){ msg.textContent='The password needs at least 6 characters.'; return; } if(pw!==p2.value){ msg.textContent='The two passwords do not match.'; return; } var r=await window.crAuth.signUp(who,pw,n); if(r.error){ msg.textContent=/registered|exists/i.test(r.error.message)?'This phone number already has an account.':'Could not create the account.'; return; } if(!r.data.session) msg.textContent='Account created. Please sign in.'; }
+      else { var r2=await window.crAuth.signIn(who,pw); if(r2.error) msg.textContent=/fetch|network/i.test(r2.error.message)?'No internet connection.':'Wrong phone number or password.'; } }catch(x){ msg.textContent='No internet connection.'; } });
+  A.append(w);
+}
+function H(){ return {mk:mk,mkIn:mkIn,fld:fld,btn:btn,dlg:dlg,openDlg:openDlg,arm:arm,cleanName:cleanName,toast:toast,rcHelp:rcHelp,waShare:waShare,neutral:true,
+  me:function(){ var u=st.user||{}, m=u.user_metadata||{}; return {n:(st.doc&&st.doc.n)||m.name||'',ph:(st.doc&&st.doc.ph)||m.phone||''}; }, brand:function(){ return null; },
+  getMine:function(){ return st.mine; }, setMine:function(m){ st.mine=m; }, refresh:function(){ draw(); }}; }
+function cardUrl(){ return new URL('card.html?c='+st.mine.code,location.href).href; }
+function draw(){
+  A.textContent=''; A.append(head()); var w=mk('div','w'); A.append(w);
+  if(st.tab==='acct'){ var b=mk('div','box'); b.append(mk('b',null,(st.doc&&st.doc.n)||'Account'),mk('p','pmeta',(st.doc&&st.doc.ph)||'')); var r=btn('Refresh App',function(){ location.reload(); },''); r.className+=' bigbtn'; var o=btn('Sign Out',async function(){ await window.crAuth.signOut(); location.reload(); },'danger'); o.className+=' bigbtn'; o.style.marginTop='8px'; b.append(r,o); w.append(b); }
+  else if(!st.mine||!st.mine.data||!st.mine.code){ var b2=mk('div','box'); b2.append(mk('h2',null,'Make Your Card'),mk('p','pmeta','Choose a design, add your details and photos, then share your card with anyone.')); var c=btn('Create My Card',function(){ ed.edit(); },'primary'); c.className+=' bigbtn'; b2.append(c); w.append(b2); }
+  else { var D=st.mine.data, url=cardUrl(), ce=CE.cardEl(D,url); w.append(ce.el); ce.fit(); window.addEventListener('resize',ce.fit); w.append(Object.assign(mk('p','pmeta','Tap the card to flip it.'),{style:'text-align:center'}));
+    var act=mk('div','act'); var e1=btn('Edit Card',function(){ ed.edit(); },'primary'); e1.className+=' wide'; var msg='Hello, this is my Digital Visiting Card: '+url;
+    act.append(e1,btn('Share Card Link',async function(){ if(navigator.share){ try{ await navigator.share({title:(D.n||'My')+' Digital Card',text:msg}); }catch(e){} } else { try{ await navigator.clipboard.writeText(msg); toast('Link copied'); }catch(e){ prompt('Copy this link:',url); } } },''),btn('Share On WhatsApp',function(){ waShare(msg); },''),
+      btn('Show QR',function(){ var q=dlg('dlgQr'),qd=q[0],qb=q[1]; qb.append(mk('h2',null,'Scan To Save My Card')); var x=mk('div'); x.style.cssText='background:#fff;padding:14px;display:flex;justify-content:center'; x.innerHTML=CE.qrSvg(url,'#111',250); qb.append(x); var cl=btn('Close',function(){ qd.close(); },''); cl.className+=' bigbtn'; cl.style.marginTop='10px'; qb.append(cl); openDlg(qd); },''),
+      btn('Open My Card Page',function(){ window.open(url,'_blank','noopener'); },'')); w.append(act); }
+  var bar=mk('div','bot'); [['card','My Card'],['acct','Account']].forEach(function(t){ var x=mk('button',st.tab===t[0]?'on':'',t[1]); x.type='button'; x.addEventListener('click',function(){ st.tab=t[0]; draw(); }); bar.append(x); }); A.append(bar);
+}
+async function enter(user){
+  var my=++ver; st.user=user; var owner=window.crAuth.isOwner(user);
+  try{
+    var doc=owner?{n:'Owner',st:'ok'}:await window.crAuth.myDoc(user.id), m=user.user_metadata||{};
+    if(!doc&&!owner){ try{ await window.crAuth.createDoc(user.id,m.name,m.phone); }catch(e){} doc=await window.crAuth.myDoc(user.id); }
+    if(my!==ver) return; st.doc=doc||{};
+    var rf=btn('Check Again',function(){ enter(user); },'primary'), so=btn('Sign Out',async function(){ await window.crAuth.signOut(); location.reload(); },''); so.style.marginLeft='8px';
+    if(!owner&&(!doc||doc.st!=='ok')){ screen('Waiting For Approval','Your account is waiting for the owner to approve it. Tap Check Again later.',[rf,so]); return; }
+    var cfg=(await window.crAuth.settings()).dcard||{};
+    if(cfg.on!==true){ screen('Digital Card Is Switched Off','The Digital Visiting Card is not available right now.',[rf,so]); return; }
+    if(!owner&&!eff(doc,cfg)){ screen('No Access','The owner has not given you the Digital Visiting Card yet.',[rf,so]); return; }
+    ed=window.CardEditor(H()); try{ st.mine=await window.crCards.mine(); }catch(e){ st.mine=null; toast('Could not load your card. Check your internet.',4000); }
+    draw(); if(!st.mine) setTimeout(function(){ ed.edit(); },300);
+  }catch(e){ screen('Could Not Load','Check your internet and try again.',[btn('Try Again',function(){ enter(user); },'primary')]); }
+}
+window.crAuth.onChange(function(s){ if(s&&s.user){ if(!st.user||st.user.id!==s.user.id) enter(s.user); } else if(st.user){ st.user=null; loginUI(); } });
+window.crAuth.session().then(function(s){ if(s&&s.user) enter(s.user); else loginUI(); });
+})();
+</script></body></html>

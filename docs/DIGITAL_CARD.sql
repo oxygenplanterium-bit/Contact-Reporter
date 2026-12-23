@@ -42,7 +42,7 @@ create or replace function public.save_card(p_data jsonb, p_live boolean default
 language plpgsql security definer set search_path = public as $$
 declare c text; i int := 0;
 begin
-  if auth.uid() is null or not (public.is_owner() or (public.is_ok() and public.dcard_allowed(auth.uid()))) then raise exception 'not_allowed'; end if;
+  if auth.uid() is null or not (public.is_owner() or public.dcard_allowed(auth.uid())) then raise exception 'not_allowed'; end if;
   if not public.dcard_on() then raise exception 'switched_off'; end if;
   if octet_length(p_data::text) > 20000 then raise exception 'too_big'; end if;
   select code into c from public.cards where uid = auth.uid();
@@ -100,6 +100,6 @@ on conflict (id) do update set public = true, file_size_limit = 700000, allowed_
 drop policy if exists cards_ins on storage.objects;
 drop policy if exists cards_upd on storage.objects;
 drop policy if exists cards_del on storage.objects;
-create policy cards_ins on storage.objects for insert to authenticated with check (bucket_id = 'cards' and (storage.foldername(name))[1] = auth.uid()::text and (public.is_ok() or public.is_owner()));
+create policy cards_ins on storage.objects for insert to authenticated with check (bucket_id = 'cards' and (storage.foldername(name))[1] = auth.uid()::text and (public.is_owner() or public.dcard_allowed(auth.uid())));
 create policy cards_upd on storage.objects for update to authenticated using (bucket_id = 'cards' and (storage.foldername(name))[1] = auth.uid()::text);
 create policy cards_del on storage.objects for delete to authenticated using (bucket_id = 'cards' and ((storage.foldername(name))[1] = auth.uid()::text or public.is_owner()));

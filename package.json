@@ -4,7 +4,7 @@
   "private": true,
   "description": "Contact Reporter - contact book, calls and call reports (Capacitor + Supabase)",
   "scripts": {
-    "build:web": "esbuild src/platform.js --bundle --minify --format=iife --target=es2019 --outfile=www/platform.js && esbuild src/pdflib.js --bundle --minify --format=iife --target=es2019 --outfile=www/pdflib.js"
+    "build:web": "esbuild src/platform.js --bundle --minify --format=iife --target=es2019 --outfile=www/platform.js && esbuild src/pdflib.js --bundle --minify --format=iife --target=es2019 --outfile=www/pdflib.js && esbuild src/mycard.js --bundle --minify --format=iife --target=es2019 --outfile=www/mycard.js"
   },
   "dependencies": {
     "@capacitor/android": "^6.1.2",
