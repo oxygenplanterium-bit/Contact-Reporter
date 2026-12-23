@@ -24,17 +24,20 @@ function e(s){ return CE.esc(s); }
 function mapUrl(l){ if(!l||!l.on||!l.v) return ''; if(CE.okLink(l.v)) return l.v; return 'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(l.v); }
 function fix(u,t){ if(t==='phone') return 'tel:'+String(u).replace(/[^\d+]/g,''); if(t==='email') return 'mailto:'+u; if(t==='link'){ u=/^https?:/i.test(u)?u:'https://'+u; return CE.okLink(u)?u:''; } return ''; }
 function show(){
+  CE.live=true;
   var url=location.origin+location.pathname+'?c='+code, h='';
   CE.ensureCss(); document.title=(D.n||'Digital')+' - Visiting Card'; var th=CE.theme(D); document.body.style.background=th.hd;
   A.innerHTML=''; var host=document.createElement('div'); A.appendChild(host);
   var ce=CE.cardEl(D,url); host.appendChild(ce.el); ce.fit(); window.addEventListener('resize',ce.fit);
   var hint=document.createElement('div'); hint.className='hint'; hint.style.color='rgba(255,255,255,.75)'; hint.textContent='Tap The Card To Flip'; A.appendChild(hint);
-  var ph=CE.digits(D.ph), wa=CE.waNum(D.ph), lm=mapUrl(D.loc), act=document.createElement('div'); act.className='act';
+  var ph=CE.digits(D.ph), wa=CE.waNum(D.ph), lm=mapUrl(D.loc)||(D.ad?'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(D.ad):''), act=document.createElement('div'); act.className='act';
   function a(href,ic,tx,cls){ return '<a class="'+(cls||'')+'" href="'+e(href)+'" rel="noopener">'+CE.ic(ic,'currentColor',19)+''+e(tx)+'</a>'; }
   if(ph) h+=a('tel:'+(D.ph.trim().charAt(0)==='+'?'+':'')+ph,'phone','Call','p'); if(wa) h+=a('https://wa.me/'+wa,'brand-whatsapp','WhatsApp'); if(D.em) h+=a('mailto:'+D.em,'mail','Email'); if(lm) h+=a(lm,'map-pin','Directions');
   h+='<button type="button" id="sv" class="wide">'+CE.ic('user-plus','currentColor',19)+'Save Contact</button>'; act.innerHTML=h; A.appendChild(act);
   document.getElementById('sv').onclick=function(){ var b=new Blob([CE.vcf(D,url)],{type:'text/vcard'}), u=URL.createObjectURL(b), l=document.createElement('a'); l.href=u; l.download=(String(D.n||'contact').replace(/[^A-Za-z0-9 _-]+/g,'').trim()||'contact')+'.vcf'; document.body.appendChild(l); l.click(); setTimeout(function(){ l.remove(); URL.revokeObjectURL(u); },800); };
   if(D.ab&&D.lay!==20){ var s=document.createElement('div'); s.className='sec'; s.innerHTML='<h2>About</h2><p>'+e(D.ab)+'</p>'; A.appendChild(s); }
+  var so=(D.so||[]).map(function(x){ return x&&{k:x.k,u:CE.socFix(x.u)}; }).filter(function(x){ return x&&x.u; }).slice(0,8);
+  if(so.length&&D.lay!==20){ var s4=document.createElement('div'); s4.className='sec'; s4.innerHTML='<h2>Follow Me</h2><div style="display:flex;gap:10px;flex-wrap:wrap">'+so.map(function(x){ return '<a href="'+e(x.u)+'" target="_blank" rel="noopener" aria-label="'+e(x.k)+'" style="width:44px;height:44px;border-radius:50%;border:1.5px solid #1b4332;display:flex;align-items:center;justify-content:center;color:#1b4332">'+CE.ic(CE.socIc(x.k),'#1b4332',22)+'</a>'; }).join('')+'</div>'; A.appendChild(s4); }
   var ex=(D.ex||[]).filter(function(x){ return x&&x.l&&x.v; }).slice(0,8);
   if(ex.length){ var s2=document.createElement('div'); s2.className='sec'; s2.innerHTML='<h2>More Details</h2>'+ex.map(function(x){ var hr=fix(x.v,x.t); return '<div class="x"><span>'+e(x.l)+'</span>'+(hr?'<a href="'+e(hr)+'" rel="noopener">'+e(x.v)+'</a>':'<b>'+e(x.v)+'</b>')+'</div>'; }).join(''); A.appendChild(s2); }
   var ps=(D.ph2||[]).filter(CE.okImg).slice(0,10);
