@@ -8,7 +8,7 @@
 .act a,.act button{display:flex;align-items:center;justify-content:center;gap:8px;min-height:48px;border-radius:14px;border:1.5px solid #1b4332;background:#fff;color:#1b4332;font:inherit;font-weight:700;text-decoration:none;cursor:pointer;padding:8px}
 .act .p{background:#1b4332;color:#fff}.act .wide{grid-column:1/3}
 .sec{background:#fff;border-radius:16px;padding:14px;margin:14px 0;box-shadow:0 1px 3px rgba(0,0,0,.08)}
-.rv{display:flex;align-items:center;justify-content:center;padding:12px 8px;border-radius:12px;background:#fff;color:#1b4332;border:1.5px solid #1b4332;font-weight:700;text-decoration:none}
+.rv{font:inherit;cursor:pointer;display:flex;align-items:center;justify-content:center;padding:12px 8px;border-radius:12px;background:#fff;color:#1b4332;border:1.5px solid #1b4332;font-weight:700;text-decoration:none}
 .mapbtn{flex:1;text-align:center;padding:12px 8px;border-radius:12px;background:#1b4332;color:#fff;font-weight:700;text-decoration:none;font-size:.95rem}.mapbtn.alt{background:#fff;color:#1b4332;border:1.5px solid #1b4332}
 .sec h2{margin:0 0 8px;font-size:1rem;color:#1b4332}.sec p{margin:0;white-space:pre-wrap;overflow-wrap:anywhere}
 .x{display:flex;justify-content:space-between;gap:10px;padding:8px 0;border-top:1px solid #eee}.x:first-of-type{border-top:0}.x span{color:#666}.x b,.x a{overflow-wrap:anywhere;text-align:right;color:#1b4332}
@@ -25,6 +25,17 @@ function msg(t){ A.innerHTML=''; var d=document.createElement('div'); d.classNam
 function e(s){ return CE.esc(s); }
 function mapUrl(l){ if(!l||!l.on||!l.v) return ''; if(CE.okLink(l.v)) return l.v; return 'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(l.v); }
 function fix(u,t){ if(t==='phone') return 'tel:'+String(u).replace(/[^\d+]/g,''); if(t==='email') return 'mailto:'+u; if(t==='link'){ u=/^https?:/i.test(u)?u:'https://'+u; return CE.okLink(u)?u:''; } return ''; }
+
+function payOpen(){ var q='pa='+D.up+'&pn='+encodeURIComponent(String(D.upn||D.n||'').slice(0,40))+'&cu=INR';
+  var apps=[['Google Pay','gpay://upi/pay?'+q],['PhonePe','phonepe://pay?'+q],['Paytm','paytmmp://pay?'+q],['BHIM','bhim://pay?'+q],['Any Other UPI App','upi://pay?'+q]];
+  var o=document.createElement('div'); o.style.cssText='position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.55);display:flex;align-items:flex-end;justify-content:center';
+  var sh=document.createElement('div'); sh.style.cssText='background:#fff;width:100%;max-width:480px;border-radius:18px 18px 0 0;padding:16px 16px calc(16px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:8px';
+  var h=document.createElement('b'); h.textContent='Pay With'; h.style.cssText='font-size:1.1rem;color:#1b4332'; sh.appendChild(h);
+  var pn=document.createElement('p'); pn.style.cssText='margin:0;color:#52606f;font-size:.9rem'; pn.textContent='Paying '+(D.upn||D.n||'')+' ('+D.up+'). Pick the app you use. If nothing opens, that app is not installed on this phone.'; sh.appendChild(pn);
+  apps.forEach(function(a){ var l=document.createElement('a'); l.href=a[1]; l.textContent=a[0]; l.style.cssText='display:flex;align-items:center;justify-content:center;min-height:48px;border-radius:12px;border:1.5px solid #1b4332;color:#1b4332;font-weight:700;text-decoration:none'; sh.appendChild(l); });
+  var cp=document.createElement('button'); cp.type='button'; cp.textContent='Copy UPI ID'; cp.style.cssText='min-height:46px;border-radius:12px;border:1.5px solid #9aa7b6;background:#fff;color:#14202e;font:inherit;font-weight:700'; cp.onclick=function(){ try{ navigator.clipboard.writeText(D.up); cp.textContent='UPI ID Copied'; }catch(x){ prompt('Copy this UPI ID:',D.up); } }; sh.appendChild(cp);
+  var cl=document.createElement('button'); cl.type='button'; cl.textContent='Close'; cl.style.cssText='min-height:46px;border:0;background:transparent;color:#52606f;font:inherit;font-weight:700'; cl.onclick=function(){ o.remove(); }; sh.appendChild(cl);
+  o.appendChild(sh); o.addEventListener('click',function(ev){ if(ev.target===o) o.remove(); }); document.body.appendChild(o); }
 function show(){
   CE.live=true;
   var url=location.origin+location.pathname+'?c='+code, h='';
@@ -35,7 +46,8 @@ function show(){
   var ph=CE.digits(D.ph), wa=CE.waNum(D.ph), lm=mapUrl(D.loc)||(D.ad?'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(D.ad):''), act=document.createElement('div'); act.className='act';
   function a(href,ic,tx,cls){ return '<a class="'+(cls||'')+'" href="'+e(href)+'" rel="noopener">'+CE.ic(ic,'currentColor',19)+''+e(tx)+'</a>'; }
   if(ph) h+=a('tel:'+(D.ph.trim().charAt(0)==='+'?'+':'')+ph,'phone','Call','p'); if(wa) h+=a('https://wa.me/'+wa,'brand-whatsapp','WhatsApp'); if(D.em) h+=a('mailto:'+D.em,'mail','Email'); if(lm) h+=a(lm,'map-pin','Directions');
-  h+='<button type="button" id="sv" class="wide">'+CE.ic('user-plus','currentColor',19)+'Save Contact</button>'; if(CE.okLink(D.rv)) h+='<a href="'+e(D.rv)+'" target="_blank" rel="noopener" class="rv">Review Us</a>'; if(CE.upiUrl(D)) h+='<a href="'+e(CE.upiUrl(D))+'" class="rv">Pay Us</a>'; act.innerHTML=h; A.appendChild(act);
+  h+='<button type="button" id="sv" class="wide">'+CE.ic('user-plus','currentColor',19)+'Save Contact</button>'; if(CE.okLink(D.rv)) h+='<a href="'+e(D.rv)+'" target="_blank" rel="noopener" class="rv">Review Us</a>'; if(CE.upiUrl(D)) h+='<button type="button" id="payus" class="rv">Pay Us</button>'; act.innerHTML=h; A.appendChild(act);
+  var pb=document.getElementById('payus'); if(pb) pb.onclick=function(){ payOpen(); };
   document.getElementById('sv').onclick=function(){ var b=new Blob([CE.vcf(D,url)],{type:'text/vcard'}), u=URL.createObjectURL(b), l=document.createElement('a'); l.href=u; l.download=(String(D.n||'contact').replace(/[^A-Za-z0-9 _-]+/g,'').trim()||'contact')+'.vcf'; document.body.appendChild(l); l.click(); setTimeout(function(){ l.remove(); URL.revokeObjectURL(u); },800); };
   (function(){ var L=D.loc||{}, v=(L.on&&L.v)?String(L.v).trim():'', q='', dest='', open2=lm;
     if(!v&&D.ad){ v=String(D.ad).trim(); } if(!v) return;
