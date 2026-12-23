@@ -47,7 +47,7 @@ CE.theme=function(D,over){
   if(D.ph) ct.push(['ti-phone',esc(D.ph),'Phone']); if(D.em) ct.push(['ti-mail',esc(D.em),'Email']); if(D.web) ct.push(['ti-world',esc(shortWeb(D.web)),'Website']); if(D.ad) ct.push(['ti-home',esc(String(D.ad).slice(0,200)),'Address']);
   if(loc.on&&loc.v){ var lv=CE.okLink(loc.v)?(loc.lb||'Find Me On Maps'):String(loc.v).slice(0,40); ct.push(['ti-map-pin',esc(lv),'Location']); }
   if(!ct.length) ct.push(['ti-user','Contact details coming soon','Contact']);
-  t.CT=ct; t.hb=D.hb&&typeof D.hb==='object'?D.hb:{}; t.SO=(D.so||[]).map(function(x){ return x&&{k:x.k,u:CE.socFix(x.u)}; }).filter(function(x){ return x&&x.u&&CE.SOC.some(function(c){ return c[0]===x.k; }); }).slice(0,8); t.pp=CE.okImg(D.pp)?D.pp:''; t.ABF=esc(String(D.ab||'').slice(0,300)); t.PH2=(D.ph2||[]).filter(CE.okImg).slice(0,10); var lo=D.loc||{}; t.LOC=(lo.on&&lo.v)?(CE.okLink(lo.v)?esc(lo.lb||'Find Me On Maps'):esc(String(lo.v).slice(0,300))):''; return t;
+  t.CT=ct; t.hb=D.hb&&typeof D.hb==='object'?D.hb:{}; t.SO=(D.so||[]).map(function(x){ return x&&{k:x.k,u:CE.socFix(x.u)}; }).filter(function(x){ return x&&x.u&&CE.SOC.some(function(c){ return c[0]===x.k; }); }).slice(0,8); t.pp=CE.okImg(D.pp)?D.pp:''; t.ABF=esc(String(D.ab||'').slice(0,3000)); t.PH2=(D.ph2||[]).filter(CE.okImg).slice(0,10); var lo=D.loc||{}; t.LOC=(lo.on&&lo.v)?(CE.okLink(lo.v)?esc(lo.lb||'Find Me On Maps'):esc(String(lo.v).slice(0,300))):''; return t;
 };
 function rows(t,al,c,k){ return t.CT.slice(0,k||4).map(function(x){ return '<div class="ce-cl" style="justify-content:'+al+';color:'+c+'">'+CE.ic(x[0],t.ac,16)+'<span>'+x[1]+'</span></div>'; }).join(''); }
 function nm(t,sz,x){ return '<div style="font:600 '+sz+'px '+t.F+';'+(x||'')+';overflow-wrap:anywhere">'+t.N+'</div>'; }
@@ -165,6 +165,6 @@ CE.qrSvg=function(text,color,px){ var M; try{ M=CE.qrMatrix(text); }catch(e){ re
 CE.vcf=function(D,url){ function e(t){ return String(t==null?'':t).replace(/\\/g,'\\\\').replace(/\r?\n/g,'\\n').replace(/;/g,'\\;').replace(/,/g,'\\,'); }
   var L=['BEGIN:VCARD','VERSION:3.0','FN:'+e(D.n||'Contact'),'N:'+e(D.n||'Contact')+';;;;'], d=CE.digits(D.ph); if(D.ph) L.push('TEL;TYPE=CELL:'+(String(D.ph).trim().charAt(0)==='+'?'+'+d:(d.length===10?'+91'+d:'+'+d)));
   if(D.em) L.push('EMAIL:'+e(D.em)); if(D.co) L.push('ORG:'+e(D.co)); if(D.rl) L.push('TITLE:'+e(D.rl)); if(D.web&&CE.okLink(/^https?:/i.test(D.web)?D.web:'https://'+D.web)) L.push('URL:'+e(/^https?:/i.test(D.web)?D.web:'https://'+D.web));
-  if(D.ad) L.push('ADR;TYPE=WORK:;;'+e(D.ad)+';;;;'); if(D.ab) L.push('NOTE:'+e(String(D.ab).slice(0,300))); if(url) L.push('X-SOCIALPROFILE:'+e(url)); L.push('END:VCARD'); return L.join('\r\n'); };
+  if(D.ad) L.push('ADR;TYPE=WORK:;;'+e(D.ad)+';;;;'); if(D.ab) L.push('NOTE:'+e(String(D.ab).slice(0,1000))); if(url) L.push('X-SOCIALPROFILE:'+e(url)); L.push('END:VCARD'); return L.join('\r\n'); };
 window.CardEngine=CE;
 })();
