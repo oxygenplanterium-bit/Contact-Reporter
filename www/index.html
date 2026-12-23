@@ -2552,14 +2552,14 @@ function pkOf(u){ return (u&&u.pk)||(u&&u.src==='card'?'dc':''); }
 function dcEff(u,c){ var k=pkOf(u); if(k==='dc'||k==='both') return true; if(k==='cr') return false; if(u.dc===true) return true; if(u.dc===false) return false; return u.rl==='su'?c.s===true:u.mn===true?c.c===true:c.u===true; }
 function modeOf(u,c){ var k=pkOf(u); return k||(dcEff(u,c)?'both':'cr'); }
 function dcBarSync(seg){ var bar=document.getElementById('dcBar'); if(!bar){ bar=document.createElement('div'); bar.id='dcBar'; bar.style.cssText='margin:8px 0 0'; seg.insertAdjacentElement('afterend',bar); }
-  bar.textContent=''; bar.hidden=true; if(isOwner||accountOwner||seg.hidden||!dcAllowed()) return; var b=btn('My Digital Card',function(){ try{ document.activeElement.blur(); }catch(e){} sub='dc'; sig=''; render(); try{ window.scrollTo(0,0); }catch(e){} },'primary'); b.className+=' bigbtn'; b.style.cssText+=';width:100%;min-height:48px'; b.setAttribute('aria-pressed',sub==='dc'); bar.append(b); bar.hidden=false; }
+  bar.textContent=''; bar.hidden=true; if(isOwner||accountOwner||seg.hidden||!dcAllowed()) return; var b=btn('My Digital Card',dcEdit,'primary'); b.className+=' bigbtn'; b.style.cssText+=';width:100%;min-height:48px'; b.setAttribute('aria-pressed',sub==='dc'); bar.append(b); bar.hidden=false; }
 function viewDc(body){ var w=mk('div'); w.style.cssText='display:flex;flex-direction:column;gap:8px'; body.append(w); ced().mount(w,function(){ sub='hm'; sig=''; render(); }); }
 function dcAllowed(){ if(!dcOn()) return false; if(accountOwner&&!isOwner) return false; if(isOwner) return true; return dcEff(me||{},dcCfg()); }
 function dcUrl(code){ try{ return new URL('card.html?c='+code,location.href).href; }catch(e){ return ''; } }
 var CEd=null;
 function ced(){ return CEd||(CEd=window.CardEditor({mk:mk,mkIn:mkIn,fld:fld,btn:btn,dlg:dlg,openDlg:openDlg,arm:arm,cleanName:cleanName,toast:toast,rcHelp:rcHelp,waShare:waShare,neutral:false,
   me:function(){ return me; }, brand:function(){ return brandOn()?settings.brand:null; }, getMine:function(){ return dcMine; }, setMine:function(m){ dcMine=m; }, refresh:function(){ sig=''; try{ render(); }catch(e){} }})); }
-function dcEdit(){ return ced().edit(); }
+function dcEdit(){ if(!isOwner&&!accountOwner&&dcAllowed()){ try{ document.activeElement.blur(); }catch(e){} sub='dc'; sig=''; render(); try{ window.scrollTo(0,0); }catch(e){} return; } return ced().edit(); }
 function dcSw(l,o,f){ return ced().sw(l,o,f); }
 function dcUrl(code){ return ced().url(code); }
 function dcKey(){ return 'dc'+String(uid||'').replace(/-/g,'').slice(0,12); }
