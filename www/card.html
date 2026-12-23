@@ -48,13 +48,13 @@ function show(){
     if(D.ad) h5+='<p style="margin:8px 0">'+e(D.ad)+'</p>';
     h5+='<div style="display:flex;gap:8px;margin-top:10px"><a class="mapbtn" href="'+e(dir)+'" target="_blank" rel="noopener">Get Directions</a><a class="mapbtn alt" href="'+e(open2||dir)+'" target="_blank" rel="noopener">Open In Google Maps</a></div>';
     s5.innerHTML=h5; A.appendChild(s5); })();
-  if(D.ab&&D.lay!==20){ var s=document.createElement('div'); s.className='sec'; s.innerHTML='<h2>About</h2><p>'+e(D.ab)+'</p>'; A.appendChild(s); }
+  if(false){ var s=document.createElement('div'); s.className='sec'; s.innerHTML='<h2>About</h2><p>'+e(D.ab)+'</p>'; A.appendChild(s); }
   var so=(D.so||[]).map(function(x){ return x&&{k:x.k,u:CE.socFix(x.u)}; }).filter(function(x){ return x&&x.u; }).slice(0,8);
-  if(so.length&&D.lay!==20){ var s4=document.createElement('div'); s4.className='sec'; s4.innerHTML='<h2>Follow Me</h2><div style="display:flex;gap:10px;flex-wrap:wrap">'+so.map(function(x){ return '<a href="'+e(x.u)+'" target="_blank" rel="noopener" aria-label="'+e(x.k)+'" style="width:44px;height:44px;border-radius:50%;border:1.5px solid #1b4332;display:flex;align-items:center;justify-content:center;color:#1b4332">'+CE.ic(CE.socIc(x.k),'#1b4332',22)+'</a>'; }).join('')+'</div>'; A.appendChild(s4); }
+  if(false){ var s4=document.createElement('div'); s4.className='sec'; s4.innerHTML='<h2>Follow Me</h2><div style="display:flex;gap:10px;flex-wrap:wrap">'+so.map(function(x){ return '<a href="'+e(x.u)+'" target="_blank" rel="noopener" aria-label="'+e(x.k)+'" style="width:44px;height:44px;border-radius:50%;border:1.5px solid #1b4332;display:flex;align-items:center;justify-content:center;color:#1b4332">'+CE.ic(CE.socIc(x.k),'#1b4332',22)+'</a>'; }).join('')+'</div>'; A.appendChild(s4); }
   var ex=(D.ex||[]).filter(function(x){ return x&&x.l&&x.v; }).slice(0,8);
-  if(ex.length){ var s2=document.createElement('div'); s2.className='sec'; s2.innerHTML='<h2>More Details</h2>'+ex.map(function(x){ var hr=fix(x.v,x.t); return '<div class="x"><span>'+e(x.l)+'</span>'+(hr?'<a href="'+e(hr)+'" rel="noopener">'+e(x.v)+'</a>':'<b>'+e(x.v)+'</b>')+'</div>'; }).join(''); A.appendChild(s2); }
+  if(false){ var s2=document.createElement('div'); s2.className='sec'; s2.innerHTML='<h2>More Details</h2>'+ex.map(function(x){ var hr=fix(x.v,x.t); return '<div class="x"><span>'+e(x.l)+'</span>'+(hr?'<a href="'+e(hr)+'" rel="noopener">'+e(x.v)+'</a>':'<b>'+e(x.v)+'</b>')+'</div>'; }).join(''); A.appendChild(s2); }
   var ps=(D.ph2||[]).filter(CE.okImg).slice(0,10);
-  if(ps.length&&D.lay!==20){ var s3=document.createElement('div'); s3.className='sec'; s3.innerHTML='<h2>Photos</h2><div class="ph">'+ps.map(function(u,i){ return '<img src="'+e(u)+'" alt="Photo '+(i+1)+'" loading="lazy" data-i="'+i+'">'; }).join('')+'</div>'; A.appendChild(s3);
+  if(false){ var s3=document.createElement('div'); s3.className='sec'; s3.innerHTML='<h2>Photos</h2><div class="ph">'+ps.map(function(u,i){ return '<img src="'+e(u)+'" alt="Photo '+(i+1)+'" loading="lazy" data-i="'+i+'">'; }).join('')+'</div>'; A.appendChild(s3);
     var big=document.getElementById('big'); s3.addEventListener('click',function(ev){ var i=ev.target.getAttribute&&ev.target.getAttribute('data-i'); if(i==null) return; big.innerHTML='<img src="'+e(ps[+i])+'" alt="Photo">'; big.style.display='flex'; }); big.onclick=function(){ big.style.display='none'; }; }
 }
 if(!code){ msg('This Card Link Is Not Complete.'); return; }
