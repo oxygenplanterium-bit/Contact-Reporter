@@ -215,6 +215,7 @@ img,video,canvas,svg{max-width:100%}
   #seg .btn{border:0!important; border-radius:8px!important; min-height:38px!important; justify-content:flex-start!important; text-align:left; padding:0 14px!important; font-size:.92rem!important; font-weight:500; background:transparent!important; white-space:nowrap}
   #seg .btn:hover{background:color-mix(in srgb,var(--accent) 12%,transparent)!important}
   #seg .btn[aria-pressed="true"]{background:var(--accent-soft,color-mix(in srgb,var(--accent) 18%,var(--card)))!important; color:var(--ink)!important; font-weight:600; box-shadow:inset 3px 0 0 var(--accent)}
+  #dcBar{display:none!important}
   #seg #actBar{display:flex!important; flex-direction:column; gap:2px; margin:2px 0 4px 18px; padding-left:8px; border-left:2px solid var(--line)}
   #seg #actBar .btn{width:100%; min-height:32px!important; justify-content:flex-start!important; padding:0 12px!important; font-size:.86rem!important; font-weight:500!important; border:0!important; border-radius:7px!important; background:transparent!important; color:var(--ink)!important; box-shadow:none}
   #seg #actBar .btn:hover{background:color-mix(in srgb,var(--accent) 12%,transparent)!important}
@@ -1659,7 +1660,7 @@ function render(){
     body.append(w); acctCard(body); return;
   }
   if(isSuMode()){ seg.hidden=true; $('#dateCard').hidden=true; $('#rngRow').hidden=true; $('#vwCard').hidden=true; fb.hidden=true; return; }
-  seg.hidden=false;
+  seg.hidden=false; try{ dcBarSync(seg); }catch(e){}
   var tabs=[['hm','Home'],['home','Contacts'],['lg','Call Log']]; tabs.push(['set','Settings']);
   if(sub!=='lg'&&sub!=='set'&&sub!=='hm') sub='home';
   seg.style.gridTemplateColumns='repeat('+tabs.length+',minmax(0,1fr))';
@@ -2550,6 +2551,8 @@ function dcOn(){ return dcCfg().on===true; }
 function pkOf(u){ return (u&&u.pk)||(u&&u.src==='card'?'dc':''); }
 function dcEff(u,c){ var k=pkOf(u); if(k==='dc'||k==='both') return true; if(k==='cr') return false; if(u.dc===true) return true; if(u.dc===false) return false; return u.rl==='su'?c.s===true:u.mn===true?c.c===true:c.u===true; }
 function modeOf(u,c){ var k=pkOf(u); return k||(dcEff(u,c)?'both':'cr'); }
+function dcBarSync(seg){ var bar=document.getElementById('dcBar'); if(!bar){ bar=document.createElement('div'); bar.id='dcBar'; bar.style.cssText='margin:8px 0 0'; seg.insertAdjacentElement('afterend',bar); }
+  bar.textContent=''; bar.hidden=true; if(isOwner||accountOwner||seg.hidden||!dcAllowed()) return; var b=btn('My Digital Card',function(){ dcEdit(); },'primary'); b.className+=' bigbtn'; b.style.cssText+=';width:100%;min-height:48px'; bar.append(b); bar.hidden=false; }
 function dcAllowed(){ if(!dcOn()) return false; if(accountOwner&&!isOwner) return false; if(isOwner) return true; return dcEff(me||{},dcCfg()); }
 function dcUrl(code){ try{ return new URL('card.html?c='+code,location.href).href; }catch(e){ return ''; } }
 var CEd=null;
