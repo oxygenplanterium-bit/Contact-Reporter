@@ -157,7 +157,7 @@ CE.cardEl=function(D,url,onFlip){ CE.ensureCss();
   function size(){ fit(); f.style.position='relative'; f.style.inset='auto'; var h=Math.max(390,f.offsetHeight); f.style.position=''; f.style.inset=''; if(h!==H||!sc.style.height){ H=h; sc.style.height=H+'px'; } if(api&&api.fit) api.fit(); }
   function flip(){ var x=!sc.classList.contains('ce-f'); sc.classList.add('ce-ph'); setTimeout(function(){ sc.classList.toggle('ce-f',x); sc.classList.remove('ce-ph'); if(onFlip) onFlip(x); },190); }
   sc.addEventListener('click',flip); sc.addEventListener('keydown',function(e){ if(e.key==='Enter'||e.key===' '){ e.preventDefault(); flip(); } });
-  f.addEventListener('load',function(){ size(); },true);
+  var lt=0; f.addEventListener('load',function(){ clearTimeout(lt); lt=setTimeout(size,160); },true);
   var api={el:wrap,flip:flip,set:function(d,u){ D=d; if(u) url=u; f.innerHTML=CE.front(D,null,true); b.innerHTML=CE.back(D,url); size(); },fit:function(){ var cw=wrap.isConnected&&wrap.parentNode?wrap.parentNode.clientWidth:0; if(wrap.isConnected&&!api._m&&cw&&cw!==api._cw){ api._cw=cw; api._m=1; try{ size(); }finally{ api._m=0; } return; } var pw=wrap.parentNode?wrap.parentNode.clientWidth:340; if(!pw) pw=340; var s=Math.min(1,pw/340); sc.style.transform='scale('+s+')'; wrap.style.width=Math.round(340*s)+'px'; wrap.style.height=Math.round(H*s)+'px'; }};
   api.set(D,url); return api; };
 /* ---------- QR code (byte mode, error correction M, versions 1 to 10) ---------- */
