@@ -10,6 +10,12 @@
 .sec{background:#fff;border-radius:16px;padding:14px;margin:14px 0;box-shadow:0 1px 3px rgba(0,0,0,.08)}
 .rv{font:inherit;cursor:pointer;display:flex;align-items:center;justify-content:center;padding:12px 8px;border-radius:12px;background:#fff;color:#1b4332;border:1.5px solid #1b4332;font-weight:700;text-decoration:none}
 .mapbtn{flex:1;text-align:center;padding:12px 8px;border-radius:12px;background:#1b4332;color:#fff;font-weight:700;text-decoration:none;font-size:.95rem}.mapbtn.alt{background:#fff;color:#1b4332;border:1.5px solid #1b4332}
+.act{gap:8px;margin:14px 0}
+.act a,.act button,.rv,.mapbtn,.mapbtn.alt,.pb{min-height:38px;padding:6px 8px;border-radius:10px;font-size:.88rem;background:#fff;color:#000;border:1.5px solid #000;font-weight:700;-webkit-tap-highlight-color:transparent;transition:background .12s,color .12s}
+.act .p{background:#fff;color:#000}
+.act a:active,.act button:active,.rv:active,.mapbtn:active,.pb:active,.act a.sel,.act button.sel,.rv.sel,.mapbtn.sel,.pb.sel,.act a:focus-visible,.act button:focus-visible,.rv:focus-visible,.mapbtn:focus-visible,.pb:focus-visible{background:#f5ecd0;color:#1b4332;border-color:#1b4332;outline:0}
+.act svg{width:16px;height:16px}
+.pb{display:flex;align-items:center;justify-content:center;font:inherit;font-weight:700;font-size:.9rem;min-height:42px;text-decoration:none;cursor:pointer}
 .sec h2{margin:0 0 8px;font-size:1rem;color:#1b4332}.sec p{margin:0;white-space:pre-wrap;overflow-wrap:anywhere}
 .x{display:flex;justify-content:space-between;gap:10px;padding:8px 0;border-top:1px solid #eee}.x:first-of-type{border-top:0}.x span{color:#666}.x b,.x a{overflow-wrap:anywhere;text-align:right;color:#1b4332}
 .ph{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}.ph img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:10px;cursor:pointer}
@@ -26,14 +32,15 @@ function e(s){ return CE.esc(s); }
 function mapUrl(l){ if(!l||!l.on||!l.v) return ''; if(CE.okLink(l.v)) return l.v; return 'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(l.v); }
 function fix(u,t){ if(t==='phone') return 'tel:'+String(u).replace(/[^\d+]/g,''); if(t==='email') return 'mailto:'+u; if(t==='link'){ u=/^https?:/i.test(u)?u:'https://'+u; return CE.okLink(u)?u:''; } return ''; }
 
+document.addEventListener('click',function(ev){ var b=ev.target.closest&&ev.target.closest('.act a,.act button,.rv,.mapbtn,.pb'); if(!b) return; b.classList.add('sel'); setTimeout(function(){ b.classList.remove('sel'); },1500); },true);
 function payOpen(){ var q='pa='+D.up+'&pn='+encodeURIComponent(String(D.upn||D.n||'').slice(0,40))+'&cu=INR';
   var apps=[['Google Pay','gpay://upi/pay?'+q],['PhonePe','phonepe://pay?'+q],['Paytm','paytmmp://pay?'+q],['BHIM','bhim://pay?'+q],['Any Other UPI App','upi://pay?'+q]];
   var o=document.createElement('div'); o.style.cssText='position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.55);display:flex;align-items:flex-end;justify-content:center';
   var sh=document.createElement('div'); sh.style.cssText='background:#fff;width:100%;max-width:480px;border-radius:18px 18px 0 0;padding:16px 16px calc(16px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:8px';
   var h=document.createElement('b'); h.textContent='Pay With'; h.style.cssText='font-size:1.1rem;color:#1b4332'; sh.appendChild(h);
   var pn=document.createElement('p'); pn.style.cssText='margin:0;color:#52606f;font-size:.9rem'; pn.textContent='Paying '+(D.upn||D.n||'')+' ('+D.up+'). Pick the app you use. If nothing opens, that app is not installed on this phone.'; sh.appendChild(pn);
-  apps.forEach(function(a){ var l=document.createElement('a'); l.href=a[1]; l.textContent=a[0]; l.style.cssText='display:flex;align-items:center;justify-content:center;min-height:48px;border-radius:12px;border:1.5px solid #1b4332;color:#1b4332;font-weight:700;text-decoration:none'; sh.appendChild(l); });
-  var cp=document.createElement('button'); cp.type='button'; cp.textContent='Copy UPI ID'; cp.style.cssText='min-height:46px;border-radius:12px;border:1.5px solid #9aa7b6;background:#fff;color:#14202e;font:inherit;font-weight:700'; cp.onclick=function(){ try{ navigator.clipboard.writeText(D.up); cp.textContent='UPI ID Copied'; }catch(x){ prompt('Copy this UPI ID:',D.up); } }; sh.appendChild(cp);
+  apps.forEach(function(a){ var l=document.createElement('a'); l.href=a[1]; l.textContent=a[0]; l.className='pb'; sh.appendChild(l); });
+  var cp=document.createElement('button'); cp.type='button'; cp.textContent='Copy UPI ID'; cp.className='pb'; cp.onclick=function(){ try{ navigator.clipboard.writeText(D.up); cp.textContent='UPI ID Copied'; }catch(x){ prompt('Copy this UPI ID:',D.up); } }; sh.appendChild(cp);
   var cl=document.createElement('button'); cl.type='button'; cl.textContent='Close'; cl.style.cssText='min-height:46px;border:0;background:transparent;color:#52606f;font:inherit;font-weight:700'; cl.onclick=function(){ o.remove(); }; sh.appendChild(cl);
   o.appendChild(sh); o.addEventListener('click',function(ev){ if(ev.target===o) o.remove(); }); document.body.appendChild(o); }
 function show(){
@@ -55,8 +62,8 @@ function show(){
     if(m){ q=m[1]+','+m[2]; dest=q; } else if(!CE.okLink(v)){ q=v; dest=v; }
     var dir=dest?'https://www.google.com/maps/dir/?api=1&destination='+encodeURIComponent(dest):(CE.okLink(v)?v:open2);
     var s5=document.createElement('div'); s5.className='sec'; var h5='<h2>'+e((L.on&&L.lb)||'Location')+'</h2>';
-    if(q) h5+='<iframe title="Map" loading="lazy" referrerpolicy="no-referrer-when-downgrade" style="width:100%;height:220px;border:0;border-radius:12px;display:block" src="https://maps.google.com/maps?q='+encodeURIComponent(q)+'&z=15&output=embed"></iframe>';
-    else if(D.ad&&L.on) h5+='<iframe title="Map" loading="lazy" style="width:100%;height:220px;border:0;border-radius:12px;display:block" src="https://maps.google.com/maps?q='+encodeURIComponent(D.ad)+'&z=15&output=embed"></iframe>';
+    if(q) h5+='<iframe title="Map" loading="lazy" referrerpolicy="no-referrer-when-downgrade" style="width:100%;height:150px;border:0;border-radius:12px;display:block" src="https://maps.google.com/maps?q='+encodeURIComponent(q)+'&z=15&output=embed"></iframe>';
+    else if(D.ad&&L.on) h5+='<iframe title="Map" loading="lazy" style="width:100%;height:150px;border:0;border-radius:12px;display:block" src="https://maps.google.com/maps?q='+encodeURIComponent(D.ad)+'&z=15&output=embed"></iframe>';
     if(D.ad) h5+='<p style="margin:8px 0">'+e(D.ad)+'</p>';
     h5+='<div style="display:flex;gap:8px;margin-top:10px"><a class="mapbtn" href="'+e(dir)+'" target="_blank" rel="noopener">Get Directions</a><a class="mapbtn alt" href="'+e(open2||dir)+'" target="_blank" rel="noopener">Open In Google Maps</a></div>';
     s5.innerHTML=h5; A.appendChild(s5); })();
