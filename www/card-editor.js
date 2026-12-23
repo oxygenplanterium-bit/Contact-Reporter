@@ -20,7 +20,7 @@ function dcClean(E){ var o={}, s=function(v,n){ return String(v==null?'':v).trim
   o.pp=CardEngine.okImg(E.pp)?E.pp:''; o.ph2=(E.ph2||[]).filter(CardEngine.okImg).slice(0,10);
   o.saved=(E.saved||[]).slice(0,20).map(function(d){ return {nm:s(d.nm,24),lay:d.lay,pal:d.pal,own:d.own,f:d.f||'',img:CardEngine.okImg(d.img)?d.img:''}; });
   return o; }
-async function dcSettings(){
+async function dcSettings(afterSave){
   if(!window.crCards||!window.CardEngine){ toast('The card is not ready. Refresh the app.'); return; }
   var dcMine=HOST.getMine(); if(!dcMine){ try{ dcMine=await window.crCards.mine(); HOST.setMine(dcMine); }catch(e){ toast('Run docs/DIGITAL_CARD.sql in Supabase first',5000); return; } }
   var CE=window.CardEngine, E=Object.assign(dcDefault(),(dcMine&&dcMine.data)||{}); E.loc=Object.assign({on:false,v:'',lb:''},E.loc||{}); E.own=Object.assign(dcDefault().own,E.own||{}); E.ex=(E.ex||[]).slice(); E.ph2=(E.ph2||[]).slice(); E.saved=(E.saved||[]).slice(); E.so=(E.so||[]).map(function(x){ return {k:x.k,u:x.u}; }); (function(){ var n=dcBrandNow(); E.hb={t:n.t,g:n.g,l:dcLogoAbs(n.l),k:E.hb&&E.hb.k,old:E.hb&&E.hb.l}; })();
@@ -69,19 +69,21 @@ async function dcSettings(){
   pf.addEventListener('change',async function(){ var fs=Array.prototype.slice.call(pf.files||[]); pf.value=''; if(!fs.length) return; pa.disabled=true; var n=0; for(var i=0;i<fs.length&&E.ph2.length<10;i++){ try{ var bl=await dcShrink(fs[i],1100,.75), u=await window.crCards.upload(bl,'jpg'); E.ph2.push(u.url); n++; paintPh(); }catch(e){ var em=String((e&&e.message)||''); toast('Photo not uploaded: '+(em&&em!=='x'?em.slice(0,90):'could not read the photo')+'. If it says bucket or policy, run docs/DIGITAL_CARD.sql and docs/APP_ACCESS.sql.',7000); break; } } pa.disabled=false; });
   b.append(pg,pa,pf); paintPh();
   H('Save And Share'); b.append(dcSw('Card Link Is Active',live,function(on){ live=on; }));
-  var sv=btn('Save Card',async function(){ sv.disabled=true; try{ E.hb=await dcBrandSave({l:(dcMine&&dcMine.data&&dcMine.data.hb&&dcMine.data.hb.l)||'',k:(dcMine&&dcMine.data&&dcMine.data.hb&&dcMine.data.hb.k)||''}); }catch(e){} var D=dcClean(E); try{ var cd=await window.crCards.save(D,live); code=cd; dcMine={code:cd,live:live,data:D}; HOST.setMine(dcMine); upd(); toast('Card saved'); try{ HOST.refresh(); }catch(e){} d.close(); dcEdit(); }catch(e){ var m=String(e&&e.message||e); toast(/switched_off/.test(m)?'The Digital Card is switched off':/not_allowed/.test(m)?'You do not have access to the Digital Card':'Could not save. Run docs/DIGITAL_CARD.sql in Supabase first.',5000); } sv.disabled=false; },'primary'); sv.style.cssText+=';width:100%;min-height:48px;margin-top:8px';
+  var sv=btn('Save Card',async function(){ sv.disabled=true; try{ E.hb=await dcBrandSave({l:(dcMine&&dcMine.data&&dcMine.data.hb&&dcMine.data.hb.l)||'',k:(dcMine&&dcMine.data&&dcMine.data.hb&&dcMine.data.hb.k)||''}); }catch(e){} var D=dcClean(E); try{ var cd=await window.crCards.save(D,live); code=cd; dcMine={code:cd,live:live,data:D}; HOST.setMine(dcMine); upd(); toast('Card saved'); try{ HOST.refresh(); }catch(e){} d.close(); (afterSave||dcEdit)(); }catch(e){ var m=String(e&&e.message||e); toast(/switched_off/.test(m)?'The Digital Card is switched off':/not_allowed/.test(m)?'You do not have access to the Digital Card':'Could not save. Run docs/DIGITAL_CARD.sql in Supabase first.',5000); } sv.disabled=false; },'primary'); sv.style.cssText+=';width:100%;min-height:48px;margin-top:8px';
   b.append(sv);
   var cl=btn('Close',function(){ d.close(); },''); cl.className+=' bigbtn'; cl.style.marginTop='14px'; b.append(cl);
   openDlg(d); setTimeout(function(){ pv.fit(); },60); setTimeout(function(){ pv.fit(); },400);
 }
 
 function FULL(d){ d.style.cssText+=';width:100vw;max-width:100vw;height:100dvh;max-height:100dvh;margin:0;border-radius:0;box-sizing:border-box'; }
-async function dcEdit(){
+async function dcMount(host,onClose){ // host: a dialog body (onClose given by dialog) or a page container
+  return dcBuild(host,onClose); }
+async function dcBuild(b,onClose,d){
   if(!window.crCards||!window.CardEngine){ toast('The card is not ready. Refresh the app.'); return; }
   var CE=window.CardEngine, dcMine=HOST.getMine(); if(!dcMine){ try{ dcMine=await window.crCards.mine(); HOST.setMine(dcMine); }catch(e){ toast('Run docs/DIGITAL_CARD.sql in Supabase first',5000); return; } }
-  var r=dlg('dlgCardView'), d=r[0], b=r[1]; FULL(d); var code=dcMine&&dcMine.code||'';
+  var code=dcMine&&dcMine.code||'';
   function url(){ return dcUrl(code); }
-  b.append(mk('h2',null,'My Digital Card'));
+  if(d) b.append(mk('h2',null,'My Digital Card'));
   var pv=null;
   if(code&&dcMine.data){ pv=CE.cardEl(dcMine.data,url()); b.append(pv.el); var hint=mk('p','pmeta','Tap the card to flip it and see the scan side.'); hint.style.textAlign='center'; b.append(hint); }
   else { b.append(mk('p','pmeta','You have not made your card yet. Tap Settings to design it and save it.')); }
@@ -94,12 +96,14 @@ async function dcEdit(){
       s4=btn('NFC Tap Guide',function(){ rcHelp('Share By NFC',['Ask the owner to write your card link onto an NFC card or tag. When someone holds their phone near it, your card opens.','Most phones read NFC cards by themselves. Some iPhones need the NFC reader switched on in Control Center.','Phone to phone sharing is not supported. Use the QR code, Share Card Link or WhatsApp for that.']); },'');
   shw.append(s1,s2,s3,s4); b.append(shw);
 
-  var cl2=btn('Close',function(){ d.close(); },''); cl2.className+=' bigbtn';
-  var st=btn('Settings',function(){ dcSettings(); },'primary'); st.className+=' bigbtn'; st.style.cssText+=';width:100%;min-height:50px;margin-top:12px';
+  var cl2=btn(d?'Close':'Back To Home',function(){ onClose(); },''); cl2.className+=' bigbtn';
+  var st=btn('Settings',function(){ dcSettings(function(){ b.textContent=''; dcBuild(b,onClose,d); }); },'primary'); st.className+=' bigbtn'; st.style.cssText+=';width:100%;min-height:50px;margin-top:12px';
   b.append(st,cl2); cl2.style.marginTop='8px';
-  openDlg(d); setTimeout(function(){ if(pv) pv.fit(); },60); setTimeout(function(){ if(pv) pv.fit(); },400);
+  if(d) openDlg(d); setTimeout(function(){ if(pv) pv.fit(); },60); setTimeout(function(){ if(pv) pv.fit(); },400);
 }
 
-return {edit:dcEdit, settings:dcSettings, sw:dcSw, url:dcUrl};
+async function dcEdit(){ var r=dlg('dlgCardView'), d=r[0], b=r[1]; FULL(d); return dcBuild(b,function(){ d.close(); },d); }
+
+return {edit:dcEdit, mount:dcMount, settings:dcSettings, sw:dcSw, url:dcUrl};
 };
 })();
