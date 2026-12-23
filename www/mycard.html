@@ -60,7 +60,7 @@ function loginUI(){
       else { var r2=await window.crAuth.signIn(who,pw); if(r2.error) msg.textContent=/fetch|network/i.test(r2.error.message)?'No internet connection.':'Wrong phone number or password.'; } }catch(x){ msg.textContent='No internet connection.'; } });
   A.append(w);
 }
-function H(){ return {mk:mk,mkIn:mkIn,fld:fld,btn:btn,dlg:dlg,openDlg:openDlg,arm:arm,cleanName:cleanName,toast:toast,rcHelp:rcHelp,waShare:waShare,neutral:true,
+function H(){ return {mk:mk,mkIn:mkIn,fld:fld,btn:btn,dlg:dlg,openDlg:openDlg,arm:arm,cleanName:cleanName,toast:toast,rcHelp:rcHelp,waShare:waShare,neutral:true, designOk:function(){ return !(st.doc&&st.doc.dz===false); },
   me:function(){ var u=st.user||{}, m=u.user_metadata||{}; return {n:(st.doc&&st.doc.n)||m.name||'',ph:(st.doc&&st.doc.ph)||m.phone||''}; }, brand:function(){ return null; },
   getMine:function(){ return st.mine; }, setMine:function(m){ st.mine=m; }, refresh:function(){ draw(); }}; }
 function cardUrl(){ return new URL('card.html?c='+st.mine.code,location.href).href; }
