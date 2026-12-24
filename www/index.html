@@ -455,6 +455,8 @@ label.f:has(>input.dtsm)>span:first-child{font-size:1.15rem!important;font-weigh
 input.dtsm{display:block;flex:0 0 auto;width:52%!important;min-width:0;margin:0!important;box-sizing:border-box;height:44px;text-align:center;text-align-last:center;-webkit-appearance:none;appearance:none;font-size:1rem;font-weight:800;background:#F4EBD0!important;color:#1F4D36!important;border:2px solid #1F4D36!important;border-radius:12px}
 input.dtsm::-webkit-date-and-time-value{text-align:center;margin:0 auto;color:#1F4D36}
 textarea.txfg{border:2px solid #1F4D36!important;border-radius:12px}
+#appsBar .abtn{min-height:56px;white-space:normal;line-height:1.2;padding:6px 8px;font-weight:600;background:var(--card,#fff)!important;color:var(--ink,#111)!important;border:1px solid var(--line,#bbb)!important}
+#appsBar .abtn[aria-pressed="true"]{background:#f5ecd0!important;color:#1b4332!important;border:2px solid #1b4332!important}
 </style></head><body>
 <div class="wrap">
   <div class="hdrbox"><div class="brand"><img src="icon-192.png" alt="" id="brandLogo"><div class="btxt"><h1 id="brandTitle">Contact Reporter</h1><p class="pmeta" id="brandTag" hidden></p></div><div class="whorow"><p class="pmeta" id="who"></p><button class="btn small" id="themeBtn" type="button" aria-label="Switch dark or light mode"></button><button class="btn small" id="helpBtn" type="button" aria-label="Help for this screen">Help</button></div></div>
@@ -480,6 +482,7 @@ textarea.txfg{border:2px solid #1F4D36!important;border-radius:12px}
 <script>(function(){ function fit(){ var b=document.querySelector('.bot'); if(b) document.documentElement.style.setProperty('--botH',b.offsetHeight+'px'); } window.addEventListener('load',function(){ fit(); var b=document.querySelector('.bot'); if(b&&window.ResizeObserver) new ResizeObserver(fit).observe(b); window.addEventListener('resize',fit); }); })();</script>
 <script src="card-engine.js?v=__BUILD__"></script>
 <script src="card-editor.js?v=__BUILD__"></script>
+<script src="attendance.js?v=__BUILD__"></script>
 <script src="platform.js?v=__BUILD__"></script>
 <script>
 (function(){
@@ -1640,6 +1643,7 @@ function render(){
   if(policyGate()) return;
   modeSync(); 
   if((sub==='dcs'||sub==='dc')&&window.__dcPg===sub) return;
+  if(sub==='at'&&window.__atPg==='at') return;
   var ae=document.activeElement, body=$('#body');
   var bsa=$('#botSearch'); if(ae&&(body.contains(ae)||(bsa&&bsa.contains(ae)))&&/^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName)) return;
   var s=JSON.stringify([libShow,pdfShow,sub,capSel,capUsers,actOpen,asgShown,actMode,homeQ,callQ,callG,callLs,callLg,isOwner,acNow(),mode,lgInc,viewAs,onlineIds,selMode,selUser,selUn,usShow,settings,settingsLoaded,claim,claims,me,groups,users,logRows,logKey,logPer,logTo,groupsLoaded,cptShow]);
@@ -1661,14 +1665,15 @@ function render(){
     body.append(w); acctCard(body); return;
   }
   if(isSuMode()){ seg.hidden=true; $('#dateCard').hidden=true; $('#rngRow').hidden=true; $('#vwCard').hidden=true; fb.hidden=true; return; }
-  seg.hidden=false; try{ dcBarSync(seg); }catch(e){}
+  seg.hidden=false; try{ appsSync(seg); }catch(e){}
   var tabs=[['hm','Home'],['home','Contacts'],['lg','Call Log']]; tabs.push(['set','Settings']);
-  if((sub==='dc'||sub==='dcs')&&!dcAllowed()) sub='hm'; if(sub!=='lg'&&sub!=='set'&&sub!=='hm'&&sub!=='dc'&&sub!=='dcs') sub='home';
+  if((sub==='dc'||sub==='dcs')&&!dcAllowed()) sub='hm'; if(sub==='at'&&!attOk()) sub='hm'; if(sub==='mes'&&!(accountOwner||isOwner)) sub='hm'; if(sub!=='lg'&&sub!=='set'&&sub!=='hm'&&sub!=='dc'&&sub!=='dcs'&&sub!=='at'&&sub!=='mes') sub='home';
   seg.style.gridTemplateColumns='repeat('+tabs.length+',minmax(0,1fr))';
   tabs.forEach(function(t){ var b=mk('button','btn',t[1]); b.type='button'; b.setAttribute('aria-pressed',sub===t[0]); if(document.documentElement.classList.contains('hd10')&&HDI[t[0]]){ b.innerHTML=HDI[t[0]]+'<span>'+t[1]+'</span>'; }
     if(t[0]==='hm'){ b.addEventListener('click',function(){ try{ document.activeElement.blur(); }catch(e){} sub='hm'; actOpen=true; asgShown=false; selMode=false; selSet={}; selUser=''; selUn=false; actMode=''; homeQ=''; sig=''; render(); try{ window.scrollTo({top:0,behavior:'smooth'}); }catch(e){ window.scrollTo(0,0); } }); seg.append(b); return; }
     if(t[0]==='home'&&cmOk()){ b.setAttribute('aria-expanded',actOpen); var ar=document.createElement('span'); ar.setAttribute('aria-hidden','true'); ar.style.cssText='display:inline-block;margin-left:5px;vertical-align:middle;line-height:0;transition:transform .15s;'+(actOpen?'transform:rotate(180deg)':''); ar.innerHTML='<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>'; b.append(ar); }
     b.addEventListener('click',function(){ try{ document.activeElement.blur(); }catch(e){} if(t[0]==='home'&&cmOk()){ actOpen=(sub==='home')?!actOpen:true; if(!actOpen){ if(selMode) homeQ=''; asgShown=false; selMode=false; selSet={}; selUser=''; selUn=false; actMode=''; } } sub=t[0]; sig=''; render(); if(t[0]==='home'&&actOpen){ setTimeout(function(){ var e=document.getElementById('actBar'); if(e) e.scrollIntoView({behavior:'smooth',block:'center'}); },60); } }); seg.append(b); });
+  seg.hidden=appOf(sub)!=='cr';
   body.classList.toggle('setview',sub==='set'); $('#dateCard').hidden=sub!=='lg'; $('#rngRow').hidden=sub!=='lg'; $('#vwCard').hidden=true; rngSync();
   $('#addLog').hidden=!!capSel;
   if(!groupsLoaded){ body.append(skel()); return; }
@@ -1679,8 +1684,8 @@ function render(){
     vs.addEventListener('change',function(){ viewAs=vs.value; try{ localStorage.setItem('crViewAs',viewAs); }catch(e){} capSel=''; sig=''; try{ document.activeElement.blur(); }catch(x){} render(); });
     var vc=$('#vwCard'); vc.textContent=''; if(sub==='set'||sub==='home'||sub==='hm'||sub==='lg'){ vc.append(fld('Viewing as',vs)); vc.hidden=false; }
   }
-  chBarSync();
-  if(sub==='hm'){ viewHm(body); try{ syncBar(body); }catch(e){} } else if(sub==='home') viewHome(body); else if(sub==='ct') viewCt(body); else if(sub==='gr') viewGr(body); else if(sub==='cs') viewCs(body,isOwner?'':(isSuMode()?'su':'us')); else if(sub==='pay'&&isOwner) viewPay(body); else if(sub==='set') viewSet(body); else if(sub==='dc') viewDc(body); else if(sub==='dcs') viewDcs(body); else { viewLg(body); try{ lgWrap(body); }catch(e){} }
+  chBarSync(); if(appOf(sub)!=='cr'){ var cbx=$('#chBar'); if(cbx) cbx.hidden=true; }
+  if(sub==='hm'){ viewHm(body); try{ syncBar(body); }catch(e){} } else if(sub==='home') viewHome(body); else if(sub==='ct') viewCt(body); else if(sub==='gr') viewGr(body); else if(sub==='cs') viewCs(body,isOwner?'':(isSuMode()?'su':'us')); else if(sub==='pay'&&isOwner) viewPay(body); else if(sub==='set') viewSet(body); else if(sub==='at') viewAt(body); else if(sub==='mes') viewMes(body); else if(sub==='dc') viewDc(body); else if(sub==='dcs') viewDcs(body); else { viewLg(body); try{ lgWrap(body); }catch(e){} }
   try{ infoAll(body); }catch(e){}
 }
 var usrShow=false, ctDetAll=false, ctHide=false, ctInit=false, ctViewSet=(function(){ try{ if(localStorage.getItem('crCtDet')==='full') ctDetAll=true; if(localStorage.getItem('crCtHide')==='1') ctHide=true; }catch(e){} return 1; })(), usOpen={}, selUn=false, usShow='', viewAs=(function(){ try{ return localStorage.getItem('crViewAs')||''; }catch(e){ return ''; } })(), selUser='', ctOpen={}, selMode=false, selSet={}, selCnt=function(){};
@@ -2569,8 +2574,27 @@ function dcOn(){ return dcCfg().on===true; }
 function pkOf(u){ return (u&&u.pk)||(u&&u.src==='card'?'dc':''); }
 function dcEff(u,c){ var k=pkOf(u); if(k==='dc'||k==='both') return true; if(k==='cr') return false; if(u.dc===true) return true; if(u.dc===false) return false; return u.rl==='su'?c.s===true:u.mn===true?c.c===true:c.u===true; }
 function modeOf(u,c){ var k=pkOf(u); return k||(dcEff(u,c)?'both':'cr'); }
-function dcBarSync(seg){ var bar=document.getElementById('dcBar'); if(!bar){ bar=document.createElement('div'); bar.id='dcBar'; bar.style.cssText='margin:8px 0 0'; seg.insertAdjacentElement('afterend',bar); }
-  bar.textContent=''; bar.hidden=true; if(seg.hidden||!dcAllowed()) return; var b=btn('My Digital Card',dcEdit,'primary'); b.className+=' bigbtn'; b.style.cssText+=';width:100%;min-height:48px'; b.setAttribute('aria-pressed',sub==='dc'); bar.append(b); bar.hidden=false; }
+/* ---------- My Apps switcher and Attendance Tracker ---------- */
+var attSheets=null, attWatched=false, attKey='', appsOpen=(function(){ try{ return localStorage.getItem('crAppsOpen')!=='0'; }catch(e){ return true; } })(), ATm=null, attOvr=null;
+function attWatch(){ if(attWatched||!approved()) return; attWatched=true; try{ watchPrefix('cr/att/',function(list){ var m=listToMap(list,'cr/att/'), k=JSON.stringify(Object.keys(m).sort().map(function(x){ return [x,m[x]&&m[x].co]; })); attSheets=m; if(k!==attKey){ attKey=k; sig=''; render(); } }); }catch(e){} }
+function attOk(){ attWatch(); if(accountOwner||isOwner) return true; return !!attSheets&&Object.keys(attSheets).some(function(k){ return attSheets[k]&&attSheets[k].co===uid; }); }
+function appOf(s){ return (s==='dc'||s==='dcs')?'dc':s==='at'?'at':s==='mes'?'mes':'cr'; }
+function appList(){ var a=[['cr','Contact Reporter']]; if(attOk()) a.push(['at','Attendance Tracker']); if(accountOwner||isOwner) a.push(['mes','Meeting Enrolling System (MES)']); if(dcAllowed()) a.push(['dc','My Digital Card']); return a; }
+function appGo(k){ try{ document.activeElement.blur(); }catch(e){} window.__dcPg=''; window.__atPg=''; if(k==='dc'){ dcEdit(); return; } if(k==='cr'){ if(appOf(sub)==='cr') return; sub='hm'; } else sub=k; sig=''; render(); try{ window.scrollTo(0,0); }catch(e){} }
+function appsSync(seg){ var old=document.getElementById('dcBar'); if(old) old.remove(); var bar=document.getElementById('appsBar');
+  if(!bar){ bar=document.createElement('div'); bar.id='appsBar'; var br=document.querySelector('.hdrbox .brand'); if(br) br.insertAdjacentElement('afterend',bar); else seg.insertAdjacentElement('beforebegin',bar); }
+  bar.textContent=''; var list=appList(); if(list.length<2||seg.hidden){ bar.hidden=true; return; } bar.hidden=false; bar.style.cssText='margin:8px 0 0'; var cur=appOf(sub);
+  var tg=btn('My Apps  '+(appsOpen?'\u25B4':'\u25BE'),function(){ appsOpen=!appsOpen; try{ localStorage.setItem('crAppsOpen',appsOpen?'1':'0'); }catch(e){} appsSync(seg); },'primary'); tg.className+=' bigbtn'; tg.style.cssText+=';width:100%;min-height:46px'; tg.setAttribute('aria-expanded',appsOpen); bar.append(tg);
+  if(!appsOpen) return; var g=mk('div'); g.style.cssText='display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:8px';
+  list.forEach(function(a){ var b=mk('button','btn abtn',a[1]); b.type='button'; b.setAttribute('aria-pressed',cur===a[0]); b.addEventListener('click',function(){ appGo(a[0]); }); g.append(b); }); bar.append(g); }
+function atHost(){ return { isOwner:function(){ return accountOwner||isOwner; }, name:callerName, brand:brandName, toast:toast, PDF:PDF, savePdf:savePdf, waShare:waShare,
+  list:async function(p){ var l=await db.list(p); return listToMap(l,p); }, put:putDoc, del:delDoc,
+  groups:function(){ return Object.keys(groups).filter(function(k){ return k!=='none'&&groups[k]&&groups[k].n; }).map(function(k){ return [k,groups[k]]; }).sort(byName); },
+  users:function(){ return okUsers().map(function(it){ return [it[0],it[1].n]; }); },
+  opts:function(){ if(attOvr) return attOvr; var a=settings&&settings.att&&settings.att.opts; return Array.isArray(a)?a:null; },
+  setOpts:async function(a){ var ok=await putDoc('cr/settings',{att:{opts:a}}); if(ok) attOvr=a; return ok; } }; }
+function viewAt(body){ window.__atPg='at'; var w=mk('div'); body.append(w); if(!ATm) ATm=window.Attendance(atHost()); ATm.mount(w); }
+function viewMes(body){ var c=mk('div','card'); c.style.cssText='text-align:center;padding:22px 12px'; c.append(mk('b',null,'Meeting Enrolling System (MES)'),mk('p','pmeta','Coming soon. It will open here once it is introduced.')); body.append(c); }
 function viewDcs(body){ window.__dcPg='dcs'; var w=mk('div'); w.style.cssText='display:flex;flex-direction:column;gap:6px'; body.append(w); var back=function(){ window.__dcPg=''; sub='dc'; sig=''; render(); try{ window.scrollTo(0,0); }catch(e){} }; ced().settingsPage(w,back,back); }
 function viewDc(body){ window.__dcPg='dc'; var w=mk('div'); w.style.cssText='display:flex;flex-direction:column;gap:8px'; body.append(w); ced().mount(w,function(){ window.__dcPg=''; sub='hm'; sig=''; render(); }); }
 function dcAllowed(){ if(!dcOn()) return false; if(accountOwner||isOwner) return true; return dcEff(me||{},dcCfg()); }

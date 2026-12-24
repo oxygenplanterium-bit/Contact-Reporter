@@ -1,0 +1,189 @@
+/* Chapter Attendance Tracker. window.Attendance(H) returns {mount(root)}. H is supplied by index.html (data access, PDF, sharing). */
+(function(){
+'use strict';
+var DEF=['Good','Humorous','Well Scripted','Needs To Improve','Needs Training'];
+var ATT=['Present','Absent','Late','Substitute'], ASK=['Specific Ask','General Ask','No Ask'];
+function el(t,c,x){ var e=document.createElement(t); if(c) e.className=c; if(x!=null) e.textContent=x; return e; }
+function p2(n){ return (n<10?'0':'')+n; }
+function today(){ var d=new Date(); return d.getFullYear()+'-'+p2(d.getMonth()+1)+'-'+p2(d.getDate()); }
+function fdate(k){ var q=String(k).split('-'), d=new Date(+q[0],+q[1]-1,+q[2]); if(isNaN(d.getTime())) return k; try{ return d.toLocaleDateString('en-IN',{weekday:'long',day:'numeric',month:'long',year:'numeric'}); }catch(e){ return k; } }
+function sdate(k){ var q=String(k).split('-'); return q.length===3?q[2]+'/'+q[1]+'/'+q[0]:k; }
+function norm(s){ return String(s||'').toLowerCase().replace(/[^\p{L}\p{N} ]+/gu,' ').replace(/\s+/g,' ').trim(); }
+function lev(a,b){ if(a===b) return 0; var m=a.length,n=b.length,p=[],i,j; if(!m||!n) return Math.max(m,n); for(j=0;j<=n;j++) p[j]=j; for(i=1;i<=m;i++){ var c=[i]; for(j=1;j<=n;j++) c[j]=Math.min(p[j]+1,c[j-1]+1,p[j-1]+(a[i-1]===b[j-1]?0:1)); p=c; } return p[n]; }
+function dm(a,b){ var r=Object.assign({},a); Object.keys(b).forEach(function(k){ var v=b[k]; if(v===null) delete r[k]; else if(v&&typeof v==='object'&&!Array.isArray(v)) r[k]=dm(r[k]&&typeof r[k]==='object'?r[k]:{},v); else r[k]=v; }); return r; }
+function newId(){ return 'm'+Date.now().toString(36)+Math.floor(Math.random()*1296).toString(36); }
+
+/* ---- reading a weekly list (Excel, CSV, text, PDF) ---- */
+var HDR=/^(s\.?\s?no\.?|sr\.?\s?no\.?|sl\.?\s?no\.?|serial(\s?no\.?)?|no\.?|name|names|member(s)?(\s?name)?|mobile(\s?no\.?)?|phone(\s?no\.?)?|contact(\s?no\.?)?|company|category|attendance|status|date|chapter|week.*|sr|sl|#)$/i;
+function isName(s){ s=String(s||'').trim(); if(!/\p{L}{2,}/u.test(s)||HDR.test(s)||s.length>60) return false; return ((s.match(/\d/g)||[]).length)<=s.length/3; }
+function namesFromRows(rows){ var out=[],seen={};
+  rows.forEach(function(r){ var cells=r.map(function(c){ return String(c==null?'':c).trim(); }).filter(Boolean); if(!cells.length) return;
+    if(HDR.test(cells[0])||(cells.length>1&&/^\d*$/.test(cells[0])&&HDR.test(cells[1]))) return;
+    var nm=''; for(var i=0;i<cells.length;i++){ var c=cells[i].replace(/^\s*\d+[.)\-:]*\s+/,'').replace(/\s*[+\d][\d\s\-]{8,}$/,'').trim(); if(isName(c)){ nm=c; break; } }
+    if(!nm) return; var k=norm(nm); if(seen[k]) return; seen[k]=1; out.push(nm); });
+  return out; }
+async function unzip(buf){ var u=new Uint8Array(buf), dv=new DataView(buf), n=u.length, e=-1, td=new TextDecoder(), out={};
+  for(var i=n-22;i>=Math.max(0,n-66000);i--){ if(dv.getUint32(i,true)===0x06054b50){ e=i; break; } }
+  if(e<0) throw new Error('zip'); var cnt=dv.getUint16(e+10,true), off=dv.getUint32(e+16,true);
+  for(var k=0;k<cnt;k++){ if(dv.getUint32(off,true)!==0x02014b50) break;
+    var meth=dv.getUint16(off+10,true), csz=dv.getUint32(off+20,true), nl=dv.getUint16(off+28,true), xl=dv.getUint16(off+30,true), cl=dv.getUint16(off+32,true), lo=dv.getUint32(off+42,true), name=td.decode(u.subarray(off+46,off+46+nl));
+    off+=46+nl+xl+cl; if(!/^xl\/(sharedStrings\.xml|worksheets\/sheet\d+\.xml)$/.test(name)) continue;
+    var ds=lo+30+dv.getUint16(lo+26,true)+dv.getUint16(lo+28,true), data=u.subarray(ds,ds+csz);
+    if(meth===0) out[name]=data; else if(meth===8){ var r=new Response(new Blob([data]).stream().pipeThrough(new DecompressionStream('deflate-raw'))); out[name]=new Uint8Array(await r.arrayBuffer()); } }
+  return out; }
+async function xlsxRows(buf){ var z=await unzip(buf), td=new TextDecoder(), ss=[], P=new DOMParser();
+  if(z['xl/sharedStrings.xml']){ var sd=P.parseFromString(td.decode(z['xl/sharedStrings.xml']),'text/xml'); [].forEach.call(sd.getElementsByTagName('si'),function(si){ var t=''; [].forEach.call(si.getElementsByTagName('t'),function(x){ if(!x.parentNode||x.parentNode.nodeName!=='rPh') t+=x.textContent; }); ss.push(t); }); }
+  var names=Object.keys(z).filter(function(k){ return /worksheets\/sheet\d+\.xml$/.test(k); }).sort(function(a,b){ return parseInt(a.replace(/\D/g,''),10)-parseInt(b.replace(/\D/g,''),10); });
+  if(!names.length) throw new Error('sheet'); var sh=P.parseFromString(td.decode(z[names[0]]),'text/xml'), rows=[];
+  [].forEach.call(sh.getElementsByTagName('row'),function(r){ var cells=[]; [].forEach.call(r.getElementsByTagName('c'),function(c){ var t=c.getAttribute('t'), v=c.getElementsByTagName('v')[0], s='';
+    if(t==='s'&&v) s=ss[parseInt(v.textContent,10)]||''; else if(t==='inlineStr') s=c.textContent; else if(v) s=v.textContent; cells.push(s); }); rows.push(cells); });
+  return rows; }
+function loadScript(src){ return new Promise(function(ok,no){ var s=document.createElement('script'); s.src=src; s.onload=ok; s.onerror=function(){ no(new Error('load')); }; document.head.append(s); }); }
+async function pdfRows(buf){
+  if(!window.pdfjsLib){ await loadScript('https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js'); window.pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js'; }
+  var pdf=await window.pdfjsLib.getDocument({data:new Uint8Array(buf)}).promise, rows=[];
+  for(var p=1;p<=pdf.numPages;p++){ var tc=await (await pdf.getPage(p)).getTextContent(), lines={};
+    tc.items.forEach(function(it){ if(!String(it.str).trim()) return; var y=Math.round(it.transform[5]/4); (lines[y]=lines[y]||[]).push({x:it.transform[4],w:it.width||0,s:it.str}); });
+    Object.keys(lines).map(Number).sort(function(a,b){ return b-a; }).forEach(function(y){ var its=lines[y].sort(function(a,b){ return a.x-b.x; }), cells=[], end=-1e9;
+      its.forEach(function(it){ if(cells.length&&it.x-end<8) cells[cells.length-1]+=' '+it.s.trim(); else cells.push(it.s.trim()); end=it.x+it.w; }); rows.push(cells); }); }
+  return rows; }
+async function readList(file,pasted){
+  if(pasted&&pasted.trim()) return namesFromRows(pasted.split(/\r?\n/).map(function(l){ return l.split(/[,\t;|]/); }));
+  if(!file) throw new Error('none'); var n=file.name.toLowerCase(), buf=await file.arrayBuffer();
+  if(/\.xlsx$|\.xlsm$/.test(n)) return namesFromRows(await xlsxRows(buf));
+  if(/\.xls$/.test(n)) throw new Error('xls');
+  if(/\.pdf$/.test(n)) return namesFromRows(await pdfRows(buf));
+  return namesFromRows(new TextDecoder().decode(buf).split(/\r?\n/).map(function(l){ return l.split(/[,\t;|]/); })); }
+function findMember(name,ms,used){ var q=norm(name), qs=q.split(' ').sort().join(' '), best='', bs=99;
+  ms.forEach(function(m){ if(used[m.id]) return; var nm=norm(m.n), s=99; if(nm===q) s=0; else if(nm.split(' ').sort().join(' ')===qs) s=0.5; else if(q.length>=4&&nm.length>=4&&(nm.indexOf(q)>=0||q.indexOf(nm)>=0)) s=1; else { var d=lev(nm,q); if(d<=2&&Math.min(nm.length,q.length)>=6) s=2+d; else if(d<=1&&Math.min(nm.length,q.length)>=4) s=3; }
+    if(s<bs){ bs=s; best=m.id; } });
+  return bs<=4?best:''; }
+
+/* ---- styles ---- */
+function css(){ if(document.getElementById('atCss')) return; var s=document.createElement('style'); s.id='atCss';
+  s.textContent='.at-w{display:flex;flex-direction:column;gap:8px}.at-c{border:1px solid var(--line,#ddd);border-radius:12px;padding:10px 12px;background:var(--card,#fff)}.at-r{display:flex;justify-content:space-between;align-items:center;gap:8px}'+
+  '.at-g{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 2px}.at-ck{font:inherit;font-size:.82rem;min-height:36px;padding:4px 12px;border-radius:99px;border:1px solid var(--line,#bbb);background:var(--card,#fff);color:var(--ink,#111);cursor:pointer;touch-action:manipulation}'+
+  '.at-ck[aria-pressed=true]{background:#1b4332;border-color:#1b4332;color:#fff}.at-ck.a[aria-pressed=true]{background:#a32d2d;border-color:#a32d2d}.at-ck.l[aria-pressed=true]{background:#854f0b;border-color:#854f0b}.at-ck.s[aria-pressed=true]{background:#185fa5;border-color:#185fa5}'+
+  '.at-lb{font-size:.76rem;color:var(--muted,#666);margin:6px 0 2px}.at-n{display:inline-flex;width:26px;height:26px;border-radius:50%;background:#1b4332;color:#fff;align-items:center;justify-content:center;font-size:.8rem;margin-right:8px;flex:none}'+
+  '.at-t{display:grid;grid-template-columns:1fr 1fr;gap:6px}.at-t>button{min-height:42px}.at-t button[aria-pressed=true]{background:#f5ecd0!important;color:#1b4332!important;border:1.5px solid #1b4332!important;font-weight:600}.at-sel{width:100%;min-height:40px}.at-b{display:inline-block;font-size:.72rem;padding:2px 8px;border-radius:99px;background:#e8f1ec;color:#1b4332}.at-b.n{background:#e6f1fb;color:#0c447c}.at-b.m{background:#faeeda;color:#633806}.at-in{width:100%;box-sizing:border-box;min-height:40px}';
+  document.head.append(s); }
+
+window.Attendance=function(H){
+  var S={sheets:{},sid:'',weeks:{},date:today(),view:'sheet',q:Promise.resolve(),stat:'',statEl:null,sumEl:null,tab:'from',imp:null,loadedSid:'',root:null,edit:null};
+  function btn(t,f,c){ var b=el('button','btn small'+(c?' '+c:''),t); b.type='button'; b.addEventListener('click',f); return b; }
+  function opts(){ var o=H.opts&&H.opts(); return (o&&o.length)?o:DEF; }
+  function sheet(){ return S.sheets[S.sid]; }
+  function sids(){ return Object.keys(S.sheets).filter(function(k){ return S.sheets[k]&&S.sheets[k].n; }).sort(function(a,b){ return String(S.sheets[a].n).localeCompare(String(S.sheets[b].n)); }); }
+  function recOf(id){ var w=S.weeks[S.date]; return (w&&w.rec&&w.rec[id])||{}; }
+  function members(date){ var sh=sheet(), w=S.weeks[date], arr=[]; if(!sh) return arr;
+    if(w&&w.ord){ Object.keys(w.ord).forEach(function(id){ if(w.rm&&w.rm[id]) return; arr.push({id:id,n:(w.nm&&w.nm[id])||(sh.mem&&sh.mem[id]&&sh.mem[id].n)||'',o:w.ord[id]}); }); }
+    else { var pv=null; Object.keys(S.weeks).filter(function(d){ return d<date&&S.weeks[d]&&S.weeks[d].ord; }).sort().forEach(function(d){ pv=S.weeks[d]; });
+      Object.keys(sh.mem||{}).forEach(function(id){ var m=sh.mem[id]; if(!m||!m.n) return; arr.push({id:id,n:m.n,o:(pv&&pv.ord&&pv.ord[id]!=null)?pv.ord[id]:1e6+(m.o||0)}); }); }
+    return arr.sort(function(a,b){ return (a.o-b.o)||String(a.n).localeCompare(String(b.n)); }); }
+  function counts(date){ var c={Present:0,Absent:0,Late:0,Substitute:0,'Specific Ask':0,'General Ask':0,'No Ask':0,done:0}, w=S.weeks[date]||{}, ms=members(date);
+    ms.forEach(function(m){ var r=(w.rec&&w.rec[m.id])||{}; if(r.a) c[r.a]=(c[r.a]||0)+1; if(r.k) c[r.k]=(c[r.k]||0)+1; if(r.a&&r.k&&r.p) c.done++; }); c.total=ms.length; return c; }
+  function stat(){ if(S.statEl) S.statEl.textContent=S.stat; }
+  function sum(){ if(!S.sumEl) return; var c=counts(S.date); S.sumEl.textContent='Present '+c.Present+', Absent '+c.Absent+', Late '+c.Late+', Substitute '+c.Substitute+'. Specific Ask '+c['Specific Ask']+', General Ask '+c['General Ask']+', No Ask '+c['No Ask']+'. '+c.done+' of '+c.total+' fully marked.'; }
+  function commit(patch){ var date=S.date, sid=S.sid, w=S.weeks[date];
+    if(!w){ patch.ord=patch.ord||{}; patch.nm=patch.nm||{}; members(date).forEach(function(m,i){ if(patch.ord[m.id]===undefined) patch.ord[m.id]=i+1; if(patch.nm[m.id]===undefined) patch.nm[m.id]=m.n; }); }
+    patch.sv=Date.now(); patch.by=H.name(); S.weeks[date]=dm(S.weeks[date]||{},patch); S.stat='Saving...'; stat();
+    S.q=S.q.then(function(){ return H.put('cr/atw/'+sid+'/'+date,patch,{}); }).then(function(ok){ S.stat=ok?'All changes saved':'Not saved. Check your internet and try again.'; stat(); return ok; },function(){ S.stat='Not saved. Check your internet and try again.'; stat(); return false; });
+    return S.q; }
+  function setRec(id,key,val){ var r={}; r[key]=val; var rc={}; rc[id]=r; commit({rec:rc}); sum(); }
+  function maxOrd(){ var m=0; members(S.date).forEach(function(x){ if(x.o>m) m=x.o; }); return m; }
+  async function loadWeeks(){ if(S.loadedSid===S.sid) return; var sid=S.sid; try{ S.weeks=await H.list('cr/atw/'+sid+'/'); }catch(e){ S.weeks={}; } S.loadedSid=sid; }
+  async function loadSheets(){ try{ S.sheets=await H.list('cr/att/'); }catch(e){ S.sheets={}; } var k=sids(); if(!S.sheets[S.sid]) S.sid=k[0]||''; }
+
+  /* ---- reports ---- */
+  function lineOf(m,w){ var r=(w.rec&&w.rec[m.id])||{}; return [r.a||'Not marked',r.k||'',r.p||''].filter(Boolean).join(', '); }
+  function waText(){ var sh=sheet(), c=counts(S.date), w=S.weeks[S.date]||{}, t='*'+sh.n+' - Attendance*\n'+fdate(S.date)+'\n\nPresent '+c.Present+', Absent '+c.Absent+', Late '+c.Late+', Substitute '+c.Substitute+'\nSpecific Ask '+c['Specific Ask']+', General Ask '+c['General Ask']+', No Ask '+c['No Ask']+'\n\n';
+    members(S.date).forEach(function(m,i){ t+=(i+1)+'. '+m.n+' - '+lineOf(m,w)+'\n'; }); return t+'\nSoftware Generated By Chirag Dand \uD83E\uDEB4\uD83E\uDEB4'; }
+  async function pdf(){ var sh=sheet(), c=counts(S.date), w=S.weeks[S.date]||{}, doc=new H.PDF.Doc();
+    doc.text(H.brand()+' - '+sh.n+' Attendance',{size:16,bold:true,after:4,color:'0 0.4 0.15'}); doc.text(fdate(S.date),{size:10,after:3});
+    doc.text('Present '+c.Present+'   Absent '+c.Absent+'   Late '+c.Late+'   Substitute '+c.Substitute,{size:10}); doc.text('Specific Ask '+c['Specific Ask']+'   General Ask '+c['General Ask']+'   No Ask '+c['No Ask'],{size:10,after:3}); doc.rule();
+    members(S.date).forEach(function(m,i){ var r=(w.rec&&w.rec[m.id])||{}; doc.text((i+1)+'. '+m.n,{size:10,bold:true,before:4}); doc.text('Attendance: '+(r.a||'Not marked')+'   Ask: '+(r.k||'-')+'   Overall Performance: '+(r.p||'-'),{size:9,indent:12}); });
+    doc.rule(); doc.text('Software Generated By Chirag Dand',{size:8,before:6});
+    var bytes=doc.build(sh.n+' - Attendance'); await H.savePdf(bytes,(sh.n+' Attendance '+S.date).replace(/[^\w\- ]+/g,'')+'.pdf',false); }
+
+  /* ---- screens ---- */
+  function head(r){ var ks=sids();
+    if(ks.length>1){ var s=el('select','at-sel'); s.setAttribute('aria-label','Chapter sheet'); ks.forEach(function(k){ var o=el('option','',S.sheets[k].n); o.value=k; if(k===S.sid) o.selected=true; s.append(o); }); s.onchange=async function(){ S.sid=s.value; S.loadedSid=''; S.weeks={}; S.date=today(); await loadWeeks(); draw(); }; r.append(s); }
+    var tb=el('div','at-t'); var tabs=[['sheet','This Week'],['hist','History']]; if(H.isOwner()) tabs.push(['mng','Manage']);
+    if(tabs.length===3) tb.style.gridTemplateColumns='repeat(3,minmax(0,1fr))';
+    tabs.forEach(function(t){ var b=el('button','btn small',t[1]); b.type='button'; b.setAttribute('aria-pressed',S.view===t[0]||(t[0]==='sheet'&&(S.view==='add'||S.view==='imp'))); b.onclick=function(){ S.view=t[0]; draw(); }; tb.append(b); }); r.append(tb); }
+  function chips(m,key,list,cls){ var g=el('div','at-g'), cur=recOf(m.id)[key]; list.forEach(function(t){ var b=el('button','at-ck '+(cls&&cls[t]||''),t); b.type='button'; b.setAttribute('aria-pressed',cur===t);
+      b.onclick=function(){ var nv=recOf(m.id)[key]===t?'':t; setRec(m.id,key,nv); [].forEach.call(g.children,function(x){ x.setAttribute('aria-pressed',x.textContent===nv); }); }; g.append(b); }); return g; }
+  function sheetView(r){ var sh=sheet(), ms=members(S.date);
+    var dr=el('div','at-c'); var l=el('label'); l.style.cssText='display:flex;flex-direction:column;gap:4px;font-size:.82rem'; l.append(el('span','','Meeting date')); var di=el('input','at-in'); di.type='date'; di.value=S.date;
+    di.onchange=function(){ if(!di.value) return; S.date=di.value; draw(); }; l.append(di); dr.append(l); dr.append(el('div','at-lb',fdate(S.date))); r.append(dr);
+    S.sumEl=el('div','at-lb'); S.sumEl.setAttribute('aria-live','polite'); r.append(S.sumEl);
+    if(!ms.length) r.append(el('div','at-c','No members on this sheet yet. Use Add Member or Import Weekly List.'));
+    ms.forEach(function(m,i){ var c=el('div','at-c'), top=el('div','at-r'), nm=el('span'); nm.append(el('span','at-n',String(i+1)),document.createTextNode(m.n)); nm.style.fontWeight='600'; top.append(nm);
+      var rm=btn('Remove',function(){ if(!confirm('Remove '+m.n+' from this week?')) return; var pt={rm:{}}; pt.rm[m.id]=true; commit(pt); draw(); }); rm.style.flex='none'; top.append(rm); c.append(top);
+      c.append(el('div','at-lb','Attendance')); c.append(chips(m,'a',ATT,{Absent:'a',Late:'l',Substitute:'s'}));
+      c.append(el('div','at-lb','Ask')); c.append(chips(m,'k',ASK));
+      c.append(el('div','at-lb','Overall Performance')); var s=el('select','at-sel'), cur=recOf(m.id).p||''; s.setAttribute('aria-label','Overall Performance for '+m.n);
+      var o0=el('option','','Select'); o0.value=''; s.append(o0); var ol=opts().slice(); if(cur&&ol.indexOf(cur)<0) ol.push(cur); ol.forEach(function(t){ var o=el('option','',t); o.value=t; if(t===cur) o.selected=true; s.append(o); });
+      s.onchange=function(){ setRec(m.id,'p',s.value); }; c.append(s); r.append(c); });
+    var g=el('div','at-t'); g.append(btn('Add Member',function(){ S.view='add'; S.tab='from'; draw(); }),btn('Import Weekly List',function(){ S.view='imp'; S.imp=null; draw(); })); r.append(g);
+    S.statEl=el('div','at-lb',S.stat); S.statEl.setAttribute('aria-live','polite'); r.append(S.statEl);
+    r.append(btn('Save This Week',async function(){ S.stat='Saving...'; stat(); var ok=await S.q; if(!S.weeks[S.date]) await commit({}); H.toast(ok===false?'Not saved. Check your internet.':'Saved'); },'primary'));
+    var sg=el('div','at-t'); sg.append(btn('Share On WhatsApp',function(){ H.waShare(waText()); }),btn('Download PDF',function(){ pdf().catch(function(){ H.toast('Could not make the PDF'); }); })); r.append(sg); sum(); }
+  async function addMember(id,name,ph){ var n=maxOrd()+1, pt={ord:{},nm:{},rm:{}}; pt.ord[id]=n; pt.nm[id]=name; pt.rm[id]=null; await commit(pt);
+    var sh=sheet(); if(!sh.mem||!sh.mem[id]){ var mm={}; mm[id]={n:name,ph:ph||'',o:n}; sh.mem=Object.assign({},sh.mem,mm); H.put('cr/att/'+S.sid,{mem:mm},{}); } }
+  function addView(r){ var sh=sheet(), tb=el('div','at-t'); [['from','From Contacts'],['new','Type New']].forEach(function(x){ var b=el('button','btn small',x[1]); b.type='button'; b.setAttribute('aria-pressed',S.tab===x[0]); b.onclick=function(){ S.tab=x[0]; draw(); }; tb.append(b); }); r.append(tb);
+    var on={}; members(S.date).forEach(function(m){ on[m.id]=1; });
+    if(S.tab==='from'){ r.append(el('div','at-lb','Chapter contacts not yet on this week\'s sheet')); var ids=Object.keys(sh.pool||{}).filter(function(k){ return !on[k]&&sh.pool[k]&&sh.pool[k].n; }).sort(function(a,b){ return String(sh.pool[a].n).localeCompare(String(sh.pool[b].n)); });
+      if(!ids.length) r.append(el('div','at-c','All chapter contacts are already on the sheet.'));
+      ids.forEach(function(k){ var c=el('div','at-c at-r'); c.append(el('span','',sh.pool[k].n)); c.append(btn('Add',async function(){ await addMember(k,sh.pool[k].n,sh.pool[k].ph); S.view='sheet'; draw(); },'primary')); r.append(c); }); }
+    else { var c=el('div','at-c'); c.append(el('div','at-lb','Name')); var i=el('input','at-in'); i.placeholder='Member name'; c.append(i); c.append(el('div','at-lb','Phone (optional)')); var p=el('input','at-in'); p.type='tel'; p.placeholder='10 digit number'; c.append(p);
+      var er=el('div','at-lb',''); er.style.color='#a32d2d'; er.setAttribute('aria-live','polite'); c.append(er);
+      var go=btn('Add To Sheet',async function(){ var v=i.value.replace(/\s+/g,' ').trim(); if(!v){ er.textContent='Enter a name first'; return; } await addMember(newId(),v,p.value.trim()); S.view='sheet'; draw(); },'primary'); go.style.marginTop='8px'; c.append(go); r.append(c); }
+    r.append(btn('Cancel',function(){ S.view='sheet'; draw(); })); }
+  function impView(r){ var sh=sheet(), I=S.imp;
+    if(!I||!I.names){ var c=el('div','at-c'); c.append(el('div','',"Attach this week's list. Excel (.xlsx), CSV, text or PDF with names in the new order.")); var f=el('input'); f.type='file'; f.accept='.xlsx,.xlsm,.csv,.txt,.pdf'; f.style.cssText='margin:8px 0;max-width:100%'; c.append(f);
+      c.append(el('div','at-lb','Or paste names, one per line')); var ta=el('textarea','at-in'); ta.rows=4; c.append(ta); var er=el('div','at-lb',''); er.style.color='#a32d2d'; er.setAttribute('aria-live','polite'); c.append(er);
+      var go=btn('Read The List',async function(){ er.textContent=''; go.disabled=true; try{ var names=await readList(f.files&&f.files[0],ta.value); if(!names.length){ er.textContent='No names found in that file. Scanned or photo PDFs cannot be read. Paste the names instead.'; go.disabled=false; return; }
+          var ms=members(S.date), used={}, on={}, up={}; ms.forEach(function(m){ on[m.id]=1; }); var pl=Object.keys(sh.pool||{}).filter(function(k){ return !on[k]&&sh.pool[k]&&sh.pool[k].n; }).map(function(k){ return {id:k,n:sh.pool[k].n}; }), rows=names.map(function(n){ var id=findMember(n,ms,used), pid=''; if(id) used[id]=1; else { pid=findMember(n,pl,up); if(pid) up[pid]=1; } return {n:n,id:id,pid:pid,act:'add'}; });
+          S.imp={names:names,rows:rows,miss:{},missing:ms.filter(function(m){ return !used[m.id]; })}; draw(); }
+        catch(e){ er.textContent=(e&&e.message==='xls')?'Old .xls files cannot be read. Save it as .xlsx or CSV and attach again.':(e&&e.message==='load')?'The PDF reader could not load. Check your internet, or paste the names instead.':'This file could not be read. Try .xlsx, CSV, or paste the names.'; go.disabled=false; } },'primary'); go.style.marginTop='8px'; c.append(go); r.append(c); r.append(btn('Cancel',function(){ S.view='sheet'; draw(); })); return; }
+    r.append(el('div','at-lb','New order from the list'));
+    I.rows.forEach(function(x,i){ var c=el('div','at-c at-r'), l=el('span'); l.append(el('span','at-n',String(i+1)),document.createTextNode(x.id?(members(S.date).filter(function(m){ return m.id===x.id; })[0]||{}).n||x.n:x.n)); c.append(l);
+      if(x.id) c.append(el('span','at-b','Matched')); else { var s=el('select'); s.setAttribute('aria-label','New member '+x.n); [['add','Add to sheet'],['skip','Skip']].forEach(function(o){ var op=el('option','',o[1]); op.value=o[0]; if(x.act===o[0]) op.selected=true; s.append(op); }); s.onchange=function(){ x.act=s.value; }; c.append(s); } r.append(c); });
+    if(I.missing.length){ r.append(el('div','at-lb','On the sheet but not in the list')); I.missing.forEach(function(m){ var c=el('div','at-c at-r'); c.append(el('span','',m.n)); var s=el('select'); s.setAttribute('aria-label','Choice for '+m.n); [['keep','Keep at bottom'],['remove','Remove this week']].forEach(function(o){ var op=el('option','',o[1]); op.value=o[0]; if((I.miss[m.id]||'keep')===o[0]) op.selected=true; s.append(op); }); s.onchange=function(){ I.miss[m.id]=s.value; }; c.append(s); r.append(c); }); }
+    r.append(el('div','at-lb','Marks already entered stay with each person when the order changes.'));
+    var g=el('div','at-t'); g.append(btn('Back',function(){ S.imp=null; draw(); }),btn('Apply New Order',async function(){ var pt={ord:{},nm:{},rm:{}}, n=0, newMem={};
+      I.rows.forEach(function(x){ if(x.id){ pt.ord[x.id]=++n; pt.rm[x.id]=null; } else if(x.act==='add'){ var id=x.pid||newId(), pc=x.pid&&sh.pool&&sh.pool[x.pid]; pt.ord[id]=++n; pt.nm[id]=x.n; newMem[id]={n:x.n,ph:(pc&&pc.ph)||'',o:n}; } });
+      I.missing.forEach(function(m){ if((I.miss[m.id]||'keep')==='keep'){ pt.ord[m.id]=++n; pt.rm[m.id]=null; } else pt.rm[m.id]=true; });
+      await commit(pt); if(Object.keys(newMem).length){ sh.mem=Object.assign({},sh.mem,newMem); H.put('cr/att/'+S.sid,{mem:newMem},{}); } S.imp=null; S.view='sheet'; H.toast('New order applied'); draw(); },'primary')); r.append(g); }
+  function histView(r){ var ds=Object.keys(S.weeks).filter(function(d){ return S.weeks[d]&&S.weeks[d].ord; }).sort().reverse(); r.append(el('div','at-lb','Saved weeks. Tap a week to open it.'));
+    if(!ds.length) r.append(el('div','at-c','No saved weeks yet.'));
+    ds.forEach(function(d){ var c=counts(d), b=el('div','at-c'); b.style.cursor='pointer'; b.tabIndex=0; b.setAttribute('role','button'); var t=el('div','at-r'); t.append(el('b','',fdate(d)),el('span','at-b',c.done+' of '+c.total+' marked')); b.append(t);
+      b.append(el('div','at-lb','Present '+c.Present+', Absent '+c.Absent+', Late '+c.Late+', Substitute '+c.Substitute+'. Specific Ask '+c['Specific Ask']+', General Ask '+c['General Ask']+', No Ask '+c['No Ask']));
+      var go=function(){ S.date=d; S.view='sheet'; draw(); }; b.onclick=go; b.onkeydown=function(e){ if(e.key==='Enter'||e.key===' '){ e.preventDefault(); go(); } }; r.append(b); }); }
+  function mngView(r){ var ks=sids(); r.append(el('div','at-lb','Chapter sheets'));
+    if(!ks.length) r.append(el('div','at-c','No sheet yet. Create one below, pick the chapter contacts and the coordinator.'));
+    ks.forEach(function(k){ var s=S.sheets[k], c=el('div','at-c'); c.append(el('b','',s.n)); c.append(el('div','at-lb','Coordinator: '+(s.cn||'None (owner only)')+'. Contacts on sheet: '+Object.keys(s.mem||{}).length+(s.srcn?'. From: '+s.srcn:'')));
+      var g=el('div','at-t'); g.append(btn('Edit',function(){ S.edit=k; draw(); }),btn('Delete',async function(){ if(!confirm('Delete the sheet '+s.n+' and all its weeks? This cannot be undone.')) return; var wk=await H.list('cr/atw/'+k+'/'); for(var d in wk) await H.del('cr/atw/'+k+'/'+d); await H.del('cr/att/'+k); delete S.sheets[k]; if(S.sid===k){ S.sid=sids()[0]||''; S.loadedSid=''; } draw(); },'danger')); c.append(g); r.append(c); });
+    var ed=S.edit&&S.sheets[S.edit]||null, c=el('div','at-c'); c.append(el('b','',ed?'Edit sheet':'New sheet'));
+    c.append(el('div','at-lb','Chapter name')); var ni=el('input','at-in'); ni.value=ed?ed.n:''; ni.placeholder='Chapter name'; c.append(ni);
+    c.append(el('div','at-lb','Chapter contacts (from your contact groups)')); var gs=el('select','at-sel'), gl=H.groups(); var g0=el('option','',ed&&ed.src?'Keep current':'None'); g0.value=''; gs.append(g0); gl.forEach(function(g){ var o=el('option','',g[1].n+' ('+Object.keys(g[1].ct||{}).length+')'); o.value=g[0]; if(ed&&ed.src===g[0]) o.selected=true; gs.append(o); }); c.append(gs);
+    c.append(el('div','at-lb','Attendance coordinator')); var us=el('select','at-sel'), u0=el('option','','None (owner only)'); u0.value=''; us.append(u0); H.users().forEach(function(u){ var o=el('option','',u[1]); o.value=u[0]; if(ed&&ed.co===u[0]) o.selected=true; us.append(o); }); c.append(us);
+    var er=el('div','at-lb',''); er.style.color='#a32d2d'; er.setAttribute('aria-live','polite'); c.append(er);
+    var sv=btn(ed?'Save Changes':'Create Sheet',async function(){ var n=ni.value.replace(/\s+/g,' ').trim(); if(!n){ er.textContent='Enter the chapter name first'; return; } var id=ed?S.edit:'s'+Date.now().toString(36), pt={n:n,co:us.value,cn:us.value?us.options[us.selectedIndex].textContent:'',at:Date.now()};
+      if(gs.value){ var grp=gl.filter(function(g){ return g[0]===gs.value; })[0], ct=(grp&&grp[1].ct)||{}, pool={}, mem={}, ids=Object.keys(ct).filter(function(i){ return ct[i]&&ct[i].n; }).sort(function(a,b){ return String(ct[a].n).localeCompare(String(ct[b].n)); });
+        ids.forEach(function(i,ix){ pool[i]={n:ct[i].n,ph:ct[i].p||''}; if(!ed||!(ed.mem&&ed.mem[i])) mem[i]={n:ct[i].n,ph:ct[i].p||'',o:(ed?Object.keys(ed.mem||{}).length:0)+ix+1}; }); pt.src=gs.value; pt.srcn=grp?grp[1].n:''; pt.pool=pool; if(!ed||!ed.src) pt.mem=mem; else pt.mem=mem; }
+      if(await H.put('cr/att/'+id,pt,{mem:{},pool:{}})){ S.sheets[id]=dm(S.sheets[id]||{mem:{},pool:{}},pt); S.edit=''; if(!S.sid) S.sid=id; H.toast('Saved'); draw(); } },'primary'); sv.style.marginTop='8px'; c.append(sv); if(ed) c.append(btn('Cancel',function(){ S.edit=''; draw(); })); r.append(c);
+    var oc=el('div','at-c'); oc.append(el('b','','Overall Performance choices')); oc.append(el('div','at-lb','These appear in every coordinator\'s dropdown. Add new ones any time.')); var ol=opts().slice();
+    var wrap=el('div','at-g'); ol.forEach(function(t,ix){ var b=el('button','at-ck',t+'  \u00d7'); b.type='button'; b.setAttribute('aria-label','Remove '+t); b.onclick=async function(){ var n=ol.filter(function(_,j){ return j!==ix; }); if(await H.setOpts(n)) draw(); }; wrap.append(b); }); oc.append(wrap);
+    var ai=el('input','at-in'); ai.placeholder='New choice'; oc.append(ai); var ab=btn('Add Choice',async function(){ var v=ai.value.replace(/\s+/g,' ').trim(); if(!v||ol.indexOf(v)>=0) return; if(await H.setOpts(ol.concat([v]))) draw(); },'primary'); ab.style.marginTop='8px'; oc.append(ab); r.append(oc); }
+  async function draw(){ var r=S.root; if(!r) return; r.textContent=''; S.statEl=null; S.sumEl=null; var w=el('div','at-w'); r.append(w);
+    if(!sheet()&&S.view!=='mng'){ if(H.isOwner()) S.view='mng'; }
+    if(!sheet()&&!H.isOwner()){ w.append(el('div','at-c','No attendance sheet has been assigned to you yet.')); return; }
+    if(S.view==='mng'){ head(w); mngView(w); return; }
+    if(S.loadedSid!==S.sid){ w.append(el('div','at-c','Loading...')); await loadWeeks(); if(S.root!==r) return; return draw(); }
+    head(w); if(S.view==='add') addView(w); else if(S.view==='imp') impView(w); else if(S.view==='hist') histView(w); else sheetView(w); }
+  return { mount:async function(root){ css(); S.root=root; S.view='sheet'; S.date=today(); S.loadedSid=''; S.weeks={}; root.append(el('div','at-c','Loading...')); await loadSheets(); draw(); } };
+};
+window.AttendanceTest={namesFromRows:namesFromRows,xlsxRows:xlsxRows,findMember:findMember,readList:readList};
+})();
