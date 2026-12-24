@@ -302,7 +302,7 @@ window.claude = {
 /* Digital visiting card: save, read, photos (bucket "cards", own folder only) and the owner's card list. */
 window.crCards = {
   async save(data, live) { await ready; const r = await sb.rpc('save_card', { p_data: data, p_live: live !== false }); if (r.error) throw mapErr(r.error); return r.data; },
-  async mine() { await ready; const r = await sb.rpc('my_card'); if (r.error) throw mapErr(r.error); return r.data || null; },
+  async mine() { await ready; const r = await sb.rpc('my_card'); if (r.error) throw mapErr(r.error); const d = r.data || null; try { if (d && d.code) localStorage.setItem('dcMyCode', d.code); } catch (e) {} return d; },
   async list() { await ready; const r = await sb.rpc('list_cards'); if (r.error) throw mapErr(r.error); return r.data || []; },
   async setLive(uid, live) { await ready; const r = await sb.rpc('set_card_live', { p_uid: uid, p_live: !!live }); if (r.error) throw mapErr(r.error); return true; },
   async upload(blob, ext) {

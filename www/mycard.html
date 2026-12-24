@@ -87,7 +87,7 @@ async function enter(user){
     if(cfg.on!==true){ screen('Digital Card Is Switched Off','The Digital Visiting Card is not available right now.',[rf,so]); return; }
     if(!owner&&!eff(doc,cfg)){ screen('No Access','The owner has not given you the Digital Visiting Card yet.',[rf,so]); return; }
     ed=window.CardEditor(H()); try{ st.mine=await window.crCards.mine(); }catch(e){ st.mine=null; toast('Could not load your card. Check your internet.',4000); }
-    draw(); if(!st.mine) setTimeout(function(){ ed.settings(); },300);
+    draw(); if(!st.mine||/[?&]settings=1/.test(location.search)){ try{ history.replaceState(null,'',location.pathname); }catch(e){} setTimeout(function(){ ed.settings(); },300); }
   }catch(e){ screen('Could Not Load','Check your internet and try again.',[btn('Try Again',function(){ enter(user); },'primary')]); }
 }
 window.crAuth.onChange(function(s){ if(s&&s.user){ if(!st.user||st.user.id!==s.user.id) enter(s.user); } else if(st.user){ st.user=null; loginUI(); } });

@@ -10,7 +10,7 @@ const mapErr = e => { const m = String((e && e.message) || e || 'error'), x = ne
 
 window.crCards = {
   async save(data, live) { const r = await sb.rpc('save_card', { p_data: data, p_live: live !== false }); if (r.error) throw mapErr(r.error); return r.data; },
-  async mine() { const r = await sb.rpc('my_card'); if (r.error) throw mapErr(r.error); return r.data || null; },
+  async mine() { const r = await sb.rpc('my_card'); if (r.error) throw mapErr(r.error); const d = r.data || null; try { if (d && d.code) localStorage.setItem('dcMyCode', d.code); } catch (e) {} return d; },
   async upload(blob, ext) {
     const u = await sb.auth.getUser(); const id = u && u.data && u.data.user && u.data.user.id; if (!id) throw new Error('Sign in again');
     const rb = crypto.getRandomValues(new Uint8Array(6)); let k = ''; for (let i = 0; i < 6; i++) k += rb[i].toString(16).padStart(2, '0');
