@@ -2544,6 +2544,23 @@ function viewSetOwner(body){
   try{ brandCard(body); }catch(er){}
   var xb=btn('Download All Contacts',exportDlg,''); xb.className+=' bigbtn xbtn'; xb.style.cssText+=';width:100%;min-height:42px;font-size:.9rem;font-weight:700;display:flex;align-items:center;justify-content:center;box-sizing:border-box;margin-top:10px'; body.append(xb); body.append(sc);
   var dz=mk('div','card'); dz.style.cssText='display:flex;flex-direction:column;gap:8px;margin-top:10px'; dz.append(mk('b',null,'Delete Everything'),mk('p','pmeta','Remove call logs, contacts and groups from the database. Choose what to remove in the next window.')); var wb=btn('Delete Everything',function(){ wipeDlg(); },'danger'); wb.style.alignSelf='flex-end'; dz.append(wb); colCard(dz,'wipe'); body.append(dz);
+  G('Share And Download Apks','apk',false); apkCard(body);
+}
+/* ---------- Share And Download Apks ---------- */
+function apkCard(body){
+  var REL='https://github.com/oxygenplanterium-bit/Contact-Reporter/releases/download/', WEB='https://oxygenplanterium-bit.github.io/Contact-Reporter/';
+  var AP={cr:{n:'Contact Reporter',u:REL+'latest/ContactReporter.apk',w:WEB},dc:{n:'Digital Visiting Card',u:REL+'card-latest/DigitalVisitingCard.apk',w:WEB+'mycard.html'}};
+  var go=function(u){ try{ window.open(u,'_blank','noopener'); }catch(e){ location.href=u; } };
+  var share=async function(title,text,url){ if(navigator.share){ try{ await navigator.share({title:title,text:text,url:url}); return; }catch(e){ if(e&&e.name==='AbortError') return; } } waShare(text+(url?' '+url:'')); };
+  var rows=[['Contact Reporter',['cr']],['Digital Visiting Card',['dc']],['Both Apps Together',['cr','dc']]];
+  [['Android App (APK)','Download and install the APK on an Android phone.','u'],['Web App','Opens in any phone browser. On iPhone use Add To Home Screen.','w']].forEach(function(sec){
+    var c=mk('div','card'); c.style.cssText='display:flex;flex-direction:column;gap:8px;margin-top:10px'; c.append(mk('b',null,sec[0]),mk('p','pmeta',sec[1]));
+    rows.forEach(function(r){ var ks=r[1], urls=ks.map(function(k){ return AP[k][sec[2]]; }), names=ks.map(function(k){ return AP[k].n; });
+      var w=mk('div'); w.style.cssText='display:flex;flex-direction:column;gap:6px;padding-top:8px;border-top:1px solid var(--line)'; w.append(mk('span',null,r[0])); w.lastChild.style.fontWeight='700';
+      var br=mk('div'); br.style.cssText='display:flex;gap:8px';
+      var d=btn('Download',function(){ urls.forEach(function(u,i){ if(i===0) go(u); else setTimeout(function(){ go(u); },1200); }); if(urls.length>1) toast('Opening the second download',2500); },''), sh=btn('Share',function(){ var txt=names.map(function(n,i){ return n+(sec[2]==='u'?' (Android APK): ':' (Web App): ')+urls[i]; }).join('\n'); share(r[0],txt,urls.length===1?urls[0]:''); },'');
+      [d,sh].forEach(function(b){ b.style.flex='1'; b.style.minHeight='44px'; }); br.append(d,sh); w.append(br); c.append(w); });
+    body.append(c); });
 }
 /* ---------- Digital Visiting Card ---------- */
 var dcMine=null, dcTried=false;
