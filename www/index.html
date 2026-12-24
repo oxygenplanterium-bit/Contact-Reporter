@@ -2583,7 +2583,7 @@ function appList(){ var a=[['cr','Contact Reporter']]; if(attOk()) a.push(['at',
 function appGo(k){ try{ document.activeElement.blur(); }catch(e){} window.__dcPg=''; window.__atPg=''; if(k==='dc'){ dcEdit(); return; } if(k==='cr'){ if(appOf(sub)==='cr') return; sub='hm'; } else sub=k; sig=''; render(); try{ window.scrollTo(0,0); }catch(e){} }
 function appsSync(seg){ var old=document.getElementById('dcBar'); if(old) old.remove(); var bar=document.getElementById('appsBar');
   if(!bar){ bar=document.createElement('div'); bar.id='appsBar'; var br=document.querySelector('.hdrbox .brand'); if(br) br.insertAdjacentElement('afterend',bar); else seg.insertAdjacentElement('beforebegin',bar); }
-  bar.textContent=''; var list=appList(); if(list.length<2||seg.hidden){ bar.hidden=true; return; } bar.hidden=false; bar.style.cssText='margin:8px 0 0'; var cur=appOf(sub);
+  bar.textContent=''; var list=appList(); if(list.length<2){ bar.hidden=true; return; } bar.hidden=false; bar.style.cssText='margin:8px 0 0'; var cur=appOf(sub);
   var tg=btn('My Apps  '+(appsOpen?'\u25B4':'\u25BE'),function(){ appsOpen=!appsOpen; try{ localStorage.setItem('crAppsOpen',appsOpen?'1':'0'); }catch(e){} appsSync(seg); },'primary'); tg.className+=' bigbtn'; tg.style.cssText+=';width:100%;min-height:46px'; tg.setAttribute('aria-expanded',appsOpen); bar.append(tg);
   if(!appsOpen) return; var g=mk('div'); g.style.cssText='display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:8px';
   list.forEach(function(a){ var b=mk('button','btn abtn',a[1]); b.type='button'; b.setAttribute('aria-pressed',cur===a[0]); b.addEventListener('click',function(){ appGo(a[0]); }); g.append(b); }); bar.append(g); }
