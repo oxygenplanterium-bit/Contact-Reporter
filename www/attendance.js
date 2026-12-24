@@ -76,8 +76,8 @@ window.Attendance=function(H){
   function sheet(){ return S.sheets[S.sid]; }
   function sids(){ return Object.keys(S.sheets).filter(function(k){ return S.sheets[k]&&S.sheets[k].n; }).sort(function(a,b){ return String(S.sheets[a].n).localeCompare(String(S.sheets[b].n)); }); }
   function uid(){ return H.uid?H.uid():''; }
-  function canMark(){ var sh=sheet(); return H.isOwner()||(!!sh&&sh.co===uid()&&!!uid()); }
-  function canMed(){ var sh=sheet(), o=(sh&&sh.ob)||{}; return H.isOwner()||(!!uid()&&(o.pr===uid()||o.vp===uid()||o.st===uid())); }
+  function canMark(){ var sh=sheet(); if(H.isOwner()) return true; if(!sh||!uid()) return false; var a=sh.au||(sh.co?[sh.co]:[]); return a.indexOf(uid())>=0; }
+  function canMed(){ var sh=sheet(); if(H.isOwner()) return true; if(!sh||!uid()) return false; var o=sh.ob||{}, a=sh.mu||[o.pr,o.vp,o.st]; return a.indexOf(uid())>=0; }
   function recOf(id){ var w=S.weeks[S.date]; return (w&&w.rec&&w.rec[id])||{}; }
   function members(date){ var sh=sheet(), w=S.weeks[date], arr=[]; if(!sh) return arr;
     if(w&&w.ord){ Object.keys(w.ord).forEach(function(id){ if(w.rm&&w.rm[id]) return; arr.push({id:id,n:(w.nm&&w.nm[id])||(sh.mem&&sh.mem[id]&&sh.mem[id].n)||'',o:w.ord[id]}); }); }
@@ -116,7 +116,7 @@ window.Attendance=function(H){
     if(ks.length>1){ var s=el('select','at-sel'); s.setAttribute('aria-label','Chapter sheet'); ks.forEach(function(k){ var o=el('option','',S.sheets[k].n); o.value=k; if(k===S.sid) o.selected=true; s.append(o); }); s.onchange=async function(){ S.sid=s.value; S.loadedSid=''; S.weeks={}; S.date=today(); await loadWeeks(); draw(); }; r.append(s); }
     var tb=el('div','at-t'); var tabs=[['sheet','This Week'],['hist','History'],['sum','Summary']]; if(H.isOwner()) tabs.push(['mng','Manage']);
     tb.style.gridTemplateColumns='repeat('+tabs.length+',minmax(0,1fr))';
-    tabs.forEach(function(t){ var b=el('button','btn small',t[1]); b.type='button'; b.setAttribute('aria-pressed',S.view===t[0]||(t[0]==='sheet'&&(S.view==='add'||S.view==='imp'))); b.onclick=function(){ S.view=t[0]; draw(); }; tb.append(b); }); r.append(tb); }
+    tabs.forEach(function(t){ var b=el('button','btn small',t[1]); b.type='button'; b.setAttribute('aria-pressed',S.view===t[0]||(t[0]==='sheet'&&(S.view==='add'||S.view==='imp'))||(t[0]==='mng'&&S.view==='roles')); b.onclick=function(){ S.view=t[0]; draw(); }; tb.append(b); }); r.append(tb); }
   function ft(t){ var q=String(t||'').split(':'); if(q.length<2) return ''; var h=+q[0], ap=h>=12?'PM':'AM'; h=h%12||12; return h+':'+q[1]+' '+ap; }
   function medTxt(r){ return r.a==='Medical'?(r.mc?' (certificate attached)':''):''; }
   function lateTxt(r){ return r.a==='Late'?(r.lt?' ('+ft(r.lt)+')':' (time not set)'):''; }
@@ -204,6 +204,47 @@ window.Attendance=function(H){
       b.append(el('div','at-lb','Present '+c.Present+', Absent '+c.Absent+', Late '+c.Late+', Substitute '+c.Substitute+', Medical '+c.Medical+'. Specific Ask '+c['Specific Ask']+', General Ask '+c['General Ask']+', No Ask '+c['No Ask']));
       var go=function(){ S.date=d; S.view='sheet'; draw(); }; b.onclick=go; b.onkeydown=function(e){ if(e.key==='Enter'||e.key===' '){ e.preventDefault(); go(); } }; r.append(b); }); }
   var PER=[[6,'6 Months'],[12,'12 Months'],[0,'Lifetime']];
+  /* ---- chapter role models ---- */
+  var ROLES0=[['ac','Attendance Coordinator'],['pr','President'],['vp','Vice President'],['st','Secretary / Treasurer (ST)'],['rn','Renewal Coordinator'],['rf','Referral Check Coordinator'],['me','MES Coordinator'],['cg','Chapter Growth Coordinator'],['bg','Business Growth Coordinator'],['di','Discipline Coordinator'],['mt','Mentor Coordinator'],['ev','Events Coordinator'],['tr','Training Coordinator'],['ga','Growth Ambassador'],['gd','Growth DC']];
+  var ACC={ac:'Marks attendance',pr:'Can mark Medical',vp:'Can mark Medical',st:'Can mark Medical'};
+  function cm(a){ return (Array.isArray(a)?a:[]).map(function(p){ return {id:p.id||'',n:p.n,u:p.u||''}; }); }
+  function rolesOf(sh){ var st=Array.isArray(sh.rl)?sh.rl:null, out=[];
+    ROLES0.forEach(function(x){ var f=st&&st.filter(function(r){ return r.k===x[0]; })[0], r={k:x[0],n:x[1],m:cm(f&&f.m)};
+      if(!st){ if(x[0]==='ac'&&sh.co) r.m.push({id:'',n:sh.cn||'Coordinator',u:sh.co}); var o=sh.ob||{}, on=sh.obn||{}; if(o[x[0]]) r.m.push({id:'',n:on[x[0]]||'Office bearer',u:o[x[0]]}); } out.push(r); });
+    (st||[]).forEach(function(r){ if(!ROLES0.some(function(x){ return x[0]===r.k; })) out.push({k:r.k,n:r.n,m:cm(r.m)}); }); return out; }
+  function derive(rl){ var by=function(k){ return rl.filter(function(r){ return r.k===k; })[0]||{m:[]}; }, fu=function(k){ var x=by(k).m.filter(function(p){ return p.u; })[0]; return x?x.u:''; }, nm=function(k){ return by(k).m.map(function(p){ return p.n; }).join(', '); },
+      au=function(ks){ var o=[]; ks.forEach(function(k){ by(k).m.forEach(function(p){ if(p.u&&o.indexOf(p.u)<0) o.push(p.u); }); }); return o; };
+    return {co:fu('ac'),cn:nm('ac'),ob:{pr:fu('pr'),vp:fu('vp'),st:fu('st')},obn:{pr:nm('pr'),vp:nm('vp'),st:nm('st')},au:au(['ac']),mu:au(['pr','vp','st'])}; }
+  async function saveRoles(sid,rl){ var d=derive(rl), pt={rl:rl,co:d.co,cn:d.cn,ob:d.ob,obn:d.obn,au:d.au,mu:d.mu}, ok=await H.put('cr/att/'+sid,pt,{mem:{},pool:{}}); if(ok) S.sheets[sid]=dm(S.sheets[sid]||{},pt); else H.toast('Not saved. Check your internet.'); return ok; }
+  function poolOf(sh){ var o=Object.assign({},sh.pool||{},sh.mem||{}); return Object.keys(o).filter(function(k){ return o[k]&&o[k].n; }).map(function(k){ return {id:k,n:o[k].n}; }).sort(function(a,b){ return String(a.n).localeCompare(String(b.n)); }); }
+  function has(r,c){ return r.m.some(function(p){ return (p.id&&p.id===c.id)||(!p.id&&p.n===c.n); }); }
+  function loginForm(sid,rl,r,p,after){ modal('dlgAtLogin','Link App Login',function(b,close){ b.append(el('div','at-lb','Pick the app login of '+p.n+' so they can open this sheet as '+r.n+'.')); var us=el('select','at-sel'), u0=el('option','','No login yet'); u0.value=''; us.append(u0); H.users().forEach(function(u){ var o=el('option','',u[1]); o.value=u[0]; if(p.u===u[0]) o.selected=true; us.append(o); }); b.append(us);
+      var g=el('div','at-t'); g.style.marginTop='10px'; g.append(btn('Cancel',close),btn('Save',async function(){ p.u=us.value; close(); await saveRoles(sid,rl); after(); },'primary')); b.append(g);
+      var rb=btn('Remove '+p.n+' From This Role',async function(){ r.m=r.m.filter(function(x){ return x!==p; }); close(); await saveRoles(sid,rl); after(); }); rb.style.marginTop='8px'; rb.style.width='100%'; b.append(rb); }); }
+  function rolesView(r){ var sid=S.rsid, sh=S.sheets[sid]; if(!sh){ S.view='mng'; draw(); return; } S.rsel=S.rsel||{}; var rl=rolesOf(sh), cs=poolOf(sh);
+    var redo=function(){ var y=window.scrollY; draw(); try{ window.scrollTo(0,y); }catch(e){} };
+    var bk=btn('Back To Manage',function(){ S.view='mng'; draw(); }); bk.style.width='100%'; r.append(bk);
+    var hd=el('div','at-c'); hd.append(el('b','','Chapter Role Models')); hd.append(el('div','at-lb',sh.n+'. '+rl.filter(function(x){ return S.rsel[x.k]; }).length+' of '+rl.length+' roles ticked. The Member Picker lists this chapter\'s contacts only.')); r.append(hd);
+    var bar=el('div','at-c'); bar.style.borderColor='#1b4332'; bar.append(el('div','at-lb','Change many roles at once'));
+    var g1=el('div','at-t'); g1.append(btn('Select All',function(){ rl.forEach(function(x){ S.rsel[x.k]=true; }); redo(); }),btn('Clear Ticks',function(){ S.rsel={}; redo(); })); bar.append(g1);
+    var bs=el('select','at-sel'); bs.setAttribute('aria-label','Member Picker for ticked roles'); bs.style.marginTop='8px'; var b0=el('option','','Member Picker'); b0.value=''; bs.append(b0); cs.forEach(function(c){ var o=el('option','',c.n); o.value=c.id; bs.append(o); }); bar.append(bs);
+    var msg=el('div','at-lb',S.rmsg||''); msg.setAttribute('aria-live','polite');
+    var bulk=async function(add){ var sel=rl.filter(function(x){ return S.rsel[x.k]; }), c=cs.filter(function(x){ return x.id===bs.value; })[0]; if(!sel.length){ msg.textContent='Tick at least one role first.'; return; } if(!c){ msg.textContent='Pick a member first.'; return; }
+      var n=0; sel.forEach(function(x){ var had=has(x,c); if(add&&!had){ x.m.push({id:c.id,n:c.n,u:''}); n++; } if(!add&&had){ x.m=x.m.filter(function(p){ return !((p.id&&p.id===c.id)||(!p.id&&p.n===c.n)); }); n++; } });
+      if(n&&!(await saveRoles(sid,rl))) return; S.rmsg=(add?'Added ':'Removed ')+c.n+(add?' to ':' from ')+n+' role'+(n===1?'':'s')+'.'; redo(); };
+    var g2=el('div','at-t'); g2.append(btn('Add To Ticked Roles',function(){ bulk(true); },'primary'),btn('Remove From Ticked Roles',function(){ bulk(false); })); g2.style.marginTop='8px'; bar.append(g2); bar.append(msg); r.append(bar);
+    rl.forEach(function(x){ var c=el('div','at-c'); if(S.rsel[x.k]) c.style.borderColor='#1b4332';
+      var tp=el('label','at-r'); tp.style.cssText+=';gap:8px;align-items:center'; var ck=el('input'); ck.type='checkbox'; ck.checked=!!S.rsel[x.k]; ck.style.cssText='width:20px;height:20px;flex:none'; ck.setAttribute('aria-label','Tick '+x.n); ck.onchange=function(){ S.rsel[x.k]=ck.checked; redo(); };
+      var tt=el('span'); tt.style.cssText='font-weight:600;flex:1'; tt.textContent=x.n+(ACC[x.k]?'':''); tp.append(ck,tt); var ct=el('span','at-b',x.m.length+' assigned'); tp.append(ct); c.append(tp);
+      if(ACC[x.k]) c.append(el('div','at-lb','Needs an app login. '+ACC[x.k]+'.'));
+      if(x.m.length){ var wr=el('div','at-g'); x.m.forEach(function(p){ var acc=!!ACC[x.k], b=el('button','at-ck',acc?(p.n+' \u00b7 '+(p.u?'login linked':'no login yet')+' \u2022 tap'):(p.n+'  \u00d7')); b.type='button'; if(acc&&!p.u) b.style.cssText='background:#faeeda;border-color:#ef9f27;color:#633806';
+          b.setAttribute('aria-label',acc?'Link login for '+p.n:'Remove '+p.n); b.onclick=async function(){ if(acc){ loginForm(sid,rl,x,p,redo); return; } x.m=x.m.filter(function(q){ return q!==p; }); if(await saveRoles(sid,rl)) redo(); }; wr.append(b); }); c.append(wr); }
+      var ad=el('div','at-r'); ad.style.marginTop='8px'; var ps=el('select','at-sel'); ps.setAttribute('aria-label','Member Picker for '+x.n); var p0=el('option','','Member Picker'); p0.value=''; ps.append(p0); cs.filter(function(q){ return !has(x,q); }).forEach(function(q){ var o=el('option','',q.n); o.value=q.id; ps.append(o); });
+      var ab=btn('Add Contact',async function(){ var q=cs.filter(function(z){ return z.id===ps.value; })[0]; if(!q) return; var p={id:q.id,n:q.n,u:''}; x.m.push(p); if(!(await saveRoles(sid,rl))) return; if(ACC[x.k]){ draw(); loginForm(sid,rl,x,p,redo); } else redo(); }); ab.style.flex='none'; ad.append(ps,ab); c.append(ad);
+      if(!ROLES0.some(function(z){ return z[0]===x.k; })){ var rr=btn('Remove This Role',async function(){ if(!confirm('Remove the role '+x.n+'?')) return; var nl=rl.filter(function(z){ return z!==x; }); if(await saveRoles(sid,nl)) redo(); }); rr.style.marginTop='8px'; c.append(rr); }
+      r.append(c); });
+    var nb=btn('Add Another Role',function(){ modal('dlgAtRole','New Role',function(b,close){ b.append(el('div','at-lb','Role name')); var i=el('input','at-in'); i.placeholder='Example: Visitor Host'; b.append(i); var er=errEl(); b.append(er); var g=el('div','at-t'); g.style.marginTop='10px';
+        g.append(btn('Cancel',close),btn('Add Role',async function(){ var v=i.value.replace(/\s+/g,' ').trim(); if(!v){ er.textContent='Enter the role name first'; return; } if(rl.some(function(z){ return z.n.toLowerCase()===v.toLowerCase(); })){ er.textContent='That role is already there'; return; } close(); rl.push({k:'x'+Date.now().toString(36),n:v,m:[]}); if(await saveRoles(sid,rl)) redo(); },'primary')); b.append(g); }); },'primary'); nb.style.cssText+=';width:100%;min-height:44px'; r.append(nb); }
   function sumData(p){ var t=new Date(); var cut=p?new Date(t.getFullYear(),t.getMonth()-p,t.getDate()):null, tt=today();
     var ds=Object.keys(S.weeks).filter(function(d){ if(!(S.weeks[d]&&S.weeks[d].ord)) return false; if(d>tt) return false; if(!cut) return true; var q=d.split('-'); return new Date(+q[0],+q[1]-1,+q[2])>cut; }).sort();
     var rows={}, order=[], T={Present:0,Absent:0,Late:0,Substitute:0,Medical:0};
@@ -237,12 +278,11 @@ window.Attendance=function(H){
   function sheetForm(ed){ modal('dlgAtSheet',ed?'Edit Sheet':'New Sheet',function(b,close){
       b.append(el('div','at-lb','Chapter name')); var ni=el('input','at-in'); ni.value=ed?ed.n:''; ni.placeholder='Example: BNI - Icons'; b.append(ni);
       var info=el('div','at-lb',''); info.setAttribute('aria-live','polite'); b.append(info); var lst=el('div'); lst.style.cssText='max-height:180px;overflow:auto'; b.append(lst);
-      b.append(el('div','at-lb','Attendance Coordinator')); var us=el('select','at-sel'), u0=el('option','','None (owner only)'); u0.value=''; us.append(u0); H.users().forEach(function(u){ var o=el('option','',u[1]); o.value=u[0]; if(ed&&ed.co===u[0]) o.selected=true; us.append(o); }); b.append(us);
-      var ob=(ed&&ed.ob)||{}, obs={}; [['pr','President'],['vp','Vice President'],['st','Secretary / Treasurer (ST)']].forEach(function(x){ b.append(el('div','at-lb',x[1]+' (can mark Medical)')); var q=el('select','at-sel'), q0=el('option','','None'); q0.value=''; q.append(q0); H.users().forEach(function(u){ var o=el('option','',u[1]); o.value=u[0]; if(ob[x[0]]===u[0]) o.selected=true; q.append(o); }); b.append(q); obs[x[0]]=q; });
+      b.append(el('div','at-lb','Set the Attendance Coordinator, President and the other roles under Chapter Role Models.'));
       var er=errEl(); b.append(er); var g=el('div','at-t'); g.style.marginTop='10px';
       var show=function(){ var q=tk(ni.value).slice(0,1), m=matchContacts(ni.value); info.textContent=q.length?('Contacts whose BNI Chapter starts with "'+q.join(' ')+'" (BNI is ignored): '+m.length):'Type the chapter name to pick contacts'; lst.textContent=''; m.forEach(function(c){ var r=el('div','at-r'); r.style.cssText+=';padding:5px 0;border-top:1px solid var(--line,#ddd)'; var a=el('div'); a.append(el('div','',c.n),el('div','at-lb',c.bc)); a.lastChild.style.margin='0'; r.append(a); lst.append(r); }); };
       ni.addEventListener('input',show); show();
-      g.append(btn('Cancel',close),btn(ed?'Save Changes':'Create Sheet',async function(){ var n=ni.value.replace(/\s+/g,' ').trim(); if(!n){ er.textContent='Enter the chapter name first'; return; } var id=ed?ed.__id:'s'+Date.now().toString(36), mt=await applyMatch(id,n,ed&&ed.mem?ed:null), oo={}, on={}; Object.keys(obs).forEach(function(k){ var q=obs[k]; oo[k]=q.value; on[k]=q.value?q.options[q.selectedIndex].textContent:''; }); var pt={n:n,co:us.value,ob:oo,obn:on,cn:us.value?us.options[us.selectedIndex].textContent:'',at:Date.now(),pool:mt.pool,src:null,srcn:''};
+      g.append(btn('Cancel',close),btn(ed?'Save Changes':'Create Sheet',async function(){ var n=ni.value.replace(/\s+/g,' ').trim(); if(!n){ er.textContent='Enter the chapter name first'; return; } var id=ed?ed.__id:'s'+Date.now().toString(36), mt=await applyMatch(id,n,ed&&ed.mem?ed:null); var pt={n:n,at:Date.now(),pool:mt.pool,src:null,srcn:''};
         if(!ed) pt.mem=mt.mem;
         if(await H.put('cr/att/'+id,pt,{mem:{},pool:{}})){ S.sheets[id]=dm(S.sheets[id]||{mem:{},pool:{}},pt); if(!S.sid) S.sid=id; close(); H.toast('Saved. '+mt.count+' contacts matched'); draw(); } },'primary')); b.append(g); }); }
   function choiceForm(ol){ modal('dlgAtChoice','New Choice',function(b,close){ b.append(el('div','at-lb','Overall Performance choice')); var ai=el('input','at-in'); ai.placeholder='New choice'; b.append(ai); var er=errEl(); b.append(er); var g=el('div','at-t'); g.style.marginTop='10px';
@@ -250,7 +290,7 @@ window.Attendance=function(H){
   function mngView(r){ var ks=sids(); r.append(el('div','at-lb','Chapter sheets'));
     if(!ks.length) r.append(el('div','at-c','No sheet yet. Create one, pick the chapter contacts and the Attendance Coordinator.'));
     ks.forEach(function(k){ var s=S.sheets[k], c=el('div','at-c'); c.append(el('b','',s.n)); c.append(el('div','at-lb','Attendance Coordinator: '+(s.cn||'None (owner only)')+'. President: '+(s.obn&&s.obn.pr||'-')+'. Vice President: '+(s.obn&&s.obn.vp||'-')+'. ST: '+(s.obn&&s.obn.st||'-')+'. Contacts on sheet: '+Object.keys(s.mem||{}).length+'. Chapter contacts found: '+Object.keys(s.pool||{}).length));
-      var g=el('div','at-t'); g.append(btn('Edit',function(){ var e=Object.assign({},s); e.__id=k; sheetForm(e); }),btn('Refresh Contacts',async function(){ var mt=await applyMatch(k,s.n,s); if(await H.put('cr/att/'+k,{pool:mt.pool},{})){ S.sheets[k]=dm(S.sheets[k],{pool:mt.pool}); H.toast(mt.count+' contacts matched the BNI Chapter'); draw(); } }),btn('Delete',async function(){ if(!confirm('Delete the sheet '+s.n+' and all its weeks? This cannot be undone.')) return; var wk=await H.list('cr/atw/'+k+'/'); for(var d in wk) await H.del('cr/atw/'+k+'/'+d); var am=await H.list('cr/atm/'+k+'/'); for(var a2 in am) await H.del('cr/atm/'+k+'/'+a2); await H.del('cr/att/'+k); delete S.sheets[k]; if(S.sid===k){ S.sid=sids()[0]||''; S.loadedSid=''; } draw(); },'danger')); c.append(g); r.append(c); });
+      var g=el('div','at-t'); g.append(btn('Chapter Role Models',function(){ S.rsid=k; S.rsel={}; S.rmsg=''; S.view='roles'; draw(); }),btn('Edit',function(){ var e=Object.assign({},s); e.__id=k; sheetForm(e); }),btn('Refresh Contacts',async function(){ var mt=await applyMatch(k,s.n,s); if(await H.put('cr/att/'+k,{pool:mt.pool},{})){ S.sheets[k]=dm(S.sheets[k],{pool:mt.pool}); H.toast(mt.count+' contacts matched the BNI Chapter'); draw(); } }),btn('Delete',async function(){ if(!confirm('Delete the sheet '+s.n+' and all its weeks? This cannot be undone.')) return; var wk=await H.list('cr/atw/'+k+'/'); for(var d in wk) await H.del('cr/atw/'+k+'/'+d); var am=await H.list('cr/atm/'+k+'/'); for(var a2 in am) await H.del('cr/atm/'+k+'/'+a2); await H.del('cr/att/'+k); delete S.sheets[k]; if(S.sid===k){ S.sid=sids()[0]||''; S.loadedSid=''; } draw(); },'danger')); c.append(g); r.append(c); });
     var nb=btn('New Sheet',function(){ sheetForm(null); },'primary'); nb.style.width='100%'; nb.style.minHeight='44px'; r.append(nb);
     var oc=el('div','at-c'); oc.append(el('b','','Overall Performance choices')); oc.append(el('div','at-lb','These appear in every Attendance Coordinator\'s dropdown. Add new ones any time.')); var ol=opts().slice();
     var wrap=el('div','at-g'); ol.forEach(function(t,ix){ var b=el('button','at-ck',t+'  \u00d7'); b.type='button'; b.setAttribute('aria-label','Remove '+t); b.onclick=async function(){ var n=ol.filter(function(_,j){ return j!==ix; }); if(await H.setOpts(n)) draw(); }; wrap.append(b); }); oc.append(wrap);
@@ -259,6 +299,7 @@ window.Attendance=function(H){
     if(!sheet()&&S.view!=='mng'){ if(H.isOwner()) S.view='mng'; }
     if(!sheet()&&!H.isOwner()){ w.append(el('div','at-c','No attendance sheet has been assigned to you yet.')); return; }
     if(S.view==='mng'){ head(w); mngView(w); return; }
+    if(S.view==='roles'){ head(w); rolesView(w); return; }
     if(S.loadedSid!==S.sid){ w.append(el('div','at-c','Loading...')); await loadWeeks(); if(S.root!==r) return; return draw(); }
     head(w); if(S.view==='add') addView(w); else if(S.view==='imp') impView(w); else if(S.view==='hist') histView(w); else if(S.view==='sum') sumView(w); else sheetView(w); }
   return { mount:async function(root){ css(); S.root=root; S.view='sheet'; S.date=today(); S.loadedSid=''; S.weeks={}; root.append(el('div','at-c','Loading...')); await loadSheets(); draw(); } };
