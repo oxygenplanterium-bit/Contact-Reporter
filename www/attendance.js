@@ -65,7 +65,7 @@ function css(){ if(document.getElementById('atCss')) return; var s=document.crea
   '.at-g{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 2px}.at-ck{font:inherit;font-size:.82rem;min-height:36px;padding:4px 12px;border-radius:99px;border:1px solid var(--line,#bbb);background:var(--card,#fff);color:var(--ink,#111);cursor:pointer;touch-action:manipulation}'+
   '.at-ck[aria-pressed=true]{background:#1b4332;border-color:#1b4332;color:#fff}.at-ck.a[aria-pressed=true]{background:#a32d2d;border-color:#a32d2d}.at-ck.l[aria-pressed=true]{background:#854f0b;border-color:#854f0b}.at-ck.s[aria-pressed=true]{background:#185fa5;border-color:#185fa5}'+
   '.at-lb{font-size:.76rem;color:var(--muted,#666);margin:6px 0 2px}.at-n{display:inline-flex;width:26px;height:26px;border-radius:50%;background:#1b4332;color:#fff;align-items:center;justify-content:center;font-size:.8rem;margin-right:8px;flex:none}'+
-  '.at-dt{box-sizing:border-box;width:100%;max-width:100%;min-width:0;display:block;text-align:center;-webkit-appearance:none;appearance:none}.at-dt::-webkit-date-and-time-value{text-align:center;margin:0 auto}.at-ct{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-top:10px;padding-top:10px;border-top:1px solid #e3e3e3}.at-ct>div{text-align:center;border-radius:8px;padding:6px 2px;font-size:.7rem}.at-ct b{display:block;font-size:1rem;font-weight:600}.at-ct .p{background:#e8f1ec;color:#1b4332}.at-ct .a{background:#fcebeb;color:#791f1f}.at-ct .l{background:#faeeda;color:#633806}.at-ct .s{background:#e6f1fb;color:#0c447c}.at-pop{animation:atpop .5s}@keyframes atpop{0%{transform:scale(1.35)}100%{transform:scale(1)}}'+
+  '.at-dt{box-sizing:border-box;width:100%;max-width:100%;min-width:0;display:block;text-align:center;-webkit-appearance:none;appearance:none}.at-dt::-webkit-date-and-time-value{text-align:center;margin:0 auto}.at-ct{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;margin-top:10px;padding-top:10px;border-top:1px solid #e3e3e3}.at-ct>div{text-align:center;border-radius:8px;padding:6px 1px;font-size:.6rem}.at-ct b{display:block;font-size:1rem;font-weight:600}.at-ct .p{background:#e8f1ec;color:#1b4332}.at-ct .a{background:#fcebeb;color:#791f1f}.at-ct .l{background:#faeeda;color:#633806}.at-ct .s{background:#e6f1fb;color:#0c447c}.at-ct .m{background:#d6e6f7;color:#0c447c}.at-md{width:100%;min-height:44px;margin-top:8px;border-radius:12px;font-weight:600}.at-md[aria-pressed=true]{background:#185fa5!important;color:#fff!important;border-color:#185fa5!important}.at-md:disabled,.at-ck:disabled{opacity:.5}.at-pop{animation:atpop .5s}@keyframes atpop{0%{transform:scale(1.35)}100%{transform:scale(1)}}'+
   '.at-t{display:grid;grid-template-columns:1fr 1fr;gap:6px}.at-t>button{min-height:42px}.at-t button[aria-pressed=true]{background:#f5ecd0!important;color:#1b4332!important;border:1.5px solid #1b4332!important;font-weight:600}.at-sel{width:100%;min-height:40px}.at-b{display:inline-block;font-size:.72rem;padding:2px 8px;border-radius:99px;background:#e8f1ec;color:#1b4332}.at-b.n{background:#e6f1fb;color:#0c447c}.at-b.m{background:#faeeda;color:#633806}.at-in{width:100%;box-sizing:border-box;min-height:40px}';
   document.head.append(s); }
 
@@ -75,16 +75,19 @@ window.Attendance=function(H){
   function opts(){ var o=H.opts&&H.opts(); return (o&&o.length)?o:DEF; }
   function sheet(){ return S.sheets[S.sid]; }
   function sids(){ return Object.keys(S.sheets).filter(function(k){ return S.sheets[k]&&S.sheets[k].n; }).sort(function(a,b){ return String(S.sheets[a].n).localeCompare(String(S.sheets[b].n)); }); }
+  function uid(){ return H.uid?H.uid():''; }
+  function canMark(){ var sh=sheet(); return H.isOwner()||(!!sh&&sh.co===uid()&&!!uid()); }
+  function canMed(){ var sh=sheet(), o=(sh&&sh.ob)||{}; return H.isOwner()||(!!uid()&&(o.pr===uid()||o.vp===uid()||o.st===uid())); }
   function recOf(id){ var w=S.weeks[S.date]; return (w&&w.rec&&w.rec[id])||{}; }
   function members(date){ var sh=sheet(), w=S.weeks[date], arr=[]; if(!sh) return arr;
     if(w&&w.ord){ Object.keys(w.ord).forEach(function(id){ if(w.rm&&w.rm[id]) return; arr.push({id:id,n:(w.nm&&w.nm[id])||(sh.mem&&sh.mem[id]&&sh.mem[id].n)||'',o:w.ord[id]}); }); }
     else { var pv=null; Object.keys(S.weeks).filter(function(d){ return d<date&&S.weeks[d]&&S.weeks[d].ord; }).sort().forEach(function(d){ pv=S.weeks[d]; });
       Object.keys(sh.mem||{}).forEach(function(id){ var m=sh.mem[id]; if(!m||!m.n) return; arr.push({id:id,n:m.n,o:(pv&&pv.ord&&pv.ord[id]!=null)?pv.ord[id]:1e6+(m.o||0)}); }); }
     return arr.sort(function(a,b){ return (a.o-b.o)||String(a.n).localeCompare(String(b.n)); }); }
-  function counts(date){ var c={Present:0,Absent:0,Late:0,Substitute:0,'Specific Ask':0,'General Ask':0,'No Ask':0,done:0}, w=S.weeks[date]||{}, ms=members(date);
+  function counts(date){ var c={Present:0,Absent:0,Late:0,Substitute:0,Medical:0,'Specific Ask':0,'General Ask':0,'No Ask':0,done:0}, w=S.weeks[date]||{}, ms=members(date);
     ms.forEach(function(m){ var r=(w.rec&&w.rec[m.id])||{}; if(r.a) c[r.a]=(c[r.a]||0)+1; if(r.k) c[r.k]=(c[r.k]||0)+1; if(r.a&&r.k&&r.p) c.done++; }); c.total=ms.length; return c; }
   function stat(){ if(S.statEl) S.statEl.textContent=S.stat; }
-  function sum(){ if(!S.sumEl) return; var c=counts(S.date); S.sumEl.textContent='Present '+c.Present+', Absent '+c.Absent+', Late '+c.Late+', Substitute '+c.Substitute+'. Specific Ask '+c['Specific Ask']+', General Ask '+c['General Ask']+', No Ask '+c['No Ask']+'. '+c.done+' of '+c.total+' fully marked.'; }
+  function sum(){ if(!S.sumEl) return; var c=counts(S.date); S.sumEl.textContent='Present '+c.Present+', Absent '+c.Absent+', Late '+c.Late+', Substitute '+c.Substitute+', Medical '+c.Medical+'. Specific Ask '+c['Specific Ask']+', General Ask '+c['General Ask']+', No Ask '+c['No Ask']+'. '+c.done+' of '+c.total+' fully marked.'; }
   function commit(patch){ var date=S.date, sid=S.sid, w=S.weeks[date];
     if(!w){ patch.ord=patch.ord||{}; patch.nm=patch.nm||{}; members(date).forEach(function(m,i){ if(patch.ord[m.id]===undefined) patch.ord[m.id]=i+1; if(patch.nm[m.id]===undefined) patch.nm[m.id]=m.n; }); }
     patch.sv=Date.now(); patch.by=H.name(); S.weeks[date]=dm(S.weeks[date]||{},patch); S.stat='Saving...'; stat();
@@ -96,13 +99,13 @@ window.Attendance=function(H){
   async function loadSheets(){ try{ S.sheets=await H.list('cr/att/'); }catch(e){ S.sheets={}; } var k=sids(); if(!S.sheets[S.sid]) S.sid=k[0]||''; }
 
   /* ---- reports ---- */
-  function lineOf(m,w){ var r=(w.rec&&w.rec[m.id])||{}; return [(r.a||'Not marked')+lateTxt(r),r.k||'',r.p||''].filter(Boolean).join(', '); }
-  function waText(){ var sh=sheet(), c=counts(S.date), w=S.weeks[S.date]||{}, t='*'+sh.n+' - Attendance*\n'+fdate(S.date)+'\n\nPresent '+c.Present+', Absent '+c.Absent+', Late '+c.Late+', Substitute '+c.Substitute+'\nSpecific Ask '+c['Specific Ask']+', General Ask '+c['General Ask']+', No Ask '+c['No Ask']+'\n\n';
+  function lineOf(m,w){ var r=(w.rec&&w.rec[m.id])||{}; return [(r.a||'Not marked')+lateTxt(r)+medTxt(r),r.k||'',r.p||''].filter(Boolean).join(', '); }
+  function waText(){ var sh=sheet(), c=counts(S.date), w=S.weeks[S.date]||{}, t='*'+sh.n+' - Attendance*\n'+fdate(S.date)+'\n\nPresent '+c.Present+', Absent '+c.Absent+', Late '+c.Late+', Substitute '+c.Substitute+', Medical '+c.Medical+'\nSpecific Ask '+c['Specific Ask']+', General Ask '+c['General Ask']+', No Ask '+c['No Ask']+'\n\n';
     members(S.date).forEach(function(m,i){ t+=(i+1)+'. '+m.n+' - '+lineOf(m,w)+'\n'; }); return t+'\nSoftware Generated By Chirag Dand \uD83E\uDEB4\uD83E\uDEB4'; }
   async function pdf(){ var sh=sheet(), c=counts(S.date), w=S.weeks[S.date]||{}, doc=new H.PDF.Doc();
     doc.text(H.brand()+' - '+sh.n+' Attendance',{size:16,bold:true,after:4,color:'0 0.4 0.15'}); doc.text(fdate(S.date),{size:10,after:3});
-    doc.text('Present '+c.Present+'   Absent '+c.Absent+'   Late '+c.Late+'   Substitute '+c.Substitute,{size:10}); doc.text('Specific Ask '+c['Specific Ask']+'   General Ask '+c['General Ask']+'   No Ask '+c['No Ask'],{size:10,after:3}); doc.rule();
-    members(S.date).forEach(function(m,i){ var r=(w.rec&&w.rec[m.id])||{}; doc.text((i+1)+'. '+m.n,{size:10,bold:true,before:4}); doc.text('Attendance: '+(r.a||'Not marked')+lateTxt(r)+'   Ask: '+(r.k||'-')+'   Overall Performance: '+(r.p||'-'),{size:9,indent:12}); });
+    doc.text('Present '+c.Present+'   Absent '+c.Absent+'   Late '+c.Late+'   Substitute '+c.Substitute+'   Medical '+c.Medical,{size:10}); doc.text('Specific Ask '+c['Specific Ask']+'   General Ask '+c['General Ask']+'   No Ask '+c['No Ask'],{size:10,after:3}); doc.rule();
+    members(S.date).forEach(function(m,i){ var r=(w.rec&&w.rec[m.id])||{}; doc.text((i+1)+'. '+m.n,{size:10,bold:true,before:4}); doc.text('Attendance: '+(r.a||'Not marked')+lateTxt(r)+medTxt(r)+'   Ask: '+(r.k||'-')+'   Overall Performance: '+(r.p||'-'),{size:9,indent:12}); });
     doc.rule(); doc.text('Software Generated By Chirag Dand',{size:8,before:6});
     var bytes=doc.build(sh.n+' - Attendance'); await H.savePdf(bytes,(sh.n+' Attendance '+S.date).replace(/[^\w\- ]+/g,'')+'.pdf',false); }
 
@@ -115,13 +118,14 @@ window.Attendance=function(H){
     tb.style.gridTemplateColumns='repeat('+tabs.length+',minmax(0,1fr))';
     tabs.forEach(function(t){ var b=el('button','btn small',t[1]); b.type='button'; b.setAttribute('aria-pressed',S.view===t[0]||(t[0]==='sheet'&&(S.view==='add'||S.view==='imp'))); b.onclick=function(){ S.view=t[0]; draw(); }; tb.append(b); }); r.append(tb); }
   function ft(t){ var q=String(t||'').split(':'); if(q.length<2) return ''; var h=+q[0], ap=h>=12?'PM':'AM'; h=h%12||12; return h+':'+q[1]+' '+ap; }
+  function medTxt(r){ return r.a==='Medical'?(r.mc?' (certificate attached)':''):''; }
   function lateTxt(r){ return r.a==='Late'?(r.lt?' ('+ft(r.lt)+')':' (time not set)'):''; }
   function chips(m,key,list,cls,tw){ var g=el('div','at-g'), cur=recOf(m.id)[key];
     var label=function(b,t){ var r=recOf(m.id); b.textContent=(t==='Late'&&r.a==='Late'&&r.lt)?'Late '+ft(r.lt):t; };
-    var timeBox=function(){ if(!tw) return; tw.textContent=''; var r=recOf(m.id); if(r.a!=='Late') return; var bx=el('div','at-c'); bx.style.cssText='background:#faeeda;border-color:#ef9f27;margin-top:6px'; var l=el('label'); l.style.cssText='display:flex;flex-direction:column;gap:4px;font-size:.82rem;color:#633806'; l.append(el('span','','Came in at')); var ti=el('input','at-in'); ti.type='time'; ti.value=r.lt||''; ti.setAttribute('aria-label','Time '+m.n+' came in');
+    var timeBox=function(){ if(!tw) return; tw.textContent=''; var r=recOf(m.id); if(r.a!=='Late') return; var bx=el('div','at-c'); bx.style.cssText='background:#faeeda;border-color:#ef9f27;margin-top:6px'; var l=el('label'); l.style.cssText='display:flex;flex-direction:column;gap:4px;font-size:.82rem;color:#633806'; l.append(el('span','','Came in at')); var ti=el('input','at-in'); ti.type='time'; ti.disabled=!canMark(); ti.value=r.lt||''; ti.setAttribute('aria-label','Time '+m.n+' came in');
       ti.onchange=function(){ setRec(m.id,'lt',ti.value); [].forEach.call(g.children,function(x){ if(x.dataset.v==='Late') label(x,'Late'); }); }; l.append(ti); bx.append(l); tw.append(bx); };
-    list.forEach(function(t){ var b=el('button','at-ck '+(cls&&cls[t]||''),t); b.type='button'; b.dataset.v=t; label(b,t); b.setAttribute('aria-pressed',cur===t);
-      b.onclick=function(){ var nv=recOf(m.id)[key]===t?'':t; if(key==='a'){ var rc={}, rr={a:nv}; if(nv!=='Late') rr.lt=''; rc[m.id]=rr; commit({rec:rc}); sum(); if(S.cts&&S.cts[m.id]) S.cts[m.id](nv); } else setRec(m.id,key,nv);
+    list.forEach(function(t){ var b=el('button','at-ck '+(cls&&cls[t]||''),t); b.type='button'; b.dataset.v=t; label(b,t); b.disabled=!canMark(); b.setAttribute('aria-pressed',cur===t);
+      b.onclick=function(){ var nv=recOf(m.id)[key]===t?'':t; if(key==='a'){ var rc={}, rr={a:nv}, wasMed=recOf(m.id).a==='Medical'; if(nv!=='Late') rr.lt=''; if(wasMed){ rr.mc=null; dropAtt(S.date+'_'+m.id); } rc[m.id]=rr; commit({rec:rc}); sum(); if(S.cts&&S.cts[m.id]) S.cts[m.id](nv); } else setRec(m.id,key,nv);
         [].forEach.call(g.children,function(x){ x.setAttribute('aria-pressed',x.dataset.v===nv); label(x,x.dataset.v); }); timeBox(); }; g.append(b); });
     if(key==='a') setTimeout(timeBox,0); return g; }
   function per(){ return S.per===undefined?6:S.per; }
@@ -129,7 +133,23 @@ window.Attendance=function(H){
     Object.keys(S.weeks).forEach(function(d){ var w=S.weeks[d]; if(!(w&&w.ord)||d===S.date||d>tt) return; if(cut){ var q=d.split('-'); if(!(new Date(+q[0],+q[1]-1,+q[2])>cut)) return; }
       Object.keys(w.rec||{}).forEach(function(id){ var a=w.rec[id]&&w.rec[id].a; if(!a) return; var o=B[id]||(B[id]={}); o[a]=(o[a]||0)+1; }); });
     var inWin=true; if(cut){ var q2=S.date.split('-'); inWin=new Date(+q2[0],+q2[1]-1,+q2[2])>cut; } S.cutOk=inWin; return B; }
-  function ctBox(id,B,pop){ var d=el('div','at-ct'), cur=S.cutOk?recOf(id).a:''; [['Present','p'],['Absent','a'],['Late','l'],['Substitute','s']].forEach(function(x){ var v=((B[id]||{})[x[0]]||0)+(cur===x[0]?1:0); var c=el('div',x[1]+(pop===x[0]?' at-pop':'')); c.append(el('b','',String(v)),document.createTextNode(x[0])); d.append(c); }); return d; }
+  function ctBox(id,B,pop){ var d=el('div','at-ct'), cur=S.cutOk?recOf(id).a:''; [['Present','p'],['Absent','a'],['Late','l'],['Substitute','s'],['Medical','m']].forEach(function(x){ var v=((B[id]||{})[x[0]]||0)+(cur===x[0]?1:0); var c=el('div',x[1]+(pop===x[0]?' at-pop':'')); c.append(el('b','',String(v)),document.createTextNode(x[0])); d.append(c); }); return d; }
+  function dropAtt(key){ try{ Promise.resolve(H.del('cr/atm/'+S.sid+'/'+key)).catch(function(){}); }catch(e){} }
+  function prep(f){ return new Promise(function(res,rej){ var isPdf=f.type==='application/pdf'||/\.pdf$/i.test(f.name), isImg=/^image\//.test(f.type); if(!isPdf&&!isImg) return rej(new Error('Choose a PDF or an image'));
+    if(isPdf){ if(f.size>1048576) return rej(new Error('That PDF is too big. Maximum is 1 MB')); var fr=new FileReader(); fr.onload=function(){ res({n:f.name,t:'application/pdf',d:fr.result}); }; fr.onerror=function(){ rej(new Error('Could not read the file')); }; fr.readAsDataURL(f); return; }
+    var u=URL.createObjectURL(f), im=new Image(); im.onerror=function(){ URL.revokeObjectURL(u); rej(new Error('Could not read this image')); };
+    im.onload=function(){ URL.revokeObjectURL(u); var k=Math.min(1,1400/Math.max(im.width,im.height)), w=Math.round(im.width*k), h=Math.round(im.height*k), d='', i=0; do{ var cv=document.createElement('canvas'); cv.width=w; cv.height=h; cv.getContext('2d').drawImage(im,0,0,w,h); d=cv.toDataURL('image/jpeg',0.65); w=Math.round(w*0.8); h=Math.round(h*0.8); i++; }while(d.length>150000&&i<7); if(d.length>400000) return rej(new Error('That image is too big')); res({n:f.name.replace(/\.[^.]+$/,'')+'.jpg',t:'image/jpeg',d:d}); };
+    im.src=u; }); }
+  async function viewAtt(key){ var m=await H.list('cr/atm/'+S.sid+'/'+key), o=m['']; if(!o||!o.d){ H.toast('Certificate not found'); return; }
+    modal('dlgAtView','Medical Certificate',function(b,close){ if(/^image\//.test(o.t)){ var im=el('img'); im.src=o.d; im.alt='Medical certificate'; im.style.cssText='max-width:100%;border-radius:8px;margin-bottom:8px'; b.append(im); } else { b.append(el('div','at-lb',o.n)); var ob=btn('Open PDF',async function(){ try{ var bl=await (await fetch(o.d)).blob(); window.open(URL.createObjectURL(bl),'_blank'); }catch(e){ H.toast('Could not open the PDF'); } },'primary'); ob.style.marginBottom='8px'; b.append(ob); } b.append(btn('Close',close)); }); }
+  function medBox(m,r,after){ var bx=el('div','at-c'); bx.style.cssText='background:#e6f1fb;border-color:#85b7eb;margin-top:8px;color:#0c447c'; var key=S.date+'_'+m.id;
+    if(!canMed()){ bx.append(el('div','','Marked Medical by an office bearer. '+(r.mc?'Certificate attached: '+r.mc.n:'No certificate attached.'))); if(r.mc) bx.append(btn('View Certificate',function(){ viewAtt(key); })); return bx; }
+    bx.append(el('b','','Medical Certificate (Optional)'));
+    if(r.mc){ bx.append(el('div','at-lb','Attached: '+r.mc.n)); var g=el('div','at-t'); g.append(btn('View',function(){ viewAtt(key); }),btn('Remove',function(){ setRec(m.id,'mc',null); dropAtt(key); after(); })); bx.append(g); }
+    else { var fi=el('input'); fi.type='file'; fi.accept='application/pdf,image/*'; fi.style.display='none';
+      fi.onchange=async function(){ var f=fi.files&&fi.files[0]; if(!f) return; try{ var o=await prep(f); H.toast('Saving certificate...'); var ok=await H.put('cr/atm/'+S.sid+'/'+key,{n:o.n,t:o.t,d:o.d},{}); if(!ok){ H.toast('Not saved. Check your internet.'); return; } setRec(m.id,'mc',{n:o.n,t:o.t}); H.toast('Certificate attached'); after(); }catch(e){ H.toast(e.message||'Could not attach'); } try{ fi.value=''; }catch(e2){} };
+      bx.append(fi,btn('Attach PDF Or Image',function(){ fi.click(); }),el('div','at-lb','You can mark Medical without attaching anything.')); }
+    return bx; }
   function sheetView(r){ var sh=sheet(), ms=members(S.date); S.cts={};
     var B=baseCounts(), dr=el('div','at-c'); var pb=el('div','at-t'); pb.style.cssText='grid-template-columns:repeat(3,minmax(0,1fr));margin-bottom:10px'; PER.forEach(function(x){ var b=el('button','btn small',x[1]); b.type='button'; b.setAttribute('aria-pressed',per()===x[0]); b.onclick=function(){ S.per=x[0]; draw(); }; pb.append(b); }); dr.append(pb);
     var l=el('label'); l.style.cssText='display:flex;flex-direction:column;gap:4px;font-size:.82rem;text-align:center'; l.append(el('span','','Meeting Date')); var di=el('input','at-in at-dt'); di.type='date'; di.value=S.date;
@@ -137,13 +157,17 @@ window.Attendance=function(H){
     S.sumEl=el('div','at-lb'); S.sumEl.setAttribute('aria-live','polite'); r.append(S.sumEl);
     if(!ms.length) r.append(el('div','at-c','No members on this sheet yet. Use Add Member or Import Weekly List.'));
     ms.forEach(function(m,i){ var c=el('div','at-c'), top=el('div','at-r'), nm=el('span'); nm.append(el('span','at-n',String(i+1)),document.createTextNode(m.n)); nm.style.fontWeight='600'; top.append(nm);
-      var rm=btn('Remove',function(){ if(!confirm('Remove '+m.n+' from this week?')) return; var pt={rm:{}}; pt.rm[m.id]=true; commit(pt); draw(); }); rm.style.flex='none'; top.append(rm); c.append(top);
-      c.append(el('div','at-lb','Attendance')); var tw=el('div'); c.append(chips(m,'a',ATT,{Absent:'a',Late:'l',Substitute:'s'},tw)); c.append(tw);
+      var rm=btn('Remove',function(){ if(!confirm('Remove '+m.n+' from this week?')) return; var pt={rm:{}}; pt.rm[m.id]=true; commit(pt); draw(); }); rm.style.flex='none'; if(canMark()) top.append(rm); c.append(top);
+      c.append(el('div','at-lb','Attendance')); var tw=el('div'), chg=chips(m,'a',ATT,{Absent:'a',Late:'l',Substitute:'s'},tw); c.append(chg); c.append(tw); var mb=el('button','at-ck at-md','Medical'), mw=el('div'); mb.type='button'; c.append(mb); c.append(mw);
       c.append(el('div','at-lb','Ask')); c.append(chips(m,'k',ASK));
       c.append(el('div','at-lb','Overall Performance')); var s=el('select','at-sel'), cur=recOf(m.id).p||''; s.setAttribute('aria-label','Overall Performance for '+m.n);
       var o0=el('option','','Select'); o0.value=''; s.append(o0); var ol=opts().slice(); if(cur&&ol.indexOf(cur)<0) ol.push(cur); ol.forEach(function(t){ var o=el('option','',t); o.value=t; if(t===cur) o.selected=true; s.append(o); });
-      s.onchange=function(){ setRec(m.id,'p',s.value); }; c.append(s); var cw=el('div'); cw.append(ctBox(m.id,B)); c.append(cw); S.cts[m.id]=function(pop){ cw.textContent=''; cw.append(ctBox(m.id,B,pop)); }; r.append(c); });
-    var g=el('div','at-t'); g.append(btn('Add Member',function(){ S.view='add'; S.tab='from'; draw(); }),btn('Import Weekly List',function(){ S.view='imp'; S.imp=null; draw(); })); r.append(g);
+      s.disabled=!canMark(); s.onchange=function(){ setRec(m.id,'p',s.value); }; c.append(s); var cw=el('div'); c.append(cw);
+      var refresh=function(pop){ cw.textContent=''; cw.append(ctBox(m.id,B,pop)); var r0=recOf(m.id), isM=r0.a==='Medical'; mb.setAttribute('aria-pressed',isM); mb.disabled=!canMed(); mb.textContent=canMed()?'Medical':'Medical (Office Bearers Only)'; [].forEach.call(chg.children,function(x){ x.disabled=!canMark()||(isM&&!canMed()); }); mw.textContent=''; if(isM) mw.append(medBox(m,r0,function(){ refresh(); })); };
+      S.cts[m.id]=refresh; refresh();
+      mb.onclick=function(){ if(!canMed()) return; var isM=recOf(m.id).a==='Medical', rc={}, rr=isM?{a:'',mc:null}:{a:'Medical',lt:''}; rc[m.id]=rr; if(isM) dropAtt(S.date+'_'+m.id); commit({rec:rc}); sum(); [].forEach.call(chg.children,function(x){ x.setAttribute('aria-pressed',false); x.textContent=x.dataset.v; }); tw.textContent=''; refresh(isM?'':'Medical'); };
+      r.append(c); });
+    var g=el('div','at-t'); g.append(btn('Add Member',function(){ S.view='add'; S.tab='from'; draw(); }),btn('Import Weekly List',function(){ S.view='imp'; S.imp=null; draw(); })); if(canMark()) r.append(g);
     S.statEl=el('div','at-lb',S.stat); S.statEl.setAttribute('aria-live','polite'); r.append(S.statEl);
     r.append(btn('Save This Week',async function(){ S.stat='Saving...'; stat(); var ok=await S.q; if(!S.weeks[S.date]) await commit({}); H.toast(ok===false?'Not saved. Check your internet.':'Saved'); },'primary'));
     var sg=el('div','at-t'); sg.append(btn('Share On WhatsApp',function(){ H.waShare(waText()); }),btn('Download PDF',function(){ pdf().catch(function(){ H.toast('Could not make the PDF'); }); })); r.append(sg); sum(); }
@@ -177,32 +201,32 @@ window.Attendance=function(H){
   function histView(r){ var ds=Object.keys(S.weeks).filter(function(d){ return S.weeks[d]&&S.weeks[d].ord; }).sort().reverse(); r.append(el('div','at-lb','Saved weeks. Tap a week to open it.'));
     if(!ds.length) r.append(el('div','at-c','No saved weeks yet.'));
     ds.forEach(function(d){ var c=counts(d), b=el('div','at-c'); b.style.cursor='pointer'; b.tabIndex=0; b.setAttribute('role','button'); var t=el('div','at-r'); t.append(el('b','',fdate(d)),el('span','at-b',c.done+' of '+c.total+' marked')); b.append(t);
-      b.append(el('div','at-lb','Present '+c.Present+', Absent '+c.Absent+', Late '+c.Late+', Substitute '+c.Substitute+'. Specific Ask '+c['Specific Ask']+', General Ask '+c['General Ask']+', No Ask '+c['No Ask']));
+      b.append(el('div','at-lb','Present '+c.Present+', Absent '+c.Absent+', Late '+c.Late+', Substitute '+c.Substitute+', Medical '+c.Medical+'. Specific Ask '+c['Specific Ask']+', General Ask '+c['General Ask']+', No Ask '+c['No Ask']));
       var go=function(){ S.date=d; S.view='sheet'; draw(); }; b.onclick=go; b.onkeydown=function(e){ if(e.key==='Enter'||e.key===' '){ e.preventDefault(); go(); } }; r.append(b); }); }
   var PER=[[6,'6 Months'],[12,'12 Months'],[0,'Lifetime']];
   function sumData(p){ var t=new Date(); var cut=p?new Date(t.getFullYear(),t.getMonth()-p,t.getDate()):null, tt=today();
     var ds=Object.keys(S.weeks).filter(function(d){ if(!(S.weeks[d]&&S.weeks[d].ord)) return false; if(d>tt) return false; if(!cut) return true; var q=d.split('-'); return new Date(+q[0],+q[1]-1,+q[2])>cut; }).sort();
-    var rows={}, order=[], T={Present:0,Absent:0,Late:0,Substitute:0};
-    ds.slice().reverse().forEach(function(d){ var w=S.weeks[d]; members(d).forEach(function(m){ if(!rows[m.id]){ rows[m.id]={n:m.n,Present:0,Absent:0,Late:0,Substitute:0}; order.push(m.id); } var a=w.rec&&w.rec[m.id]&&w.rec[m.id].a; if(a&&rows[m.id][a]!==undefined){ rows[m.id][a]++; T[a]++; } }); });
+    var rows={}, order=[], T={Present:0,Absent:0,Late:0,Substitute:0,Medical:0};
+    ds.slice().reverse().forEach(function(d){ var w=S.weeks[d]; members(d).forEach(function(m){ if(!rows[m.id]){ rows[m.id]={n:m.n,Present:0,Absent:0,Late:0,Substitute:0,Medical:0}; order.push(m.id); } var a=w.rec&&w.rec[m.id]&&w.rec[m.id].a; if(a&&rows[m.id][a]!==undefined){ rows[m.id][a]++; T[a]++; } }); });
     return {ds:ds,rows:order.map(function(k){ return rows[k]; }),T:T}; }
   function sumText(p){ var d=sumData(p), l=PER.filter(function(x){ return x[0]===p; })[0][1], sh=sheet(), t='*'+sh.n+' - Attendance Summary ('+l+')*\n';
     if(d.ds.length) t+=d.ds.length+' meetings, '+d.ds[0]+' to '+d.ds[d.ds.length-1]+'\n'; t+='\n';
-    d.rows.forEach(function(r,i){ t+=(i+1)+'. '+r.n+' - Present '+r.Present+', Absent '+r.Absent+', Late '+r.Late+', Substitute '+r.Substitute+'\n'; });
-    return t+'\nChapter total: Present '+d.T.Present+', Absent '+d.T.Absent+', Late '+d.T.Late+', Substitute '+d.T.Substitute+'\n\nSoftware Generated By Chirag Dand \uD83E\uDEB4\uD83E\uDEB4'; }
+    d.rows.forEach(function(r,i){ t+=(i+1)+'. '+r.n+' - Present '+r.Present+', Absent '+r.Absent+', Late '+r.Late+', Substitute '+r.Substitute+', Medical '+r.Medical+'\n'; });
+    return t+'\nChapter total: Present '+d.T.Present+', Absent '+d.T.Absent+', Late '+d.T.Late+', Substitute '+d.T.Substitute+', Medical '+d.T.Medical+'\n\nSoftware Generated By Chirag Dand \uD83E\uDEB4\uD83E\uDEB4'; }
   async function sumPdf(p){ var d=sumData(p), l=PER.filter(function(x){ return x[0]===p; })[0][1], sh=sheet(), doc=new H.PDF.Doc();
     doc.text(H.brand()+' - '+sh.n+' Attendance Summary ('+l+')',{size:15,bold:true,after:4,color:'0 0.4 0.15'});
     if(d.ds.length) doc.text(d.ds.length+' meetings counted, '+d.ds[0]+' to '+d.ds[d.ds.length-1],{size:10,after:3}); doc.rule();
-    d.rows.forEach(function(r,i){ doc.text((i+1)+'. '+r.n,{size:10,bold:true,before:4}); doc.text('Present '+r.Present+'   Absent '+r.Absent+'   Late '+r.Late+'   Substitute '+r.Substitute,{size:9,indent:12}); });
-    doc.rule(); doc.text('Chapter total: Present '+d.T.Present+'   Absent '+d.T.Absent+'   Late '+d.T.Late+'   Substitute '+d.T.Substitute,{size:10,bold:true,before:4}); doc.text('Software Generated By Chirag Dand',{size:8,before:6});
+    d.rows.forEach(function(r,i){ doc.text((i+1)+'. '+r.n,{size:10,bold:true,before:4}); doc.text('Present '+r.Present+'   Absent '+r.Absent+'   Late '+r.Late+'   Substitute '+r.Substitute+'   Medical '+r.Medical,{size:9,indent:12}); });
+    doc.rule(); doc.text('Chapter total: Present '+d.T.Present+'   Absent '+d.T.Absent+'   Late '+d.T.Late+'   Substitute '+d.T.Substitute+'   Medical '+d.T.Medical,{size:10,bold:true,before:4}); doc.text('Software Generated By Chirag Dand',{size:8,before:6});
     var bytes=doc.build(sh.n+' - Attendance Summary'); await H.savePdf(bytes,(sh.n+' Attendance Summary '+l).replace(/[^\w\- ]+/g,'')+'.pdf',false); }
   function sumView(r){ var p=S.per===undefined?6:S.per, pb=el('div','at-t'); pb.style.gridTemplateColumns='repeat(3,minmax(0,1fr))';
     PER.forEach(function(x){ var b=el('button','btn small',x[1]); b.type='button'; b.setAttribute('aria-pressed',p===x[0]); b.onclick=function(){ S.per=x[0]; draw(); }; pb.append(b); }); r.append(pb);
     var d=sumData(p); r.append(el('div','at-lb',d.ds.length?d.ds.length+' meetings counted, '+fdate(d.ds[0])+' to '+fdate(d.ds[d.ds.length-1])+(p?'':' (entire history)'):'No saved weeks in this period.'));
     if(!d.ds.length) return;
-    var tb=el('table'); tb.style.cssText='width:100%;table-layout:fixed;border-collapse:collapse;font-size:.8rem'; var cell=function(tr,t,h,first){ var c=el(h?'th':'td','',String(t)); c.style.cssText='padding:7px 2px;text-align:'+(first?'left':'center')+';border-top:1px solid #ddd;'+(first?'width:36%;word-break:break-word;':'')+(h?'font-weight:500;':''); tr.append(c); };
-    var hr=el('tr'); ['Member','Present','Absent','Late','Sub'].forEach(function(t,i){ cell(hr,t,true,i===0); }); tb.append(hr);
-    d.rows.forEach(function(x){ var tr=el('tr'); cell(tr,x.n,false,true); cell(tr,x.Present); cell(tr,x.Absent); cell(tr,x.Late); cell(tr,x.Substitute); tb.append(tr); });
-    var tr=el('tr'); tr.style.fontWeight='600'; cell(tr,'Chapter total',false,true); cell(tr,d.T.Present); cell(tr,d.T.Absent); cell(tr,d.T.Late); cell(tr,d.T.Substitute); tb.append(tr);
+    var tb=el('table'); tb.style.cssText='width:100%;table-layout:fixed;border-collapse:collapse;font-size:.8rem'; var cell=function(tr,t,h,first){ var c=el(h?'th':'td','',String(t)); c.style.cssText='padding:7px 2px;text-align:'+(first?'left':'center')+';border-top:1px solid #ddd;'+(first?'width:30%;word-break:break-word;':'')+(h?'font-weight:500;':''); tr.append(c); };
+    var hr=el('tr'); ['Member','Present','Absent','Late','Sub','Med'].forEach(function(t,i){ cell(hr,t,true,i===0); }); tb.append(hr);
+    d.rows.forEach(function(x){ var tr=el('tr'); cell(tr,x.n,false,true); cell(tr,x.Present); cell(tr,x.Absent); cell(tr,x.Late); cell(tr,x.Substitute); cell(tr,x.Medical); tb.append(tr); });
+    var tr=el('tr'); tr.style.fontWeight='600'; cell(tr,'Chapter total',false,true); cell(tr,d.T.Present); cell(tr,d.T.Absent); cell(tr,d.T.Late); cell(tr,d.T.Substitute); cell(tr,d.T.Medical); tb.append(tr);
     var c=el('div','at-c'); c.append(tb); r.append(c);
     var g=el('div','at-t'); g.append(btn('Share On WhatsApp',function(){ H.waShare(sumText(p)); }),btn('Download PDF',function(){ sumPdf(p).catch(function(){ H.toast('Could not make the PDF'); }); })); r.append(g); }
   function tk(x){ return String(x||'').toLowerCase().replace(/[^\p{L}\p{N}]+/gu,' ').trim().split(' ').filter(function(w){ return w&&w!=='bni'; }); }
@@ -213,21 +237,22 @@ window.Attendance=function(H){
   function sheetForm(ed){ modal('dlgAtSheet',ed?'Edit Sheet':'New Sheet',function(b,close){
       b.append(el('div','at-lb','Chapter name')); var ni=el('input','at-in'); ni.value=ed?ed.n:''; ni.placeholder='Example: BNI - Icons'; b.append(ni);
       var info=el('div','at-lb',''); info.setAttribute('aria-live','polite'); b.append(info); var lst=el('div'); lst.style.cssText='max-height:180px;overflow:auto'; b.append(lst);
-      b.append(el('div','at-lb','Attendance coordinator')); var us=el('select','at-sel'), u0=el('option','','None (owner only)'); u0.value=''; us.append(u0); H.users().forEach(function(u){ var o=el('option','',u[1]); o.value=u[0]; if(ed&&ed.co===u[0]) o.selected=true; us.append(o); }); b.append(us);
+      b.append(el('div','at-lb','Attendance Coordinator')); var us=el('select','at-sel'), u0=el('option','','None (owner only)'); u0.value=''; us.append(u0); H.users().forEach(function(u){ var o=el('option','',u[1]); o.value=u[0]; if(ed&&ed.co===u[0]) o.selected=true; us.append(o); }); b.append(us);
+      var ob=(ed&&ed.ob)||{}, obs={}; [['pr','President'],['vp','Vice President'],['st','Secretary / Treasurer (ST)']].forEach(function(x){ b.append(el('div','at-lb',x[1]+' (can mark Medical)')); var q=el('select','at-sel'), q0=el('option','','None'); q0.value=''; q.append(q0); H.users().forEach(function(u){ var o=el('option','',u[1]); o.value=u[0]; if(ob[x[0]]===u[0]) o.selected=true; q.append(o); }); b.append(q); obs[x[0]]=q; });
       var er=errEl(); b.append(er); var g=el('div','at-t'); g.style.marginTop='10px';
       var show=function(){ var q=tk(ni.value).slice(0,1), m=matchContacts(ni.value); info.textContent=q.length?('Contacts whose BNI Chapter starts with "'+q.join(' ')+'" (BNI is ignored): '+m.length):'Type the chapter name to pick contacts'; lst.textContent=''; m.forEach(function(c){ var r=el('div','at-r'); r.style.cssText+=';padding:5px 0;border-top:1px solid var(--line,#ddd)'; var a=el('div'); a.append(el('div','',c.n),el('div','at-lb',c.bc)); a.lastChild.style.margin='0'; r.append(a); lst.append(r); }); };
       ni.addEventListener('input',show); show();
-      g.append(btn('Cancel',close),btn(ed?'Save Changes':'Create Sheet',async function(){ var n=ni.value.replace(/\s+/g,' ').trim(); if(!n){ er.textContent='Enter the chapter name first'; return; } var id=ed?ed.__id:'s'+Date.now().toString(36), mt=await applyMatch(id,n,ed&&ed.mem?ed:null), pt={n:n,co:us.value,cn:us.value?us.options[us.selectedIndex].textContent:'',at:Date.now(),pool:mt.pool,src:null,srcn:''};
+      g.append(btn('Cancel',close),btn(ed?'Save Changes':'Create Sheet',async function(){ var n=ni.value.replace(/\s+/g,' ').trim(); if(!n){ er.textContent='Enter the chapter name first'; return; } var id=ed?ed.__id:'s'+Date.now().toString(36), mt=await applyMatch(id,n,ed&&ed.mem?ed:null), oo={}, on={}; Object.keys(obs).forEach(function(k){ var q=obs[k]; oo[k]=q.value; on[k]=q.value?q.options[q.selectedIndex].textContent:''; }); var pt={n:n,co:us.value,ob:oo,obn:on,cn:us.value?us.options[us.selectedIndex].textContent:'',at:Date.now(),pool:mt.pool,src:null,srcn:''};
         if(!ed) pt.mem=mt.mem;
         if(await H.put('cr/att/'+id,pt,{mem:{},pool:{}})){ S.sheets[id]=dm(S.sheets[id]||{mem:{},pool:{}},pt); if(!S.sid) S.sid=id; close(); H.toast('Saved. '+mt.count+' contacts matched'); draw(); } },'primary')); b.append(g); }); }
   function choiceForm(ol){ modal('dlgAtChoice','New Choice',function(b,close){ b.append(el('div','at-lb','Overall Performance choice')); var ai=el('input','at-in'); ai.placeholder='New choice'; b.append(ai); var er=errEl(); b.append(er); var g=el('div','at-t'); g.style.marginTop='10px';
       g.append(btn('Cancel',close),btn('Add Choice',async function(){ var v=ai.value.replace(/\s+/g,' ').trim(); if(!v){ er.textContent='Enter the choice first'; return; } if(ol.indexOf(v)>=0){ er.textContent='That choice is already there'; return; } if(await H.setOpts(ol.concat([v]))){ close(); draw(); } },'primary')); b.append(g); }); }
   function mngView(r){ var ks=sids(); r.append(el('div','at-lb','Chapter sheets'));
-    if(!ks.length) r.append(el('div','at-c','No sheet yet. Create one, pick the chapter contacts and the coordinator.'));
-    ks.forEach(function(k){ var s=S.sheets[k], c=el('div','at-c'); c.append(el('b','',s.n)); c.append(el('div','at-lb','Coordinator: '+(s.cn||'None (owner only)')+'. Contacts on sheet: '+Object.keys(s.mem||{}).length+'. Chapter contacts found: '+Object.keys(s.pool||{}).length));
-      var g=el('div','at-t'); g.append(btn('Edit',function(){ var e=Object.assign({},s); e.__id=k; sheetForm(e); }),btn('Refresh Contacts',async function(){ var mt=await applyMatch(k,s.n,s); if(await H.put('cr/att/'+k,{pool:mt.pool},{})){ S.sheets[k]=dm(S.sheets[k],{pool:mt.pool}); H.toast(mt.count+' contacts matched the BNI Chapter'); draw(); } }),btn('Delete',async function(){ if(!confirm('Delete the sheet '+s.n+' and all its weeks? This cannot be undone.')) return; var wk=await H.list('cr/atw/'+k+'/'); for(var d in wk) await H.del('cr/atw/'+k+'/'+d); await H.del('cr/att/'+k); delete S.sheets[k]; if(S.sid===k){ S.sid=sids()[0]||''; S.loadedSid=''; } draw(); },'danger')); c.append(g); r.append(c); });
+    if(!ks.length) r.append(el('div','at-c','No sheet yet. Create one, pick the chapter contacts and the Attendance Coordinator.'));
+    ks.forEach(function(k){ var s=S.sheets[k], c=el('div','at-c'); c.append(el('b','',s.n)); c.append(el('div','at-lb','Attendance Coordinator: '+(s.cn||'None (owner only)')+'. President: '+(s.obn&&s.obn.pr||'-')+'. Vice President: '+(s.obn&&s.obn.vp||'-')+'. ST: '+(s.obn&&s.obn.st||'-')+'. Contacts on sheet: '+Object.keys(s.mem||{}).length+'. Chapter contacts found: '+Object.keys(s.pool||{}).length));
+      var g=el('div','at-t'); g.append(btn('Edit',function(){ var e=Object.assign({},s); e.__id=k; sheetForm(e); }),btn('Refresh Contacts',async function(){ var mt=await applyMatch(k,s.n,s); if(await H.put('cr/att/'+k,{pool:mt.pool},{})){ S.sheets[k]=dm(S.sheets[k],{pool:mt.pool}); H.toast(mt.count+' contacts matched the BNI Chapter'); draw(); } }),btn('Delete',async function(){ if(!confirm('Delete the sheet '+s.n+' and all its weeks? This cannot be undone.')) return; var wk=await H.list('cr/atw/'+k+'/'); for(var d in wk) await H.del('cr/atw/'+k+'/'+d); var am=await H.list('cr/atm/'+k+'/'); for(var a2 in am) await H.del('cr/atm/'+k+'/'+a2); await H.del('cr/att/'+k); delete S.sheets[k]; if(S.sid===k){ S.sid=sids()[0]||''; S.loadedSid=''; } draw(); },'danger')); c.append(g); r.append(c); });
     var nb=btn('New Sheet',function(){ sheetForm(null); },'primary'); nb.style.width='100%'; nb.style.minHeight='44px'; r.append(nb);
-    var oc=el('div','at-c'); oc.append(el('b','','Overall Performance choices')); oc.append(el('div','at-lb','These appear in every coordinator\'s dropdown. Add new ones any time.')); var ol=opts().slice();
+    var oc=el('div','at-c'); oc.append(el('b','','Overall Performance choices')); oc.append(el('div','at-lb','These appear in every Attendance Coordinator\'s dropdown. Add new ones any time.')); var ol=opts().slice();
     var wrap=el('div','at-g'); ol.forEach(function(t,ix){ var b=el('button','at-ck',t+'  \u00d7'); b.type='button'; b.setAttribute('aria-label','Remove '+t); b.onclick=async function(){ var n=ol.filter(function(_,j){ return j!==ix; }); if(await H.setOpts(n)) draw(); }; wrap.append(b); }); oc.append(wrap);
     var ab=btn('Add Choice',function(){ choiceForm(ol); },'primary'); ab.style.marginTop='8px'; oc.append(ab); r.append(oc); }
   async function draw(){ var r=S.root; if(!r) return; r.textContent=''; S.statEl=null; S.sumEl=null; var w=el('div','at-w'); r.append(w);
