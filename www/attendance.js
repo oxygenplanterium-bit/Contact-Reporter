@@ -101,7 +101,7 @@ window.Attendance=function(H){
     return S.q; }
   function setRec(id,key,val){ var r={}; r[key]=val; var rc={}; rc[id]=r; commit({rec:rc}); sum(); }
   function maxOrd(){ var m=0; members(S.date).forEach(function(x){ if(x.o>m) m=x.o; }); return m; }
-  async function loadWeeks(){ if(S.loadedSid===S.sid) return; var sid=S.sid; var asks=Promise.all([loadAsks(sid),loadConn(sid)]); try{ S.weeks=await H.list('cr/atw/'+sid+'/',function(m){ if(S.sid===sid&&S.loadedSid===sid&&S.root&&S.root.isConnected){ S.weeks=m; draw(); } }); }catch(e){ S.weeks={}; } await asks; S.loadedSid=sid; }
+  async function loadWeeks(){ if(S.loadedSid===S.sid) return; var sid=S.sid; S.asks={}; S.conn={}; var shown=false, asks=Promise.all([loadAsks(sid),loadConn(sid)]).then(function(){ if(shown&&S.sid===sid&&S.root&&S.root.isConnected&&!document.querySelector('dialog[open]')&&!/^(INPUT|TEXTAREA)$/.test((document.activeElement||{}).tagName)) draw(); }); try{ S.weeks=await H.list('cr/atw/'+sid+'/',function(m){ if(S.sid===sid&&S.loadedSid===sid&&S.root&&S.root.isConnected){ S.weeks=m; draw(); } }); }catch(e){ S.weeks={}; } var late=true; await Promise.race([asks.then(function(){ late=false; }),new Promise(function(res){ setTimeout(res,150); })]); shown=late; S.loadedSid=sid; }
   async function loadSheets(){ try{ S.sheets=await H.list('cr/att/',function(m){ S.sheets=m; var k2=sids(); if(!S.sheets[S.sid]) S.sid=k2[0]||''; if(S.root&&S.root.isConnected&&!document.querySelector('dialog[open]')) draw(); }); }catch(e){ S.sheets={}; } var k=sids(); if(!S.sheets[S.sid]) S.sid=k[0]||''; }
 
   /* ---- member Ask and Give ---- */
