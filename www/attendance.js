@@ -203,11 +203,16 @@ window.Attendance=function(H){
   function sheetView(r){ var sh=sheet(), ms=members(S.date); S.cts={}; if(own()){ var mi=myIds(); ms=ms.filter(function(m){ return mi[m.id]; }); }
     var B=baseCounts(), dr=el('div','at-c'); var pb=el('div','at-t'); pb.style.cssText='grid-template-columns:repeat(3,minmax(0,1fr));margin-bottom:10px'; PER.forEach(function(x){ var b=el('button','btn small',x[1]); b.type='button'; b.setAttribute('aria-pressed',per()===x[0]); b.onclick=function(){ S.per=x[0]; draw(); }; pb.append(b); }); dr.append(pb);
     var l=el('label'); l.style.cssText='display:flex;flex-direction:column;gap:4px;font-size:.82rem;text-align:center'; l.append(el('span','','Meeting Date')); var di=el('input','at-in at-dt'); di.type='date'; di.value=S.date;
-    di.onchange=function(){ if(!di.value) return; S.date=di.value; draw(); }; l.append(di); dr.append(l); var fd=el('div','at-lb',fdate(S.date)); fd.style.textAlign='center'; dr.append(fd); r.append(dr);
+    di.onchange=function(){ if(!di.value) return; S.date=di.value; draw(); }; l.append(di); dr.append(l); var fd=el('div','at-lb',fdate(S.date)); fd.style.textAlign='center'; dr.append(fd);
+    /* a member's own card holds the period buttons and the date; the separate box is only for those who mark */
+    var mine=own()&&!canMark()&&ms.length>0; if(!mine) r.append(dr);
     if(!own()){ S.sumEl=el('div','at-lb'); S.sumEl.setAttribute('aria-live','polite'); r.append(S.sumEl); }
     if(!ms.length) r.append(el('div','at-c',own()?'Your contact is not on this sheet yet.':'No members on this sheet yet. Use Add Member or Import Weekly List.'));
     ms.forEach(function(m,i){ var c=el('div','at-c at-m'), top=el('div','at-r'), nm=el('span'); nm.append(el('span','at-n',String(i+1)),document.createTextNode(m.n)); nm.style.fontWeight='600'; top.append(nm);
+      if(mine){ top.style.cssText+=';align-items:center;gap:6px'; nm.style.flex='1 1 auto'; nm.style.minWidth='0'; var sp=el('div'); sp.style.cssText='display:flex;gap:4px;flex:none';
+        [[6,'6M','6 Months'],[12,'12M','12 Months'],[0,'LT','Lifetime']].forEach(function(x){ var b=el('button','btn small',x[1]); b.type='button'; b.setAttribute('aria-label',x[2]); b.setAttribute('aria-pressed',per()===x[0]); b.style.cssText='min-height:28px;min-width:36px;padding:1px 6px;font-size:.72rem;margin:0'; if(per()===x[0]) b.style.cssText+=';background:#f5ecd0;color:#1b4332;border:1.5px solid #1b4332;font-weight:700'; b.onclick=function(){ S.per=x[0]; draw(); }; sp.append(b); }); top.append(sp); }
       var rm=btn('Remove',function(){ if(!confirm('Remove '+m.n+' from this week?')) return; var pt={rm:{}}; pt.rm[m.id]=true; commit(pt); draw(); }); rm.style.flex='none'; if(canMark()) top.append(rm); c.append(top);
+      if(mine){ var md=el('input','at-in at-dt'); md.type='date'; md.value=S.date; md.setAttribute('aria-label','Meeting date'); md.style.cssText='-webkit-appearance:none;appearance:none;display:block;width:170px;max-width:100%;min-height:28px;height:28px;margin:6px auto 0;padding:0 8px;font-size:.8rem;text-align:center'; md.onchange=function(){ if(!md.value) return; S.date=md.value; draw(); }; var dw=el('div'), lf=el('div'); dw.style.cssText='display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:8px'; lf.style.cssText='flex:1 1 auto;min-width:0'; var h=el('div','at-lb','Meeting Date'), dt=el('div','at-lb',fdate(S.date)); h.style.margin=dt.style.margin='0'; h.style.fontWeight='600'; lf.append(h,dt); md.style.width='150px'; md.style.margin='0'; md.style.flex='none'; dw.append(lf,md); c.append(dw); var ul=el('div'); ul.style.cssText='height:0;border-top:1px solid var(--line,#ddd);margin:8px -9px 4px'; c.append(ul); }
       var atl=el('div','at-lb','Attendance'); c.append(atl); var tw=el('div'), chg=chips(m,'a',ATT,{Absent:'a',Late:'l',Substitute:'s'},tw); var row=el('div','at-row'); row.append(chg); c.append(row); var mb=el('button','at-ck at-md','Medical'), mw=el('div'); mb.type='button'; if(viewMed()) row.append(mb); row.style.gridTemplateColumns=viewMed()?'1fr 1fr 1.1fr 1fr 1.3fr':'1fr 1fr 1.1fr 1.3fr'; c.append(tw); if(viewMed()) c.append(mw);
       if(own()&&!canMark()){ c.append(el('div','at-lb','Asks/Gives')); askBox(c,S.sid,S.date,S.weeks); } else { c.append(el('div','at-lb','Asks/Gives')); var ag=el('div','at-ag'); ag.append(chips(m,'k',ASK),chips(m,'gv',GIVE)); c.append(ag); }
       var cw=el('div'); c.append(cw);
@@ -215,6 +220,20 @@ window.Attendance=function(H){
       S.cts[m.id]=refresh; refresh();
       if(own()&&!canMark()&&!canMed()){ [atl,row,tw,mw].forEach(function(e){ e.style.display='none'; }); }
       mb.onclick=function(){ if(!canMed()) return; var isM=recOf(m.id).a==='Medical', rc={}, rr=isM?{a:'',mc:null}:{a:'Medical',lt:''}; rc[m.id]=rr; if(isM) dropAtt(S.date+'_'+m.id); commit({rec:rc}); sum(); [].forEach.call(chg.children,function(x){ x.setAttribute('aria-pressed',false); x.textContent=x.dataset.v; }); tw.textContent=''; refresh(isM?'':'Medical'); };
+      if(mine){ /* tapping the name folds the card down to the name and the date picker */
+        var shut=false; try{ shut=localStorage.getItem('crCardShut')==='1'; }catch(e){}
+        var car=el('span','',shut?' \u25B8':' \u25BE'); car.setAttribute('aria-hidden','true'); nm.append(car); nm.style.cursor='pointer'; nm.setAttribute('role','button'); nm.tabIndex=0; nm.setAttribute('aria-expanded',!shut);
+        nm.onclick=function(){ try{ localStorage.setItem('crCardShut',shut?'0':'1'); }catch(e){} draw(); }; nm.onkeydown=function(e){ if(e.key==='Enter'||e.key===' '){ e.preventDefault(); nm.onclick(); } };
+        if(shut){ [].slice.call(c.children,1).forEach(function(x){ x.style.display='none'; }); sp.style.display='none'; top.append(md); } }
+      else { /* coordinator and owner: tapping the name leaves only the date picker, the attendance buttons and the counts */
+        var key2='crMemShut_'+S.sid+'_'+m.id, fold=false; try{ fold=localStorage.getItem(key2)==='1'; }catch(e){}
+        var cd=el('input','at-in at-dt'), mk2=el('span'), hide=[].filter.call(c.children,function(x){ return x!==top&&x!==row&&x!==tw&&x!==mw&&x!==cw; }).concat(canMark()?[rm]:[]);
+        cd.type='date'; cd.value=S.date; cd.setAttribute('aria-label','Meeting date'); cd.style.cssText='-webkit-appearance:none;appearance:none;width:150px;max-width:100%;flex:none;min-height:28px;height:28px;margin:0;padding:0 8px;font-size:.8rem;text-align:center'; cd.onchange=function(){ if(!cd.value) return; S.date=cd.value; draw(); };
+        top.style.cssText+=';align-items:center;gap:6px'; nm.style.flex='1 1 auto'; nm.style.minWidth='0'; top.append(cd);
+        mk2.setAttribute('aria-hidden','true'); nm.append(mk2); nm.style.cursor='pointer'; nm.setAttribute('role','button'); nm.tabIndex=0;
+        var apply=function(){ hide.forEach(function(x){ x.style.display=fold?'none':''; }); cd.style.display=fold?'':'none'; mk2.textContent=fold?' \u25B8':' \u25BE'; nm.setAttribute('aria-expanded',!fold); };
+        nm.onclick=function(){ fold=!fold; try{ localStorage.setItem(key2,fold?'1':'0'); }catch(e){} apply(); }; nm.onkeydown=function(e){ if(e.key==='Enter'||e.key===' '){ e.preventDefault(); nm.onclick(); } };
+        apply(); }
       r.append(c); });
     var g=el('div','at-t'); g.append(btn('Add Member',function(){ S.view='add'; S.tab='from'; draw(); }),btn('Import Weekly List',function(){ S.view='imp'; S.imp=null; draw(); })); if(canMark()) r.append(g);
     peersView(r);
