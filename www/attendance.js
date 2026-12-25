@@ -127,13 +127,14 @@ window.Attendance=function(H){
   function medTxt(r){ return r.a==='Medical'?(r.mc?' (certificate attached)':''):''; }
   function lateTxt(r){ return r.a==='Late'?(r.lt?' ('+ft(r.lt)+')':' (time not set)'):''; }
   function chips(m,key,list,cls,tw){ var g=el('div','at-g'), cur=recOf(m.id)[key];
-    var label=function(b,t){ var r=recOf(m.id); b.textContent=(t==='Late'&&r.a==='Late'&&r.lt)?'Late '+ft(r.lt):t; };
+    var label=function(b,t){ var r=recOf(m.id); if(key==='a'){ var two=r.a==='Late'&&!!r.lt; g.style.display=two?'grid':''; g.style.gridTemplateColumns=two?'repeat(2,minmax(0,1fr))':''; g.style.gridAutoRows=two?'1fr':''; } b.textContent=(t==='Late'&&r.a==='Late'&&r.lt)?'Late '+ft(r.lt):t; };
     var timeBox=function(){ if(!tw) return; tw.textContent=''; var r=recOf(m.id); if(r.a!=='Late') return; var bx=el('div','at-c'); bx.style.cssText='background:#faeeda;border-color:#ef9f27;margin-top:6px'; var l=el('label'); l.style.cssText='display:flex;flex-direction:column;gap:4px;font-size:.82rem;color:#633806;text-align:center'; l.append(el('span','','Came in at')); var ti=el('input','at-in'); ti.type='time'; ti.disabled=!canMark(); ti.value=r.lt||''; ti.setAttribute('aria-label','Time '+m.n+' came in');
-      ti.onchange=function(){ setRec(m.id,'lt',ti.value); [].forEach.call(g.children,function(x){ if(x.dataset.v==='Late') label(x,'Late'); }); }; l.append(ti); bx.append(l); tw.append(bx); };
+      ti.onchange=function(){ setRec(m.id,'lt',ti.value); [].forEach.call(g.children,function(x){ if(x.dataset.v==='Late') label(x,'Late'); }); if(/Android/i.test(navigator.userAgent)&&ti.value) tw.textContent=''; };
+      ti.onblur=function(){ if(ti.value) setTimeout(function(){ if(bx.parentNode===tw) tw.textContent=''; },150); }; l.append(ti); bx.append(l); tw.append(bx); };
     list.forEach(function(t){ var b=el('button','at-ck '+(cls&&cls[t]||''),t); b.type='button'; b.dataset.v=t; label(b,t); b.disabled=!canMark(); b.setAttribute('aria-pressed',cur===t);
-      b.onclick=function(){ var nv=recOf(m.id)[key]===t?'':t; if(key==='a'){ var rc={}, rr={a:nv}, wasMed=recOf(m.id).a==='Medical'; if(nv!=='Late') rr.lt=''; if(wasMed){ rr.mc=null; dropAtt(S.date+'_'+m.id); } rc[m.id]=rr; commit({rec:rc}); sum(); if(S.cts&&S.cts[m.id]) S.cts[m.id](nv); } else setRec(m.id,key,nv);
+      b.onclick=function(){ if(key==='a'&&t==='Late'&&tw&&!tw.firstChild&&recOf(m.id).a==='Late'){ timeBox(); return; } var nv=recOf(m.id)[key]===t?'':t; if(key==='a'){ var rc={}, rr={a:nv}, wasMed=recOf(m.id).a==='Medical'; if(nv!=='Late') rr.lt=''; if(wasMed){ rr.mc=null; dropAtt(S.date+'_'+m.id); } rc[m.id]=rr; commit({rec:rc}); sum(); if(S.cts&&S.cts[m.id]) S.cts[m.id](nv); } else setRec(m.id,key,nv);
         [].forEach.call(g.children,function(x){ x.setAttribute('aria-pressed',x.dataset.v===nv); label(x,x.dataset.v); }); timeBox(); }; g.append(b); });
-    if(key==='a') setTimeout(timeBox,0); return g; }
+    if(key==='a') setTimeout(function(){ if(!recOf(m.id).lt) timeBox(); },0); return g; }
   function per(){ return S.per===undefined?6:S.per; }
   function baseCounts(){ var p=per(), t=new Date(), cut=p?new Date(t.getFullYear(),t.getMonth()-p,t.getDate()):null, tt=today(), B={};
     Object.keys(S.weeks).forEach(function(d){ var w=S.weeks[d]; if(!(w&&w.ord)||d===S.date||d>tt) return; if(cut){ var q=d.split('-'); if(!(new Date(+q[0],+q[1]-1,+q[2])>cut)) return; }
