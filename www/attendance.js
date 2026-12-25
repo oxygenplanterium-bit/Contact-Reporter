@@ -130,7 +130,11 @@ window.Attendance=function(H){
           if(!ok){ cb.checked=!on; H.toast('Not saved. Check your internet.'); return; }
           S.conn=S.conn||{}; var d=S.conn[ckey]||(S.conn[ckey]={ph:pt.ph,n:pt.n,to:{}}); d.to=d.to||{}; d.to[p.uid]=Object.assign({},d.to[p.uid],one); mine=d.to; };
         it.append(lb); c.append(it); });
-      r.append(c); }); }
+      /* the others' cards fold to name and date, by the switch or by tapping the name */
+      var fk=sid+'|'+p.d+'|'+p.uid, shut=false; try{ shut=localStorage.getItem('crAllShut_'+sid)==='1'; }catch(e){} S.pf=S.pf||{}; if(S.pf[fk]!==undefined) shut=S.pf[fk];
+      var car=el('span'), apply=function(){ [].slice.call(c.children,2).forEach(function(z){ z.style.display=shut?'none':''; }); car.textContent=shut?' \u25B8':' \u25BE'; nm.setAttribute('aria-expanded',!shut); };
+      car.setAttribute('aria-hidden','true'); nm.append(car); nm.style.cursor='pointer'; nm.setAttribute('role','button'); nm.tabIndex=0; nm.onclick=function(){ shut=!shut; S.pf[fk]=shut; apply(); }; nm.onkeydown=function(e){ if(e.key==='Enter'||e.key===' '){ e.preventDefault(); nm.onclick(); } }; apply();
+            r.append(c); }); }
   function nextMeet(wk){ var ds=Object.keys(wk||{}).filter(function(d){ return wk[d]&&wk[d].ord; }).sort(), t=new Date(); if(!ds.length) return today(); var q=ds[ds.length-1].split('-'), w=new Date(+q[0],+q[1]-1,+q[2]).getDay(); t.setDate(t.getDate()+(w-t.getDay()+7)%7); return t.getFullYear()+'-'+p2(t.getMonth()+1)+'-'+p2(t.getDate()); }
   function askBox(host,sid,fixed,wk){ var st=AQ[sid]||(AQ[sid]={date:'',kind:'',draft:{},saved:null,msg:''}); var box=el('div'); host.append(box);
     var key=function(d){ return d+'_'+H.uid(); };
@@ -210,6 +214,10 @@ window.Attendance=function(H){
     /* a member's own card holds the period buttons and the date; the separate box is only for those who mark */
     var mine=own()&&!canMark()&&ms.length>0; if(!mine) r.append(dr);
     if(!own()){ S.sumEl=el('div','at-lb'); S.sumEl.setAttribute('aria-live','polite'); r.append(S.sumEl); }
+    var allKey='crAllShut_'+S.sid, allShut=false; try{ allShut=localStorage.getItem(allKey)==='1'; }catch(e){}
+    var sw=el('button'), knob=el('span'), track=el('span'); sw.type='button'; sw.setAttribute('role','switch'); sw.setAttribute('aria-checked',allShut); sw.style.cssText='display:flex;align-items:center;justify-content:flex-end;gap:8px;width:100%;min-height:36px;padding:2px;margin:0;background:none;border:0;color:inherit;font:inherit;font-size:.85rem;font-weight:600;cursor:pointer';
+    track.style.cssText='position:relative;width:44px;height:24px;border-radius:99px;flex:none;background:'+(allShut?'#1f7a3a':'rgba(127,127,127,.45)'); knob.style.cssText='position:absolute;top:2px;width:20px;height:20px;border-radius:50%;background:#fff;left:'+(allShut?'22px':'2px'); track.append(knob); sw.append(el('span','','Collapse All Cards'),track);
+    sw.onclick=function(){ var v=allShut?'0':'1'; try{ localStorage.setItem(allKey,v); localStorage.setItem('crCardShut',v); members(S.date).forEach(function(m){ localStorage.setItem('crMemShut_'+S.sid+'_'+m.id,v); }); }catch(e){} S.pf={}; draw(); }; r.append(sw);
     if(!ms.length) r.append(el('div','at-c',own()?'Your contact is not on this sheet yet.':'No members on this sheet yet. Use Add Member or Import Weekly List.'));
     ms.forEach(function(m,i){ var c=el('div','at-c at-m'), top=el('div','at-r'), nm=el('span'); nm.append(el('span','at-n',String(i+1)),document.createTextNode(m.n)); nm.style.fontWeight='600'; top.append(nm);
       if(mine){ top.style.cssText+=';align-items:center;gap:6px'; nm.style.flex='1 1 auto'; nm.style.minWidth='0'; var sp=el('div'); sp.style.cssText='display:flex;gap:4px;flex:none';
