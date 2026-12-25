@@ -2577,8 +2577,8 @@ function modeOf(u,c){ var k=pkOf(u); return k||(dcEff(u,c)?'both':'cr'); }
 /* ---------- My Apps switcher and Attendance Tracker ---------- */
 var attSheets=null, attWatched=false, attKey='', appsOpen=(function(){ try{ return localStorage.getItem('crAppsOpen')!=='0'; }catch(e){ return true; } })(), ATm=null, attOvr=null;
 function attWatch(){ if(attWatched||!approved()) return; attWatched=true; try{ watchPrefix('cr/att/',function(list){ var m=listToMap(list,'cr/att/'), k=JSON.stringify(Object.keys(m).sort().map(function(x){ return [x,m[x]&&m[x].co,m[x]&&m[x].ob,m[x]&&m[x].au,m[x]&&m[x].mu,m[x]&&m[x].rd,m[x]&&m[x].rl&&m[x].rl.length]; })); attSheets=m; if(k!==attKey){ attKey=k; sig=''; render(); } }); }catch(e){} }
-var ACC_K=['cr','at','tw','hi','su','me','dc','mes'], ACC_BASE={cr:1,at:1,tw:1,hi:0,su:1,me:0,dc:1,mes:0,sc:'own'},
-  ACC_DEF={'Attendance Coordinator':{at:2,tw:2,hi:2,su:2},'President':{at:2,me:2,hi:1},'Vice President':{at:2,me:2,hi:1},'Secretary / Treasurer (ST)':{at:2,me:2,hi:1},'Growth DC':{tw:0,sc:'all'},'Chapter Member':{dc:2,su:0}};
+var ACC_K=['cr','at','tw','hi','su','me','dc','mes'], ACC_BASE={cr:1,at:1,tw:1,hi:0,su:1,me:0,dc:1,mes:0,sc:'own',vw:'own'},
+  ACC_DEF={'Attendance Coordinator':{at:2,tw:2,hi:2,su:2,vw:'all'},'President':{at:2,me:2,hi:1},'Vice President':{at:2,me:2,hi:1},'Secretary / Treasurer (ST)':{at:2,me:2,hi:1},'Growth DC':{tw:0,sc:'all',vw:'all'},'Chapter Member':{dc:2,su:0}};
 function phKey(p){ var d=String(p||'').replace(/\D/g,''); return d.length>=10?d.slice(-10):''; }
 function accCfg(){ return (settings&&settings.acc)||{}; }
 function accRole(name){ var c=(accCfg().roles||{})[name]||{}; return Object.assign({},ACC_BASE,ACC_DEF[name]||{},c); }
@@ -2587,9 +2587,9 @@ function memberOf(sid,ph){ var pk=phKey(ph), t=(attSheets||{})[sid]; if(!pk||!t)
 function holdsIn(sid,id){ var t=(attSheets||{})[sid]; if(!t) return false; if(Array.isArray(t.rl)) return t.rl.some(function(r){ return (r.m||[]).some(function(p){ return p.u===id; }); }); var b=t.ob||{}; return t.co===id||b.pr===id||b.vp===id||b.st===id; }
 function effAcc(id,ph){ var held=rolesHeld(id), pk=phKey(ph), mem=!!pk&&Object.keys(attSheets||{}).some(function(k){ return memberOf(k,ph); }), ov=(accCfg().ppl||{})[id];
   if(!held.length&&!mem&&!ov) return null; var out;
-  if(held.length){ var cf=held.map(accRole); out=Object.assign({},cf[0]); out.sl=(cf[0].sl||[]).slice(); cf.slice(1).forEach(function(c){ ACC_K.forEach(function(k){ out[k]=Math.max(out[k],c[k]); }); if(c.sc==='all'||out.sc==='all') out.sc='all'; else if(c.sc==='chosen'||out.sc==='chosen') out.sc='chosen'; out.sl=out.sl.concat(c.sl||[]); }); out.own=false; }
+  if(held.length){ var cf=held.map(accRole); out=Object.assign({},cf[0]); out.sl=(cf[0].sl||[]).slice(); cf.slice(1).forEach(function(c){ ACC_K.forEach(function(k){ out[k]=Math.max(out[k],c[k]); }); if(c.vw==='all') out.vw='all'; if(c.sc==='all'||out.sc==='all') out.sc='all'; else if(c.sc==='chosen'||out.sc==='chosen') out.sc='chosen'; out.sl=out.sl.concat(c.sl||[]); }); out.own=false; }
   else if(mem){ out=accRole('Chapter Member'); out.own=true; } else { out=Object.assign({},ACC_BASE); out.own=false; }
-  if(ov) Object.keys(ov).forEach(function(k){ out[k]=ov[k]; }); out.held=held; return out; }
+  if(ov) Object.keys(ov).forEach(function(k){ out[k]=ov[k]; }); out.own=!(out.vw==='all'||out.tw>=2); out.held=held; return out; }
 function myPh(){ return (me&&me.ph)||(typeof myPhone!=='undefined'?myPhone:''); }
 function myAcc(){ if(accountOwner||isOwner) return null; return effAcc(uid,myPh()); }
 var accT=null, accBusy=false;
