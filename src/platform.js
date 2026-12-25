@@ -5,9 +5,10 @@ import { Capacitor, registerPlugin } from '@capacitor/core';
 import { Filesystem, Directory, Encoding } from '@capacitor/filesystem';
 import { Share } from '@capacitor/share';
 import { SUPABASE_URL, SUPABASE_KEY, OWNER_EMAIL } from './config.js';
+import { cached, clearCache, storedUser } from './cache.js';
 
 
-const sb = createClient(SUPABASE_URL, SUPABASE_KEY, { auth: { persistSession: true, autoRefreshToken: true, storage: window.localStorage, storageKey: 'sb-contactreporter-auth' } });
+const sb = createClient(SUPABASE_URL, SUPABASE_KEY, { global: { fetch: (...a) => window.fetch(...a) }, auth: { persistSession: true, autoRefreshToken: true, storage: window.localStorage, storageKey: 'sb-contactreporter-auth' } });
 
 /* ---------- helpers ---------- */
 function mapErr(e) {
@@ -178,11 +179,14 @@ const ready = new Promise(resolve => {
   });
   let first = true;
   const onSession = sess => {
-    current = sess ? sess.user : null;
+    /* weak or no internet: the saved sign-in stays valid until the server itself ends it */
+    const kept = sess || storedUser();
+    current = kept ? kept.user : null;
     if (current) { box.style.display = 'none'; if (first) { first = false; resolve(current); } addSignOut(); }
     else box.style.display = 'flex';
   };
-  sb.auth.onAuthStateChange((ev, sess) => onSession(sess));
+  if (storedUser()) onSession(storedUser());
+  sb.auth.onAuthStateChange((ev, sess) => { if (ev === 'SIGNED_OUT') clearCache(); onSession(sess); });
   sb.auth.getSession().then(r => onSession(r.data && r.data.session));
 });
 function addSignOut() {
@@ -302,8 +306,8 @@ window.claude = {
 /* Digital visiting card: save, read, photos (bucket "cards", own folder only) and the owner's card list. */
 window.crCards = {
   async save(data, live) { await ready; const r = await sb.rpc('save_card', { p_data: data, p_live: live !== false }); if (r.error) throw mapErr(r.error); return r.data; },
-  async mine() { await ready; const r = await sb.rpc('my_card'); if (r.error) throw mapErr(r.error); const d = r.data || null; try { if (d && d.code) localStorage.setItem('dcMyCode', d.code); } catch (e) {} return d; },
-  async list() { await ready; const r = await sb.rpc('list_cards'); if (r.error) throw mapErr(r.error); return r.data || []; },
+  async mine() { await ready; const d = await cached('card:' + current.id, async () => { const r = await sb.rpc('my_card'); if (r.error) throw mapErr(r.error); return r.data || null; }); try { if (d && d.code) localStorage.setItem('dcMyCode', d.code); } catch (e) {} return d; },
+  async list() { await ready; return cached('cards:' + current.id, async () => { const r = await sb.rpc('list_cards'); if (r.error) throw mapErr(r.error); return r.data || []; }); },
   async setLive(uid, live) { await ready; const r = await sb.rpc('set_card_live', { p_uid: uid, p_live: !!live }); if (r.error) throw mapErr(r.error); return true; },
   async upload(blob, ext) {
     await ready; const u = await sb.auth.getUser(); const id = u && u.data && u.data.user && u.data.user.id; if (!id) throw new Error('Sign in again');

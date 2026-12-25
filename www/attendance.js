@@ -101,7 +101,7 @@ window.Attendance=function(H){
     return S.q; }
   function setRec(id,key,val){ var r={}; r[key]=val; var rc={}; rc[id]=r; commit({rec:rc}); sum(); }
   function maxOrd(){ var m=0; members(S.date).forEach(function(x){ if(x.o>m) m=x.o; }); return m; }
-  async function loadWeeks(){ if(S.loadedSid===S.sid) return; var sid=S.sid; try{ S.weeks=await H.list('cr/atw/'+sid+'/',function(m){ if(S.sid===sid&&S.loadedSid===sid&&S.root&&S.root.isConnected){ S.weeks=m; draw(); } }); }catch(e){ S.weeks={}; } await loadAsks(sid); S.loadedSid=sid; }
+  async function loadWeeks(){ if(S.loadedSid===S.sid) return; var sid=S.sid; var asks=loadAsks(sid); try{ S.weeks=await H.list('cr/atw/'+sid+'/',function(m){ if(S.sid===sid&&S.loadedSid===sid&&S.root&&S.root.isConnected){ S.weeks=m; draw(); } }); }catch(e){ S.weeks={}; } await asks; S.loadedSid=sid; }
   async function loadSheets(){ try{ S.sheets=await H.list('cr/att/',function(m){ S.sheets=m; var k2=sids(); if(!S.sheets[S.sid]) S.sid=k2[0]||''; if(S.root&&S.root.isConnected&&!document.querySelector('dialog[open]')) draw(); }); }catch(e){ S.sheets={}; } var k=sids(); if(!S.sheets[S.sid]) S.sid=k[0]||''; }
 
   /* ---- member Ask and Give ---- */
@@ -110,7 +110,7 @@ window.Attendance=function(H){
   function askOf(m,date,t){ var k=kindOf(t), sh=sheet(); if(!k||!sh||!S.asks) return ''; var c=(sh.mem&&sh.mem[m.id])||(sh.pool&&sh.pool[m.id])||{}, ph=pkey(c.ph); if(!ph) return ''; var best=null;
     Object.keys(S.asks).forEach(function(x){ var v=S.asks[x]; if(x.indexOf(date+'_')===0&&v&&v[k]&&pkey(v.ph)===ph&&(!best||(v.at||0)>(best.at||0))) best=v; }); return best?best[k]:''; }
   function askLines(m,date){ return KINDS.map(function(x){ var t=askOf(m,date,x[0]); return t?x[0]+': '+t:''; }).filter(Boolean); }
-  async function loadAsks(sid){ try{ S.asks=await H.list('cr/atq/'+sid+'/'); }catch(e){ S.asks={}; } }
+  async function loadAsks(sid){ try{ S.asks=await H.list('cr/atq/'+sid+'/',function(m){ if(S.sid===sid){ S.asks=m; if(S.root&&S.root.isConnected&&!document.querySelector('dialog[open]')&&!/^(INPUT|TEXTAREA)$/.test((document.activeElement||{}).tagName)) draw(); } }); }catch(e){ S.asks={}; } }
   function nextMeet(wk){ var ds=Object.keys(wk||{}).filter(function(d){ return wk[d]&&wk[d].ord; }).sort(), t=new Date(); if(!ds.length) return today(); var q=ds[ds.length-1].split('-'), w=new Date(+q[0],+q[1]-1,+q[2]).getDay(); t.setDate(t.getDate()+(w-t.getDay()+7)%7); return t.getFullYear()+'-'+p2(t.getMonth()+1)+'-'+p2(t.getDate()); }
   function askBox(host,sid,fixed,wk){ var st=AQ[sid]||(AQ[sid]={date:'',kind:'',draft:{},saved:null,msg:''}); var box=el('div'); host.append(box);
     var key=function(d){ return d+'_'+H.uid(); };
@@ -122,7 +122,7 @@ window.Attendance=function(H){
         var ta=el('textarea','at-in'); ta.rows=3; ta.maxLength=500; ta.placeholder='Type here'; ta.style.textTransform='none'; ta.setAttribute('aria-label','My '+name); ta.disabled=!st.saved; ta.value=st.draft[dk]!==undefined?st.draft[dk]:(own0[kind]||''); ta.oninput=function(){ st.draft[dk]=ta.value; }; box.append(ta);
         var sv=btn('Save',async function(){ if(!st.saved) return; var v=ta.value.trim(), pt={ph:String((H.myPhone&&H.myPhone())||''),n:H.name(),at:Date.now()}; pt[kind]=v; sv.disabled=true; st.msg='Saving...'; var ok=false; try{ ok=await H.put('cr/atq/'+sid+'/'+key(date),pt,{}); }catch(e){} if(ok){ st.saved[key(date)]=Object.assign({},st.saved[key(date)],pt); delete st.draft[dk]; st.kind=''; st.msg='Saved'; } else st.msg='Not saved. Check your internet and try again.'; paint(); },'primary'); sv.style.cssText+=';width:100%;min-height:44px;margin-top:8px'; box.append(sv); }
       var msg=el('div','at-lb',st.fail?'Could not load your entries: '+st.fail:st.msg); msg.style.textTransform='none'; msg.setAttribute('aria-live','polite'); box.append(msg); if(st.fail){ var rb=btn('Try Again',function(){ st.retry(); }); rb.style.width='100%'; box.append(rb); } };
-    var load=function(left){ H.list('cr/atq/'+sid+'/').then(function(m){ st.saved=m||{}; st.fail=''; if(box.isConnected) paint(); },function(e){ if(left>0){ setTimeout(function(){ load(left-1); },2000); return; } st.fail=String((e&&e.message)||e||'').slice(0,120)||'unknown error'; if(box.isConnected) paint(); }); };
+    var load=function(left){ H.list('cr/atq/'+sid+'/',function(m){ st.saved=m||{}; if(box.isConnected&&!st.kind) paint(); }).then(function(m){ st.saved=m||{}; st.fail=''; if(box.isConnected) paint(); },function(e){ if(left>0){ setTimeout(function(){ load(left-1); },2000); return; } st.fail=String((e&&e.message)||e||'').slice(0,120)||'unknown error'; if(box.isConnected) paint(); }); };
     st.retry=function(){ st.fail=''; paint(); load(2); };
     paint(); load(2); }
 
