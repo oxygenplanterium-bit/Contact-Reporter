@@ -2602,7 +2602,8 @@ function myPh(){ return (me&&me.ph)||(typeof myPhone!=='undefined'?myPhone:''); 
 function myAcc(){ if(accountOwner||isOwner) return null; return effAcc(uid,myPh()); }
 var accT=null, accBusy=false;
 function syncAcc(){ if(!(accountOwner||isOwner)||!attSheets) return; clearTimeout(accT); accT=setTimeout(runSync,700); }
-async function runSync(){ if(accBusy||!attSheets) return; accBusy=true; try{ var us=okUsers(); for(var sid of Object.keys(attSheets)){ var t=attSheets[sid]; if(!t||!t.n) continue; var rd=[], au=[], mu=[];
+function liveOk(){ var ks=Object.keys(syncNeed).filter(function(k){ return /\|cr\/(users\/|att\/|settings)$/.test(k); }); var has=function(r){ return ks.some(function(k){ return r.test(k); }); }; return has(/users\/$/)&&has(/att\/$/)&&has(/settings$/)&&ks.every(function(k){ return syncDone[k]; }); }
+async function runSync(){ if(accBusy||!attSheets) return; if(!liveOk()||!navigator.onLine){ clearTimeout(accT); accT=setTimeout(runSync,3000); return; } accBusy=true; try{ var us=okUsers(); if(!us.length){ accBusy=false; return; } for(var sid of Object.keys(attSheets)){ var t=attSheets[sid]; if(!t||!t.n) continue; var rd=[], au=[], mu=[];
     us.forEach(function(it){ var id=it[0], a=effAcc(id,it[1].ph); if(!a||a.at<1) return; var rel=a.sc==='all'||holdsIn(sid,id)||memberOf(sid,it[1].ph)||(a.sc==='chosen'&&(a.sl||[]).indexOf(sid)>=0); if(!rel) return; rd.push(id); if(a.tw>=2) au.push(id); if(a.me>=2) mu.push(id); });
     var same=function(x,y){ return JSON.stringify((x||[]).slice().sort())===JSON.stringify(y.slice().sort()); };
     if(!same(t.rd,rd)||!same(t.au,au)||!same(t.mu,mu)) await putDoc('cr/att/'+sid,{rd:rd,au:au,mu:mu},{}); } }catch(e){} accBusy=false; }
