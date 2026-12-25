@@ -1651,7 +1651,7 @@ function render(){
   if(policyGate()) return;
   modeSync(); 
   if((sub==='dcs'||sub==='dc')&&window.__dcPg===sub) return;
-  if(sub==='at'&&window.__atPg==='at') return;
+  if((sub==='at'||sub==='aa')&&window.__atPg==='at') return;
   var ae=document.activeElement, body=$('#body');
   var bsa=$('#botSearch'); if(ae&&(body.contains(ae)||(bsa&&bsa.contains(ae)))&&/^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName)) return;
   var s=JSON.stringify([libShow,pdfShow,sub,capSel,capUsers,actOpen,asgShown,actMode,homeQ,callQ,callG,callLs,callLg,isOwner,acNow(),mode,lgInc,viewAs,onlineIds,selMode,selUser,selUn,usShow,settings,settingsLoaded,claim,claims,me,groups,users,logRows,logKey,logPer,logTo,groupsLoaded,cptShow]);
@@ -1675,7 +1675,7 @@ function render(){
   if(isSuMode()){ seg.hidden=true; $('#dateCard').hidden=true; $('#rngRow').hidden=true; $('#vwCard').hidden=true; fb.hidden=true; return; }
   seg.hidden=false; try{ appsSync(seg); }catch(e){}
   var tabs=[['hm','Home'],['home','Contacts'],['lg','Call Log']]; tabs.push(['set','Settings']);
-  if((sub==='dc'||sub==='dcs')&&!dcAllowed()) sub='hm'; if(sub==='at'&&!attOk()) sub='hm'; if(appOf(sub)==='cr'&&attSheets){ var al0=appList(); if(!al0.some(function(x){ return x[0]==='cr'; })&&al0.some(function(x){ return x[0]==='at'; })) sub='at'; } if(sub==='mes'&&!(accountOwner||isOwner)) sub='hm'; if(sub!=='lg'&&sub!=='set'&&sub!=='hm'&&sub!=='dc'&&sub!=='dcs'&&sub!=='at'&&sub!=='mes') sub='home';
+  if((sub==='dc'||sub==='dcs')&&!dcAllowed()) sub='hm'; if(sub==='at'&&!attOk()) sub='hm'; if(appOf(sub)==='cr'&&attSheets){ var al0=appList(); if(!al0.some(function(x){ return x[0]==='cr'; })&&al0.some(function(x){ return x[0]==='at'; })) sub='at'; } if(sub==='mes'&&!(accountOwner||isOwner)) sub='hm'; if(sub!=='lg'&&sub!=='set'&&sub!=='hm'&&sub!=='dc'&&sub!=='dcs'&&sub!=='at'&&sub!=='mes'&&sub!=='aa') sub='home';
   seg.style.gridTemplateColumns='repeat('+tabs.length+',minmax(0,1fr))';
   tabs.forEach(function(t){ var b=mk('button','btn',t[1]); b.type='button'; b.setAttribute('aria-pressed',sub===t[0]); if(document.documentElement.classList.contains('hd10')&&HDI[t[0]]){ b.innerHTML=HDI[t[0]]+'<span>'+t[1]+'</span>'; }
     if(t[0]==='hm'){ b.addEventListener('click',function(){ try{ document.activeElement.blur(); }catch(e){} sub='hm'; actOpen=true; asgShown=false; selMode=false; selSet={}; selUser=''; selUn=false; actMode=''; homeQ=''; sig=''; render(); try{ window.scrollTo({top:0,behavior:'smooth'}); }catch(e){ window.scrollTo(0,0); } }); seg.append(b); return; }
