@@ -101,8 +101,8 @@ window.Attendance=function(H){
     return S.q; }
   function setRec(id,key,val){ var r={}; r[key]=val; var rc={}; rc[id]=r; commit({rec:rc}); sum(); }
   function maxOrd(){ var m=0; members(S.date).forEach(function(x){ if(x.o>m) m=x.o; }); return m; }
-  async function loadWeeks(){ if(S.loadedSid===S.sid) return; var sid=S.sid; try{ S.weeks=await H.list('cr/atw/'+sid+'/'); }catch(e){ S.weeks={}; } S.loadedSid=sid; }
-  async function loadSheets(){ try{ S.sheets=await H.list('cr/att/'); }catch(e){ S.sheets={}; } var k=sids(); if(!S.sheets[S.sid]) S.sid=k[0]||''; }
+  async function loadWeeks(){ if(S.loadedSid===S.sid) return; var sid=S.sid; try{ S.weeks=await H.list('cr/atw/'+sid+'/',function(m){ if(S.sid===sid&&S.loadedSid===sid&&S.root&&S.root.isConnected){ S.weeks=m; draw(); } }); }catch(e){ S.weeks={}; } S.loadedSid=sid; }
+  async function loadSheets(){ try{ S.sheets=await H.list('cr/att/',function(m){ S.sheets=m; var k2=sids(); if(!S.sheets[S.sid]) S.sid=k2[0]||''; if(S.root&&S.root.isConnected&&!document.querySelector('dialog[open]')) draw(); }); }catch(e){ S.sheets={}; } var k=sids(); if(!S.sheets[S.sid]) S.sid=k[0]||''; }
 
   /* ---- reports ---- */
   function lineOf(m,w){ var r=(w.rec&&w.rec[m.id])||{}; return [(r.a||'Not marked')+lateTxt(r)+medTxt(r),r.k||'',r.p||''].filter(Boolean).join(', '); }
@@ -339,7 +339,11 @@ window.Attendance=function(H){
     var oc=el('div','at-c'); oc.append(el('b','','Overall Performance choices')); oc.append(el('div','at-lb','These appear in every Attendance Coordinator\'s dropdown. Add new ones any time.')); var ol=opts().slice();
     var wrap=el('div','at-g'); ol.forEach(function(t,ix){ var b=el('button','at-ck',t+'  \u00d7'); b.type='button'; b.setAttribute('aria-label','Remove '+t); b.onclick=async function(){ var n=ol.filter(function(_,j){ return j!==ix; }); if(await H.setOpts(n)) draw(); }; wrap.append(b); }); oc.append(wrap);
     var ab=btn('Add Choice',function(){ choiceForm(ol); },'primary'); ab.style.marginTop='8px'; oc.append(ab); r.append(oc); }
-  async function draw(){ var r=S.root; if(!r) return; r.textContent=''; S.statEl=null; S.sumEl=null; var w=el('div','at-w'); r.append(w);
+  function barUp(){ var b=S.barEl; if(!b||!b.isConnected) return; var i=H.syncInfo?H.syncInfo():{off:false,pend:0}, n=i.pend+' change'+(i.pend===1?'':'s'), t=i.off?'No internet. Showing the copy saved on this phone.'+(i.pend?' '+n+' waiting to upload.':''):(i.pend?n+' uploading in the background...':''); b.textContent=t; b.hidden=!t; b.style.background=i.off?'#faeeda':'#e6f1fb'; b.style.color=i.off?'#633806':'#0c447c'; }
+  window.__atBarUp=function(){ try{ barUp(); }catch(e){} };
+  window.__atRel=function(){ try{ if(S.root&&S.root.isConnected&&!document.querySelector('dialog[open]')){ S.loadedSid=''; draw(); } }catch(e){} };
+  if(!window.__atBarOn){ window.__atBarOn=1; ['online','offline','atbar'].forEach(function(ev){ window.addEventListener(ev,function(){ if(window.__atBarUp) window.__atBarUp(); }); }); window.addEventListener('atsync',function(){ if(window.__atRel) window.__atRel(); }); }
+  async function draw(){ var r=S.root; if(!r) return; r.textContent=''; S.statEl=null; S.sumEl=null; var w=el('div','at-w'); r.append(w); S.barEl=el('div','at-bar'); S.barEl.setAttribute('aria-live','polite'); S.barEl.style.cssText+=';font-size:.85rem;border-radius:10px;padding:8px 12px'; w.append(S.barEl); barUp();
     if(S.hub&&H.isOwner()){ S.view='acc'; accView(w); return; }
     if(!sheet()&&S.view!=='mng'){ if(H.isOwner()) S.view='mng'; }
     if(!sheet()&&!H.isOwner()){ w.append(el('div','at-c','No attendance sheet has been assigned to you yet.')); return; }
