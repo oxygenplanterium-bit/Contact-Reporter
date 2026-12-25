@@ -480,6 +480,7 @@ textarea.txfg{border:2px solid #1F4D36!important;border-radius:12px}
       if(m&&m[1]!==APP_BUILD){ var a=document.activeElement, typing=a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName), dlg=document.querySelector('dialog[open]'); if(!typing&&!dlg){ try{ var rg=await navigator.serviceWorker.getRegistrations(); await Promise.all(rg.map(function(x){ return x.update(); })); }catch(e){} location.reload(); } } }catch(e){} busy=false; }
   document.addEventListener('visibilitychange',function(){ if(!document.hidden) setTimeout(check,800); }); window.addEventListener('load',function(){ setTimeout(check,4000); }); setInterval(check,300000); })();</script>
 <script>(function(){ function fit(){ var b=document.querySelector('.bot'); if(b) document.documentElement.style.setProperty('--botH',b.offsetHeight+'px'); } window.addEventListener('load',function(){ fit(); var b=document.querySelector('.bot'); if(b&&window.ResizeObserver) new ResizeObserver(fit).observe(b); window.addEventListener('resize',fit); }); })();</script>
+<script src="syncfoot.js?v=__BUILD__"></script>
 <script src="card-engine.js?v=__BUILD__"></script>
 <script src="card-editor.js?v=__BUILD__"></script>
 <script src="attendance.js?v=__BUILD__"></script>
@@ -760,10 +761,10 @@ function putDoc(path,patch,base){
   var prev=wq, rel, mine=new Promise(function(r){ rel=r; }); wq=mine;
   return prev.then(function(){ return putDoc0(path,patch,base); }).then(function(v){ rel(); return v; },function(e){ rel(); throw e; });
 }
-var OBP=/^cr\/(log|atw)\//;
+var OBP=/^cr\/(log|atw|atq)\//;
 function dmerge(a,b){ var r=Object.assign({},a||{}); Object.keys(b||{}).forEach(function(k){ var v=b[k]; if(v===null) delete r[k]; else if(v&&typeof v==='object'&&!Array.isArray(v)) r[k]=dmerge(r[k]&&typeof r[k]==='object'?r[k]:{},v); else r[k]=v; }); return r; }
 var ccPQ=Promise.resolve(), ccMem={};
-function ccPutLocal(path,patch){ if(!/^cr\/(att|atw)\//.test(path)||!uid) return; var pre=String(path).replace(/[^\/]+$/,''), key='u'+uid+'|'+pre; ccPQ=ccPQ.then(function(){ return ccMem[key]?ccMem[key]:ccGet(key); }).then(function(l){ if(!l) return; l=l.slice(); var i=l.findIndex(function(x){ return x.path===path; }); if(i>=0) l[i]={path:path,data:dmerge(l[i].data,patch)}; else l.push({path:path,data:dmerge({},patch)}); ccMem[key]=l; ccSet(key,l); }).catch(function(){}); }
+function ccPutLocal(path,patch){ if(!/^cr\/(att|atw|atq)\//.test(path)||!uid) return; var pre=String(path).replace(/[^\/]+$/,''), key='u'+uid+'|'+pre; ccPQ=ccPQ.then(function(){ return ccMem[key]?ccMem[key]:ccGet(key); }).then(function(l){ if(!l) return; l=l.slice(); var i=l.findIndex(function(x){ return x.path===path; }); if(i>=0) l[i]={path:path,data:dmerge(l[i].data,patch)}; else l.push({path:path,data:dmerge({},patch)}); ccMem[key]=l; ccSet(key,l); }).catch(function(){}); }
 function obOverlay(p,m){ var o=obGet().filter(function(x){ return String(x.path).indexOf(p)===0&&OBP.test(x.path); }); if(!o.length) return m; m=Object.assign({},m); o.forEach(function(x){ var k=x.path.slice(p.length); m[k]=dmerge(m[k]||x.base||{},x.patch); }); return m; }
 function obAtwCount(){ return obGet().filter(function(x){ return /^cr\/atw\//.test(x.path); }).length; }
 async function putDoc0(path,patch,base){
@@ -824,10 +825,10 @@ window.addEventListener('online',function(){ try{ sig=''; render(); }catch(e){} 
 window.addEventListener('offline',function(){ try{ sig=''; render(); }catch(e){} });
 function ccDb(){ if(!ccP) ccP=new Promise(function(res,rej){ try{ var r=indexedDB.open('crCache',1); r.onupgradeneeded=function(){ r.result.createObjectStore('k',{keyPath:'k'}); }; r.onsuccess=function(){ res(r.result); }; r.onerror=function(){ rej(r.error); }; }catch(e){ rej(e); } }); return ccP; }
 function ccGet(k){ return ccDb().then(function(d){ return new Promise(function(res){ var q=d.transaction('k','readonly').objectStore('k').get(k); q.onsuccess=function(){ res(q.result&&q.result.v); }; q.onerror=function(){ res(null); }; }); }).catch(function(){ return null; }); }
-function ccSet(k,v){ clearTimeout(ccT[k]); ccT[k]=setTimeout(function(){ ccDb().then(function(d){ try{ d.transaction('k','readwrite').objectStore('k').put({k:k,v:v}); }catch(e){} }).catch(function(){}); },2500); }
+function ccSet(k,v){ clearTimeout(ccT[k]); ccT[k]=setTimeout(function(){ ccDb().then(function(d){ try{ d.transaction('k','readwrite').objectStore('k').put({k:k,v:v}); }catch(e){} }).catch(function(){}); },300); }
 function ccClear(){ try{ ccDb().then(function(d){ d.transaction('k','readwrite').objectStore('k').clear(); }).catch(function(){}); }catch(e){} }
-function ccOkPrefix(p){ return /^cr\/(g|users|sent|cats|pdfs|policy|att)\//.test(p); }
-function ccOkDoc(p){ return p==='cr/settings'||p==='cr/cats'||p==='cr/pdfs'||p==='cr/users/'+uid; }
+function ccOkPrefix(p){ return /^cr\/(g|users|sent|cats|pdfs|policy|att|log|pay)\//.test(p); }
+function ccOkDoc(p){ return p==='cr/settings'||p==='cr/cats'||p==='cr/pdfs'||p==='cr/users/'+uid||p==='cr/pay/'+uid; }
 function ccWrapDb(){
   if(db.__cc) return; db.__cc=1; var dd=db.doc.bind(db);
   db.doc=function(path){ var d=dd(path); if(!uid||!ccOkDoc(path)||!d||!d.onSnapshot) return d; var os=d.onSnapshot.bind(d);
@@ -1693,7 +1694,7 @@ function render(){
     var vc=$('#vwCard'); vc.textContent=''; if(sub==='set'||sub==='home'||sub==='hm'||sub==='lg'){ vc.append(fld('Viewing as',vs)); vc.hidden=false; }
   }
   chBarSync(); if(appOf(sub)!=='cr'){ var cbx=$('#chBar'); if(cbx) cbx.hidden=true; }
-  if(sub==='hm'){ viewHm(body); try{ syncBar(body); }catch(e){} } else if(sub==='home') viewHome(body); else if(sub==='ct') viewCt(body); else if(sub==='gr') viewGr(body); else if(sub==='cs') viewCs(body,isOwner?'':(isSuMode()?'su':'us')); else if(sub==='pay'&&isOwner) viewPay(body); else if(sub==='set') viewSet(body); else if(sub==='at') viewAt(body); else if(sub==='mes') viewMes(body); else if(sub==='aa'&&(accountOwner||isOwner)) viewAa(body); else if(sub==='dc') viewDc(body); else if(sub==='dcs') viewDcs(body); else { viewLg(body); try{ lgWrap(body); }catch(e){} }
+  if(sub==='hm'){ viewHm(body); } else if(sub==='home') viewHome(body); else if(sub==='ct') viewCt(body); else if(sub==='gr') viewGr(body); else if(sub==='cs') viewCs(body,isOwner?'':(isSuMode()?'su':'us')); else if(sub==='pay'&&isOwner) viewPay(body); else if(sub==='set') viewSet(body); else if(sub==='at') viewAt(body); else if(sub==='mes') viewMes(body); else if(sub==='aa'&&(accountOwner||isOwner)) viewAa(body); else if(sub==='dc') viewDc(body); else if(sub==='dcs') viewDcs(body); else { viewLg(body); try{ lgWrap(body); }catch(e){} }
   try{ infoAll(body); }catch(e){}
 }
 var usrShow=false, ctDetAll=false, ctHide=false, ctInit=false, ctViewSet=(function(){ try{ if(localStorage.getItem('crCtDet')==='full') ctDetAll=true; if(localStorage.getItem('crCtHide')==='1') ctHide=true; }catch(e){} return 1; })(), usOpen={}, selUn=false, usShow='', viewAs=(function(){ try{ return localStorage.getItem('crViewAs')||''; }catch(e){ return ''; } })(), selUser='', ctOpen={}, selMode=false, selSet={}, selCnt=function(){};
@@ -2621,8 +2622,8 @@ function appsSync(seg){ try{ syncAcc(); }catch(e){} var old=document.getElementB
 function atHost(){ return { uid:function(){ return uid; }, acc:myAcc, myPhone:myPh, effFor:function(id){ var u=users[id]; return effAcc(id,u&&u.ph)||Object.assign({},ACC_BASE,{own:false,held:[]}); }, roleCfg:accRole, accCfg:accCfg, rolesHeld:rolesHeld,
   accSave:async function(patch){ var ok=await putDoc('cr/settings',{acc:patch}); if(ok){ var dmm=function(a,b){ var r=Object.assign({},a); Object.keys(b).forEach(function(k){ var v=b[k]; if(v===null) delete r[k]; else if(v&&typeof v==='object'&&!Array.isArray(v)) r[k]=dmm(r[k]&&typeof r[k]==='object'?r[k]:{},v); else r[k]=v; }); return r; }; settings=Object.assign({},settings,{acc:dmm(accCfg(),patch)}); syncAcc(); } return ok; },
   syncAcc:syncAcc, openHub:function(){ appGo('aa'); }, exitHub:function(){ appGo('cr'); }, appOn:appOn, dcOn:dcOn, setDc:async function(on){ var ok=await putDoc('cr/settings',{dcard:{on:on}}); if(ok) settings=Object.assign({},settings,{dcard:Object.assign({},dcCfg(),{on:on})}); return ok; }, allUsers:function(){ return userList().map(function(it){ return {id:it[0],n:it[1].n,ph:it[1].ph||'',st:it[1].st}; }); }, approve:async function(id){ var u=users[id]; if(!u) return false; var pt={st:'ok'}; if(subsOn()&&!(Number(u.ex)>Date.now())) pt.ex=Date.now()+(Number(settings.trial)||0)*DAY; return aprPut(id,pt); }, webUrl:function(){ return 'https://oxygenplanterium-bit.github.io/Contact-Reporter/'; }, contacts:function(){ var o=[], seen={}; Object.keys(groups||{}).forEach(function(g){ var ct=(groups[g]||{}).ct||{}; Object.keys(ct).forEach(function(id){ var c=ct[id]; if(c&&c.n&&!seen[id]){ seen[id]=1; o.push({id:id,n:c.n,ph:c.p||'',bc:c.bc||''}); } }); }); return o; }, dlg:dlg, openDlg:openDlg, isOwner:function(){ return accountOwner||isOwner; }, name:callerName, brand:brandName, toast:toast, PDF:PDF, savePdf:savePdf, waShare:waShare,
-  list:async function(p,fresh){ var ck='u'+uid+'|'+p, cached=null; if(/^cr\/(att|atw)\//.test(p)){ try{ cached=ccMem[ck]||await ccGet(ck); }catch(e){} }
-    var net=function(){ return db.list(p).then(function(l){ if(/^cr\/(att|atw)\//.test(p)){ ccMem[ck]=l; ccSet(ck,l); } return obOverlay(p,listToMap(l,p)); }); };
+  list:async function(p,fresh){ var ck='u'+uid+'|'+p, cached=null; if(/^cr\/(att|atw|atq)\//.test(p)){ try{ cached=ccMem[ck]||await ccGet(ck); }catch(e){} }
+    var net=function(){ return db.list(p).then(function(l){ if(/^cr\/(att|atw|atq)\//.test(p)){ ccMem[ck]=l; ccSet(ck,l); } return obOverlay(p,listToMap(l,p)); }); };
     if(cached){ var cm=obOverlay(p,listToMap(cached,p)); net().then(function(m){ if(fresh&&JSON.stringify(m)!==JSON.stringify(cm)) fresh(m); }).catch(function(){}); return cm; }
     return net(); },
   syncInfo:function(){ return {off:!navigator.onLine,pend:obAtwCount()}; }, put:putDoc, del:delDoc,
@@ -3895,7 +3896,7 @@ function isOnline(id){ return ((','+onlineIds+',').indexOf(','+id+',')>=0); }
 function presenceStart(){
   if(presenceStart.done) return; presenceStart.done=true;
   if(accountOwner){ watchPrefix('cr/online/',function(list){ onlineData=listToMap(list,'cr/online/'); onlineCalc(); }); setInterval(onlineCalc,15000); }
-  var lastBeat=0; function beat(t){ if(!uid||!approved()) return Promise.resolve(); try{ loginTick(); loginMark(t===0); var v=t==null?Date.now():t; lastBeat=Date.now(); var d=db.doc('cr/online/'+uid); return Promise.resolve(d.set({t:v,l:lastBeat})).catch(function(er){ if(!beat.warned){ beat.warned=true; toast('Online status not saved: '+String((er&&er.message)||er).slice(0,90),9000); } }); }catch(e){ return Promise.resolve(); } }
+  var lastBeat=0; function beat(t){ if(!uid||!approved()) return Promise.resolve(); try{ loginTick(); loginMark(t===0); var v=t==null?Date.now():t; lastBeat=Date.now(); var d=db.doc('cr/online/'+uid); return Promise.resolve(d.set({t:v,l:lastBeat})).catch(function(er){ if(!beat.warned&&navigator.onLine&&!isNet(er)){ beat.warned=true; toast('Online status not saved: '+String((er&&er.message)||er).slice(0,90),9000); } }); }catch(e){ return Promise.resolve(); } }
   function tick(){ if(document.visibilityState==='visible') beat(); }
   tick(); setInterval(tick,30000); window.crBeatOff=function(){ return Promise.race([beat(0),new Promise(function(r){ setTimeout(r,1500); })]); };
   document.addEventListener('visibilitychange',function(){ if(document.visibilityState==='visible') beat(); else beat(0); });
