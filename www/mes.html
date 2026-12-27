@@ -18,7 +18,7 @@ rpc('mes_link_get',{p_token:t}).then(function(d){
   if(d.role==='d'){ var f={}; [['bn','Business Name'],['bc','Business Category'],['yr','Years In Business'],['ref','Ideal Referral'],['goals','Goals For Next 6 Months']].forEach(function(x){ var l=el('label','',x[1]), i=el('input'); i.maxLength=300; i.oninput=function(){ f[x[0]]=i.value; }; l.append(i); s.append(l); });
     var go=el('button','p','Send My Details'); go.onclick=function(){ send({f:f},[go]); }; s.append(go); return; }
   var picked=[];
-  d.dates.forEach(function(day){ s.append(el('div','',dname(day))); var g=el('div','g'); d.times.forEach(function(x){ var k=day+'|'+x, b=el('button','',tname(x)); b.onclick=function(){ var i=picked.indexOf(k); if(i<0) picked.push(k); else picked.splice(i,1); b.classList.toggle('on'); }; g.append(b); }); s.append(g); });
+  d.dates.forEach(function(day){ s.append(el('div','',dname(day))); var g=el('div','g'), only=d.times.filter(function(x){ return x.charAt(0)==='='; }); d.times.filter(function(x){ return x.charAt(0)!=='='&&(!only.length||only.indexOf('='+day+'|'+x)>=0); }).forEach(function(x){ var k=day+'|'+x, b=el('button','',tname(x)); b.onclick=function(){ var i=picked.indexOf(k); if(i<0) picked.push(k); else picked.splice(i,1); b.classList.toggle('on'); }; g.append(b); }); s.append(g); });
   var sl=el('label','','Suggest Another Time'), sug=el('input'); sug.maxLength=200; sl.append(sug);
   var ok=el('button','p','Send My Times'), no=el('button','','None Of These Suit Me');
   ok.onclick=function(){ if(!picked.length&&!sug.value) return alert('Tap at least one time'); send({slots:picked,none:false,sug:sug.value},[ok,no]); };
