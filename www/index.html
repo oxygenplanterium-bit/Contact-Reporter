@@ -2648,7 +2648,7 @@ function viewAt(body){ window.__atPg='at'; var w=mk('div'); body.append(w); if(!
 function viewAa(body){ window.__atPg='at'; var w=mk('div'); body.append(w); if(!ATm) ATm=window.Attendance(atHost()); ATm.mount(w,{hub:true}); }
 function viewMes(body){ window.__atPg='mes'; var w=mk('div'); body.append(w); if(!MESm) MESm=window.Mes(mesHost()); MESm.mount(w); }
 var MESm=null, mesSeen={}, mesAt=0;
-function mesHost(){ var h=atHost(); h.openMes=function(){ sub='mes'; sig=''; render(); try{ window.scrollTo(0,0); }catch(e){} }; h.usersPh=function(){ return okUsers().map(function(it){ return [it[0],it[1].n,it[1].ph||'']; }); }; h.file=saveFile;
+function mesHost(){ var h=atHost(); h.fn=function(body){ return window.crFn?window.crFn('mes-push',body):Promise.reject(new Error('off')); }; h.openMes=function(){ sub='mes'; sig=''; render(); try{ window.scrollTo(0,0); }catch(e){} }; h.usersPh=function(){ return okUsers().map(function(it){ return [it[0],it[1].n,it[1].ph||'']; }); }; h.file=saveFile;
   h.pdf=async function(title,rows,name){ try{ var doc=new PDF.Doc(); pdfHead(doc,title,false); rows.forEach(function(r){ doc.text(r[0],{size:10,bold:true,before:6}); doc.text(r[1],{size:10}); }); await savePdf(doc.build(title),name,true); }catch(e){ toast('Could not make the PDF'); } }; return h; }
 /* MES shows in My Apps for the owner, the MES Coordinator of a chapter and anyone with a meeting request, unless switched off in App Access */
 function mesOk(){ if(accountOwner||isOwner) return true; if((accCfg().app||{}).mes===false) return false; var mo=((accCfg().ppl||{})[uid]||{}).mes; if(mo===0) return false; if(mo>=1) return true; var k='crAt|mesok|'+uid, v=false; try{ v=localStorage.getItem(k)==='1'; }catch(e){} mesCheck(); return v||!!mesSeen[uid]; }
@@ -2656,7 +2656,7 @@ function mesCheck(){ if(!uid||Date.now()-mesAt<60000) return; mesAt=Date.now(); 
       var yes=(r[0]||[]).some(function(x){ return x.data&&(x.data.mc===u||(me.length===10&&String(x.data.mp||'').replace(/\D/g,'').slice(-10)===me)); })||(me.length===10&&(r[1]||[]).some(function(x){ var d=x.data||{}; return [d.m,d.c].some(function(p){ return p&&String(p.ph||'').replace(/\D/g,'').slice(-10)===me; }); }));
       var was=!!mesSeen[u]; try{ was=was||localStorage.getItem('crAt|mesok|'+u)==='1'; localStorage.setItem('crAt|mesok|'+u,yes?'1':'0'); }catch(e){} mesSeen[u]=yes; if(yes!==was){ sig=''; try{ render(); }catch(e){} } }).catch(function(){ mesAt=0; }); },0); }
 setInterval(function(){ if(uid&&document.visibilityState==='visible'){ try{ if(!(accountOwner||isOwner)) mesCheck(); }catch(e){} } },60000);
-function mesAlerts(){ try{ if(!uid||!approved()||(!(accountOwner||isOwner)&&(accCfg().app||{}).mes===false)) return; if(!MESm) MESm=window.Mes(mesHost()); MESm.alerts(); }catch(e){} }
+function mesAlerts(){ try{ if(!uid||!approved()||(!(accountOwner||isOwner)&&((accCfg().app||{}).mes===false||((accCfg().ppl||{})[uid]||{}).mes===0))) return; if(!MESm) MESm=window.Mes(mesHost()); MESm.alerts(); }catch(e){} }
 setTimeout(mesAlerts,4000); setInterval(mesAlerts,20000);
 function viewDcs(body){ window.__dcPg='dcs'; var w=mk('div'); w.style.cssText='display:flex;flex-direction:column;gap:6px'; body.append(w); var back=function(){ window.__dcPg=''; sub='dc'; sig=''; render(); try{ window.scrollTo(0,0); }catch(e){} }; ced().settingsPage(w,back,back); }
 function viewDc(body){ window.__dcPg='dc'; var w=mk('div'); w.style.cssText='display:flex;flex-direction:column;gap:8px'; body.append(w); ced().mount(w,function(){ window.__dcPg=''; sub='hm'; sig=''; render(); }); }

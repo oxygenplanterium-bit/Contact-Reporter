@@ -33,6 +33,15 @@ jobs:
           print('queries' in s)
           PY
       - run: pip install pillow && python3 scripts/make-icons.py
+      # Phone notifications are built in only once the Firebase file is in resources/ (without it the plugin would crash the app)
+      - name: Add notification plugin
+        run: |
+          if [ -f resources/google-services.json ]; then
+            npm install --no-save @capacitor/push-notifications@^6
+            cp resources/google-services.json android/app/google-services.json
+          else
+            echo "resources/google-services.json not found: building without phone notifications"
+          fi
       - run: npx cap sync android
       - name: Build APK
         working-directory: android
