@@ -196,10 +196,21 @@ window.Mes=function(H){
       if(b){ if(roles.indexOf('m')<0) w.append(askCard(q,'m')); if(roles.indexOf('c')<0) w.append(askCard(q,'c')); fixCard(w,q); }
       else if(!roles.length) w.append(card(line('Waiting for the MES Coordinator.'))); }
     if(q.st==='fixed'||q.st==='done') apptCard(w,q,roles,b);
+    if(b&&q.st!=='cancel') timesCard(w,q);
     if(q.st!=='cancel'){ if(b||roles.indexOf('c')>=0) formCard(w,q,roles,b); if(roles.indexOf('m')>=0||b) detailsCard(w,q,roles,b); }
     if(b){ if(q.st!=='cancel'&&q.st!=='done') w.append(card(btn('Cancel Meeting',function(){ if(confirm('Cancel this meeting?')) save('cr/mes/'+q.key,{st:'cancel'}).then(function(){ refresh(true); }); })));
       if(!H.isOwner()) w.append(btn('Delete Request',function(){ delReq(q); },'small')); } }
   async function delReq(q){ if(!confirm('Delete this request and its forms for good?')) return; var paths=['cr/mes/'+q.key,'cr/mesa/'+q.key+'_m','cr/mesa/'+q.key+'_c','cr/mesf/'+q.key,'cr/mesd/'+q.key]; Object.keys(S.d.link).forEach(function(t){ if(S.d.link[t].rid===q.rid) paths.push('cr/mesl/'+t); }); for(var i=paths.length-1;i>=0;i--) await H.del(paths[i]); await load().catch(function(){}); go('home'); }
+  /* the free times of both people side by side, for the owner and the MES Coordinator */
+  function timesCard(w,q){ var a=av(q,'m'), b=av(q,'c'), all=(a.slots||[]).concat(b.slots||[]).filter(function(x,i,l){ return l.indexOf(x)===i; }).sort(), c=card(el('b','','Free Times Of Both'));
+    function said(p,v){ return p.n+': '+(!v.at?'No times received':(v.none?'None of the times suit':(v.slots||[]).length+' chosen'))+(v.sug?' \u2022 Suggests: '+v.sug:''); }
+    c.append(line(said(q.m,a)),line(said(q.c,b)));
+    if(all.length){ var t=el('table'); t.style.cssText='width:100%;border-collapse:collapse;text-align:center;font-size:.85rem';
+      var row=function(cells,head){ var r=el('tr'); cells.forEach(function(x,i){ var d=el(head?'th':'td','',x); d.style.cssText='border:1px solid var(--line,#ddd);padding:6px 4px'+(i?'':';text-align:left'); r.append(d); }); t.append(r); return r; };
+      row(['Time','Member','Coordinator'],true);
+      all.forEach(function(s){ var m=(a.slots||[]).indexOf(s)>=0, k=(b.slots||[]).indexOf(s)>=0, fx=q.slot===s, r=row([slotName(s)+(fx?' (Fixed)':''),m?'\u2713':'\u2013',k?'\u2713':'\u2013']); if(m&&k) r.style.cssText='background:rgba(46,139,87,.16);font-weight:700'; });
+      c.append(t,line('Green rows suit both.')); }
+    w.append(c); }
   function fixCard(w,q){ var k='fix'+q.key, D=S.draft[k]||(S.draft[k]={slot:'',mode:MODES[0],link:'',own:''}), found=common(q), c=card(el('b','','Common Times'));
     if(!found.length) c.append(line('None yet. You can still choose a time yourself.'));
     var opts=[['','Choose']].concat(found.map(function(s){ return [s,slotName(s)]; }),[['own','Choose Another Time Myself']]), s=select(opts,D.slot); s.onchange=function(){ D.slot=s.value; draw(); }; c.append(field('Meeting Time',s));
