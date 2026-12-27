@@ -71,6 +71,7 @@ export function makeWorld(as, rawList, ownerId) {
     const [users, att, mescfg, mes, groups, top] = await Promise.all([map('cr/users/'), map('cr/att/'), map('cr/mescfg/'), map('cr/mes/'), map('cr/g/'), rawList('cr/settings')]);
     world = { users, att, mescfg, mes, groups, settings: (top[0] && top[0].data) || {} };
     rules = makeRules(as, world); at = Date.now();
+    window.crPreview.world = world;
     window.crPreview.people = Object.keys(users).filter(id => id !== ownerId() && users[id].st === 'ok' && users[id].n && (users[id].pk || (users[id].src === 'card' ? 'dc' : '')) !== 'dc')
       .map(id => [id, users[id].n]).sort((x, y) => x[1].localeCompare(y[1]));
     window.dispatchEvent(new Event('crpreview'));
