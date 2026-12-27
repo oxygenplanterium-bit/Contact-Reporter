@@ -35,7 +35,7 @@ window.Mes=function(H){
   async function save(path,data){ var ok=false; try{ ok=await H.put(path,data,{}); }catch(e){} if(!ok) H.toast('Not saved. Check your internet.'); return ok; }
 
   /* ---- who am I ---- */
-  function isMc(sid){ return !!(S.d.cfg[sid]&&S.d.cfg[sid].mc===H.uid()); }
+  function isMc(sid){ var c=S.d.cfg[sid], me=ten(H.myPhone()); return !!c&&(c.mc===H.uid()||(me.length===10&&ten(c.mp)===me)); }
   function boss(sid){ return H.isOwner()||isMc(sid); }
   function myRoles(q){ var me=ten(H.myPhone()), o=[]; if(me&&ten(q.m&&q.m.ph)===me) o.push('m'); if(me&&ten(q.c&&q.c.ph)===me) o.push('c'); return o; }
   function mySids(){ return Object.keys(S.d.cfg).filter(boss); }
@@ -77,10 +77,18 @@ window.Mes=function(H){
 
   function setup(w){ w.append(el('h2','','MES Set Up')); var users=H.usersPh(), ids=Object.keys(S.d.sheets).filter(function(k){ return S.d.sheets[k]&&S.d.sheets[k].n; });
     if(!ids.length) w.append(card(line('Create a chapter in Attendance Tracker first.')));
-    ids.forEach(function(sid){ var cur=S.d.cfg[sid]||{}, sel=select([['','Not Chosen']].concat(users.map(function(u){ return [u[0],u[1]]; })),cur.mc||'');
-      var co=people(sid).filter(function(p){ return p.role; }).map(function(p){ return p.n+' ('+p.role+')'; }).join(', ');
-      w.append(card(el('b','',S.d.sheets[sid].n),field('MES Coordinator',sel),co?line('Coordinators: '+co):null,btn('Save',async function(){ var u=users.filter(function(x){ return x[0]===sel.value; })[0]||['','',''];
-        if(await save('cr/mescfg/'+sid,{mc:u[0],mn:u[1],mp:u[2]||'',ch:S.d.sheets[sid].n,at:Date.now()})){ H.toast('Saved'); refresh(true); } },'primary'))); }); }
+    ids.forEach(function(sid){ var cur=S.d.cfg[sid]||{}, ps=people(sid), k='su'+sid;
+      var suggested=ps.filter(function(p){ return /mes\s*co/i.test(p.role); })[0];
+      var D=S.draft[k]; if(!D){ var have=ten(cur.mp), inCh=ps.some(function(p){ return ten(p.ph)===have; });
+        D=S.draft[k]={pick:have&&inCh?have:(suggested?ten(suggested.ph):'')}; }
+      var sel=el('select'); function opt(to,v,t){ var o=el('option','',t); o.value=v; to.append(o); }
+      opt(sel,'','Not Chosen'); var g=el('optgroup'); g.label='Members Of '+S.d.sheets[sid].n; ps.forEach(function(p){ opt(g,ten(p.ph),p.n+(p.role?' ('+p.role+')':'')); }); sel.append(g);
+      sel.value=D.pick; sel.onchange=function(){ D.pick=sel.value; };
+      var c=card(el('b','',S.d.sheets[sid].n),field('MES Coordinator',sel));
+      if(cur.mn) c.append(line('Saved: '+cur.mn));
+      c.append(btn('Save',async function(){ var who=ps.filter(function(p){ return ten(p.ph)===D.pick; })[0]||{n:'',ph:''};
+        var u=who.ph?users.filter(function(x){ return ten(x[2])===ten(who.ph); })[0]:null;
+        if(await save('cr/mescfg/'+sid,{mc:u?u[0]:'',mn:who.n,mp:who.ph,ch:S.d.sheets[sid].n,at:Date.now()})){ delete S.draft[k]; H.toast(!who.n||u?'Saved':'Saved. Ask them to sign up with this phone number.'); refresh(true); } },'primary')); w.append(c); }); }
 
   function newReq(w){ w.append(el('h2','','New Meeting Request')); var sids=mySids(), D=S.draft.nr||(S.draft.nr={sid:sids[0],m:'',c:'',from:iso(new Date(Date.now()+864e5)),to:iso(new Date(Date.now()+3*864e5)),len:'30',times:{'10:00':1,'11:00':1,'12:00':1,'15:00':1,'16:00':1,'17:00':1}});
     if(sids.indexOf(D.sid)<0) D.sid=sids[0];
