@@ -6,6 +6,7 @@ import { Filesystem, Directory, Encoding } from '@capacitor/filesystem';
 import { Share } from '@capacitor/share';
 import { SUPABASE_URL, SUPABASE_KEY, OWNER_EMAIL } from './config.js';
 import { cached, clearCache, storedUser } from './cache.js';
+import { makeWorld } from './preview.js';
 
 
 const sb = createClient(SUPABASE_URL, SUPABASE_KEY, { global: { fetch: (...a) => window.fetch(...a) }, auth: { persistSession: true, autoRefreshToken: true, storage: window.localStorage, storageKey: 'sb-contactreporter-auth' } });
@@ -205,7 +206,7 @@ const ready = new Promise(resolve => {
 function addSignOut() {
   const acts = document.querySelector('.acts'); if (!acts || document.getElementById('signOutBtn')) return;
   const b = document.createElement('button'); b.className = 'btn'; b.id = 'signOutBtn'; b.textContent = 'Sign out';
-  b.addEventListener('click', async () => { try { await sb.auth.signOut({ scope: 'local' }); } catch (e) {} location.reload(); });
+  b.addEventListener('click', async () => { if (window.crPreview) return window.crPreview.exit(); try { await sb.auth.signOut({ scope: 'local' }); } catch (e) {} location.reload(); });
   acts.appendChild(b);
 }
 
@@ -307,8 +308,46 @@ window.crForms = {
 
 window.crFn = (name, body) => sb.functions.invoke(name, { body }).then(r => { if (r.error) throw r.error; return r.data; });
 
+/* ---------- owner's User Mode: the chosen person's view, read only ---------- */
+const PV = window.crPreview;
+const isOwnerNow = () => !!current && (current.email || '').toLowerCase() === OWNER_EMAIL;
+const viewOnly = () => { window.dispatchEvent(new Event('crviewonly')); const e = new Error('view only'); e.code = 'preview'; return e; };
+let see = null, rawList = null;
+if (PV) {
+  const raw = { list: db.list, doc: db.doc, watch: db.watch };
+  rawList = prefix => raw.list(prefix);
+  see = makeWorld(PV.id, rawList, () => current && current.id);
+  db.list = async (prefix, field) => {
+    const { canRead } = await see();
+    const l = await raw.list(prefix);
+    const out = l.filter(x => canRead(x.path, x.data));
+    return field ? out.map(x => ({ path: x.path, data: { [field]: (x.data || {})[field] } })) : out;
+  };
+  db.rpc = async () => { throw viewOnly(); };
+  const snapFor = async (path, s) => { const { canRead } = await see(); return s.exists && canRead(path, s.data()) ? s : snapOf(null); };
+  db.doc = path => {
+    const d = raw.doc(path);
+    /* the app's own background notes (online dot, policy record) are skipped quietly; anything else says it is view only */
+    const write = async () => { if (/^cr\/(online|policy)\//.test(path) || path === 'cr/users/' + PV.id && !(await d.get()).exists) return; throw viewOnly(); };
+    return {
+      get: async () => snapFor(path, await d.get()),
+      set: write, update: write, delete: write,
+      onSnapshot: (ok, err) => { let n = 0; return d.onSnapshot(s => { const mine = ++n; snapFor(path, s).then(x => { if (mine === n) ok(x); }, err); }, err); },
+      acquire: async () => ({ acquired: false })
+    };
+  };
+  user.canEdit = async () => false;
+  user.id = async () => PV.id;
+  user.me = async () => { const { world } = await see(); const u = world.users[PV.id] || {}; return { name: u.n || '', phone: u.ph || '' }; };
+  files.upload = files.remove = async () => { throw viewOnly(); };
+  window.crForms.key = window.crForms.publish = window.crForms.remove = async () => { throw viewOnly(); };
+  const forms = window.crForms.list;
+  window.crForms.list = async () => { const { world } = await see(); const u = world.users[PV.id] || {}; const all = String((u.ac || {}).cats) === 'true'; return (await forms()).filter(f => all || f.sender === PV.id); };
+  window.crFn = async () => { throw viewOnly(); };
+}
+
 window.claude = {
-  signOut: async () => { try { await sb.auth.signOut({ scope: 'local' }); } catch (e) {} location.reload(); },
+  signOut: async () => { if (PV) return PV.exit(); try { await sb.auth.signOut({ scope: 'local' }); } catch (e) {} location.reload(); },
   use: async n => {
     if (n === 'db') { await ready; return db; }
     if (n === 'user') { await ready; return user; }
@@ -334,3 +373,18 @@ window.crCards = {
   },
   async remove(path) { await ready; await sb.storage.from('cards').remove([path]); return true; }
 };
+
+/* Only the owner can look as someone else. */
+if (PV) {
+  ready.then(() => { if (!isOwnerNow()) PV.exit('user'); });
+  /* the card of the person being viewed: their public card, if they have one switched on */
+  window.crCards.mine = async () => {
+    await ready;
+    const l = await sb.rpc('list_cards'); if (l.error) throw mapErr(l.error);
+    const c = (l.data || []).find(x => x.uid === PV.id); if (!c) return null;
+    const r = await sb.rpc('get_card', { p_code: c.code }); if (r.error) throw mapErr(r.error);
+    return r.data ? { code: c.code, live: c.live, data: r.data } : null;
+  };
+  window.crCards.save = window.crCards.setLive = window.crCards.upload = window.crCards.remove = async () => { throw viewOnly(); };
+  window.crCards.list = async () => [];
+}
