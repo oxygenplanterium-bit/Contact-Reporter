@@ -1,7 +1,6 @@
 /* Meeting Enrollment System (MES): the MES Coordinator brings a member and a coordinator of one chapter to a common time, then collects the interview form. */
 window.Mes=function(H){
   var BASE='https://oxygenplanterium-bit.github.io/Contact-Reporter/';
-  var TIMES=['09:00','10:00','11:00','12:00','13:00','14:00','15:00','16:00','17:00','18:00','19:00','20:00'];
   var MODES=['Google Meet','Zoom','WhatsApp Call Link','Phone Conference Call','Meet In Person'];
   var FIELDS=[['bn','Business Name'],['bc','Business Category'],['yr','Years In Business'],['ref','Ideal Referral'],['goals','Goals For Next 6 Months'],['remarks',"Coordinator's Remarks"]];
   var S={root:null,pg:{v:'home'},d:null,draft:{},busy:false,timer:0};
@@ -127,6 +126,14 @@ window.Mes=function(H){
     else c.append(line('Get told when an appointment is fixed, even with the app closed.'),btn('Turn On Notifications',function(){ turnOn(true); },'primary'));
     return c; }
 
+  /* asked once each time the app opens, until this phone has notifications on. The phone itself needs the Allow tap. */
+  async function askPush(){ if(window.crPreview||(!nplug()&&!webOk())||document.getElementById('msPush')) return;
+    try{ var P=nplug(), ok=P?(await P.checkPermissions()).receive==='granted':Notification.permission==='granted'; if(ok){ await turnOn(false); return; } }catch(e){}
+    css(); var o=el('div','ms'); o.id='msPush'; o.setAttribute('role','dialog'); o.setAttribute('aria-label','Turn On Notifications');
+    o.style.cssText='position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.45);display:flex;flex-direction:column;justify-content:center;padding:22px';
+    var go_=btn('Turn On',async function(){ go_.disabled=true; await turnOn(true); go_.disabled=false; if(PN.state==='on') o.remove(); },'primary');
+    o.append(card(el('b','','Turn On Notifications'),el('div','','Get your meeting requests and fixed appointments, even with the app closed.'),go_,line('Your phone will ask you to tap Allow.'),btn('Not Now',function(){ o.remove(); },'small'))); document.body.append(o); }
+
   /* ---- screens ---- */
   function draw(){ var r=S.root; if(!r) return; var y=window.scrollY; r.textContent=''; var w=el('div','ms'); r.append(w);
     if(!S.d){ var c=card(line(S.err||(S.slow?'Slow internet. Still trying...':'Opening...'))); if(S.err||S.slow) c.append(btn('Try Again',function(){ BUSY=null; S.err=''; S.slow=false; draw(); refresh(true); },'primary')); w.append(c); return; }
@@ -166,25 +173,23 @@ window.Mes=function(H){
 
   function editReq(w){ var q=reqs().filter(function(x){ return x.key===S.pg.id; })[0]; if(!q||!H.isOwner()){ w.append(card(line('This request cannot be edited.'))); return; } newReq(w,q); }
   /* up to five exact slots; a row with nothing in it is ignored */
-  function slotCard(D){ var c=card(el('b','','5 Convenient Slots'),line('Pick the date and time of each slot. If any slot is filled, only these slots are offered. Leave all empty to offer the dates and times above.'));
+  function slotCard(D){ var c=card(el('b','','5 Convenient Slots'),line('Fill at least one slot. Only these slots are suggested.'));
     D.slots.forEach(function(s,i){ var r=el('div','ms-sl'); r.append(el('b','',(i+1)+'.'));
       var box=el('div','ms-pk'), x=input(s.d,'date'), ph=el('span','','Pick Date'); x.setAttribute('aria-label','Slot '+(i+1)+' date'); ph.hidden=!!s.d; x.onchange=x.oninput=function(){ s.d=x.value; ph.hidden=!!x.value; }; box.append(x,ph);
       var tb=el('div','ms-pk'), t=input(s.t,'time'), th=el('span','','Pick Time'); t.min='06:00'; t.max='21:00'; t.setAttribute('aria-label','Slot '+(i+1)+' time'); th.hidden=!!s.t; t.onchange=t.oninput=function(){ s.t=t.value; th.hidden=!!t.value; }; tb.append(t,th); r.append(box,tb); c.append(r); });
     return c; }
-  function offer(D){ var full=D.slots.filter(function(s){ return s.d&&s.t; });
+  function offer(D,old){ var full=D.slots.filter(function(s){ return s.d&&s.t; });
     if(D.slots.some(function(s){ return !s.d!==!s.t; })){ H.toast('Each slot needs both a date and a time'); return null; }
-    var dates=[], times=[];
+    /* an older request made without exact slots keeps its dates and times when none are filled */
+    if(!full.length){ if(old&&!(old.times||[]).some(function(t){ return t.charAt(0)==='='; })) return {dates:old.dates||[],times:old.times||[]}; H.toast('Fill at least one slot'); return null; }
     if(full.some(function(s){ return !inHours(s.t); })){ H.toast(HOURS_MSG); return null; }
-    if(full.length){ var today=iso(new Date()); if(full.some(function(s){ return s.d<today; })){ H.toast('A slot date is in the past'); return null; }
-      var keys=full.map(function(s){ return s.d+'|'+s.t.slice(0,5); }).sort().filter(function(k,i,a){ return a.indexOf(k)===i; });
-      keys.forEach(function(k){ var p=k.split('|'); if(dates.indexOf(p[0])<0) dates.push(p[0]); if(times.indexOf(p[1])<0) times.push(p[1]); }); times.sort(); keys.forEach(function(k){ times.push('='+k); }); }
-    else { times=TIMES.filter(function(t){ return D.times[t]; }); for(var d=new Date(D.from+'T12:00'); iso(d)<=D.to&&dates.length<10; d.setDate(d.getDate()+1)) dates.push(iso(d)); }
-    if(!dates.length||!times.length){ H.toast('Choose dates and times'); return null; }
+    var today=iso(new Date()), dates=[], times=[];
+    if(full.some(function(s){ return s.d<today; })){ H.toast('A slot date is in the past'); return null; }
+    var keys=full.map(function(s){ return s.d+'|'+s.t.slice(0,5); }).sort().filter(function(k,i,a){ return a.indexOf(k)===i; });
+    keys.forEach(function(k){ var p=k.split('|'); if(dates.indexOf(p[0])<0) dates.push(p[0]); if(times.indexOf(p[1])<0) times.push(p[1]); }); times.sort(); keys.forEach(function(k){ times.push('='+k); });
     return {dates:dates,times:times}; }
-  function when(D){ var from=input(D.from,'date'), to=input(D.to,'date'); from.onchange=function(){ D.from=from.value; }; to.onchange=function(){ D.to=to.value; };
-    var len=select([['15','15 Minutes'],['30','30 Minutes'],['45','45 Minutes'],['60','60 Minutes']],D.len); len.onchange=function(){ D.len=len.value; };
-    var g=el('div','ms-g'); TIMES.forEach(function(t){ var b=btn(tname(t),function(){ D.times[t]=D.times[t]?0:1; b.classList.toggle('ms-on'); }); if(D.times[t]) b.classList.add('ms-on'); g.append(b); });
-    return card(field('Dates From',from),field('Dates To',to),field('Meeting Length',len),line('Times To Offer'),g); }
+  function lengthCard(D){ var len=select([['15','15 Minutes'],['30','30 Minutes'],['45','45 Minutes'],['60','60 Minutes']],D.len); len.onchange=function(){ D.len=len.value; };
+    return card(field('Meeting Length',len)); }
 
   /* every member on the Regional list gets a request of their own */
   function fromList(w,D,list,chapter){ var have={};
@@ -202,11 +207,11 @@ window.Mes=function(H){
       for(var i=0;i<todo.length;i++){ go_.textContent='Saving '+(i+1)+' of '+todo.length+'...'; if(!await save('cr/mes/'+D.sid+'/'+rnd(10),{m:todo[i].m,c:todo[i].c,dates:o.dates,times:o.times,len:D.len,st:'wait',at:Date.now()})) break; made++; }
       await load().catch(function(){}); if(made===todo.length){ S.draft.nr=null; H.toast(made+' requests made'); go('home'); } else { H.toast(made+' of '+todo.length+' saved. Tap again for the rest.'); draw(); } },'primary');
     if(!todo.length) go_.disabled=true;
-    w.append(chapter,c,when(D),slotCard(D),go_,btn('Make One Request Instead',function(){ D.single=true; draw(); })); }
+    w.append(chapter,c,lengthCard(D),slotCard(D),go_,btn('Make One Request Instead',function(){ D.single=true; draw(); })); }
 
   function newReq(w,old){ w.append(el('h2','',old?'Edit Meeting Request':'New Meeting Request')); var sids=old?[old.sid]:mySids(), dk=old?'ed'+old.key:'nr', D=S.draft[dk];
-    if(!D){ if(old){ var on={}; (old.times||[]).forEach(function(t){ on[t]=1; }); D=S.draft[dk]={sid:old.sid,m:'keep',c:'keep',from:(old.dates||[])[0]||'',to:(old.dates||[]).slice(-1)[0]||'',len:String(old.len||'30'),times:on,slots:(old.times||[]).filter(function(t){ return t.charAt(0)==='='; }).map(function(t){ var p=t.slice(1).split('|'); return {d:p[0],t:p[1]}; })}; }
-      else D=S.draft[dk]={sid:sids[0],m:'',c:'',from:iso(new Date(Date.now()+864e5)),to:iso(new Date(Date.now()+3*864e5)),len:'30',times:{'10:00':1,'11:00':1,'12:00':1,'15:00':1,'16:00':1,'17:00':1},slots:[]}; }
+    if(!D){ if(old) D=S.draft[dk]={sid:old.sid,m:'keep',c:'keep',len:String(old.len||'15'),slots:(old.times||[]).filter(function(t){ return t.charAt(0)==='='; }).map(function(t){ var p=t.slice(1).split('|'); return {d:p[0],t:p[1]}; })};
+      else D=S.draft[dk]={sid:sids[0],m:'',c:'',len:'15',slots:[]}; }
     while(D.slots.length<5) D.slots.push({d:'',t:''});
     var list=!old&&window.MesList?mlist().requests(sids):null;
     if(list&&!D.seen){ D.seen=true; D.sid=list.sid; }
@@ -219,12 +224,12 @@ window.Mes=function(H){
       if(D[k]==='other'){ var n=input(D[k+'n']), p=input(D[k+'p'],'tel'); n.oninput=function(){ D[k+'n']=n.value; }; p.oninput=function(){ D[k+'p']=p.value; }; c.append(field('Name',n),field('Phone',p)); } return c; }
     if(list&&list.sid===D.sid&&!D.single) return fromList(w,D,list,card(field('Chapter',ch)));
     if(list&&list.sid===D.sid) w.append(btn('Use The Regional List',function(){ D.single=false; draw(); }));
-    w.append(card(field('Chapter',ch)),who('Member','m'),who('Interviewing Coordinator','c'),when(D),slotCard(D),
+    w.append(card(field('Chapter',ch)),who('Member','m'),who('Interviewing Coordinator','c'),lengthCard(D),slotCard(D),
       btn(old?'Save Changes':'Create Request',async function(){ function pick(k){ if(D[k]==='keep') return old[k]; if(D[k]==='other') return {n:String(D[k+'n']||'').trim(),ph:String(D[k+'p']||'').trim()}; var p=(k==='c'?cl:ps).filter(function(x){ return ten(x.ph)===D[k]&&(!D[k+'who']||x.n===D[k+'who']); })[0]; return p?{n:p.n,ph:p.ph}:{n:'',ph:''}; }
         var m=pick('m'), c=pick('c');
         if(!m.n||!c.n||ten(m.ph).length<10||ten(c.ph).length<10) return H.toast('Choose the member and coordinator, with 10 digit phones');
         if(ten(m.ph)===ten(c.ph)) return H.toast('Member and coordinator must be different people');
-        var o=offer(D); if(!o) return; var dates=o.dates, times=o.times;
+        var o=offer(D,old); if(!o) return; var dates=o.dates, times=o.times;
         if(old) return saveEdit(old,{m:m,c:c,len:D.len},dates,times,dates.join()===(old.dates||[]).join(),dk);
         var rid=rnd(10), path=D.sid+'/'+rid; if(await save('cr/mes/'+path,{m:m,c:c,dates:dates,times:times,len:D.len,st:'wait',at:Date.now()})){ S.draft.nr=null; await load().catch(function(){}); go('req',path); } },'primary')); }
 
@@ -365,6 +370,6 @@ window.Mes=function(H){
       w.append(btn('OK',function(){ d.close(); })); H.openDlg(d); try{ localStorage.setItem(key,JSON.stringify(seen)); }catch(e){}
     }catch(e){}finally{ AL.busy=false; } }
 
-  return { alerts:alerts, mount:function(root){ css(); S.root=root; var u=H.uid(); if(S.u!==u){ S.u=u; S.d=null; S.draft={}; S.pg={v:'home'}; PN={state:'',asked:false}; } if(!S.d) S.d=cached(); draw(); refresh(); if(!S.d) setTimeout(function(){ if(!S.d&&!S.err){ S.slow=true; show(); } },8000);
+  return { askPush:askPush, alerts:alerts, mount:function(root){ css(); S.root=root; var u=H.uid(); if(S.u!==u){ S.u=u; S.d=null; S.draft={}; S.pg={v:'home'}; PN={state:'',asked:false}; } if(!S.d) S.d=cached(); draw(); refresh(); if(!S.d) setTimeout(function(){ if(!S.d&&!S.err){ S.slow=true; show(); } },8000);
     if(!S.timer) S.timer=setInterval(function(){ if(S.root&&S.root.isConnected&&document.visibilityState==='visible') refresh(); },20000); } };
 };

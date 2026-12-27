@@ -2683,6 +2683,10 @@ function mesCheck(){ if(!uid||Date.now()-mesAt<60000) return; mesAt=Date.now(); 
 setInterval(function(){ if(uid&&document.visibilityState==='visible'){ try{ if(!(accountOwner||isOwner)) mesCheck(); }catch(e){} } },60000);
 function mesAlerts(){ try{ if(!uid||!approved()||(!(accountOwner||isOwner)&&((accCfg().app||{}).mes===false||((accCfg().ppl||{})[uid]||{}).mes===0))) return; if(!MESm) MESm=window.Mes(mesHost()); MESm.alerts(); }catch(e){} }
 setTimeout(mesAlerts,4000); setInterval(mesAlerts,20000);
+/* every approved person is asked to turn on notifications, whether or not MES shows for them */
+var pushAsked='';
+function pushAsk(){ try{ if(!uid||!approved()||window.crPreview||pushAsked===uid) return; if(!MESm) MESm=window.Mes(mesHost()); pushAsked=uid; MESm.askPush(); }catch(e){} }
+setTimeout(pushAsk,3000); setInterval(pushAsk,5000);
 function viewDcs(body){ window.__dcPg='dcs'; var w=mk('div'); w.style.cssText='display:flex;flex-direction:column;gap:6px'; body.append(w); var back=function(){ window.__dcPg=''; sub='dc'; sig=''; render(); try{ window.scrollTo(0,0); }catch(e){} }; ced().settingsPage(w,back,back); }
 function viewDc(body){ window.__dcPg='dc'; var w=mk('div'); w.style.cssText='display:flex;flex-direction:column;gap:8px'; body.append(w); ced().mount(w,function(){ window.__dcPg=''; sub='hm'; sig=''; render(); }); }
 function dcAllowed(){ if(!dcOn()) return false; if(accountOwner||isOwner) return true; return dcEff(me||{},dcCfg()); }
