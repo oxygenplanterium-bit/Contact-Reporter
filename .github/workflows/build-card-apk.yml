@@ -31,11 +31,30 @@ jobs:
       - run: npx cap add android
       - run: pip install pillow && python3 scripts/make-icons.py
       - run: npx cap sync android
+      - name: Set the app version
+        run: |
+          V=$(cat resources/apk-version)
+          sed -i "s/versionCode 1$/versionCode $V/; s/versionName \"1.0\"/versionName \"$V.0\"/" android/app/build.gradle
+          grep -n "version" android/app/build.gradle
       - name: Build APK
         working-directory: android
         run: ./gradlew assembleDebug
       - name: Rename APK
         run: cp android/app/build/outputs/apk/debug/app-debug.apk DigitalVisitingCard.apk
+      # Signed with the app's own permanent key when it has been saved in the repository secrets,
+      # so that a new version installs over the old one. Without it the build stays as before.
+      - name: Sign with the permanent key
+        env:
+          KEY_B64: ${{ secrets.ANDROID_KEYSTORE_B64 }}
+          KEY_PASS: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+        run: |
+          if [ -z "$KEY_B64" ]; then echo "No permanent key saved yet: keeping the temporary signature"; exit 0; fi
+          BT=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
+          echo "$KEY_B64" | tr -d ' \r\n' | base64 -d > "$RUNNER_TEMP/app.p12"
+          "$BT/apksigner" sign --ks "$RUNNER_TEMP/app.p12" --ks-type pkcs12 --ks-key-alias app --ks-pass env:KEY_PASS --key-pass env:KEY_PASS --out "$RUNNER_TEMP/signed.apk" DigitalVisitingCard.apk
+          "$BT/apksigner" verify --print-certs "$RUNNER_TEMP/signed.apk"
+          cp "$RUNNER_TEMP/signed.apk" DigitalVisitingCard.apk
+          rm "$RUNNER_TEMP/app.p12"
       - uses: actions/upload-artifact@v4
         with:
           name: DigitalVisitingCard-apk

@@ -17,6 +17,18 @@ jobs:
       - run: npm install
       - run: npm run build:web
       - run: sed -i "s/__BUILD__/${GITHUB_SHA::7}/g" www/index.html www/sw.js
+      # Only a build signed with the permanent key can be updated in place, so only that one says its version.
+      - name: Tell the web app which version of the Android app this is
+        env:
+          KEY_B64: ${{ secrets.ANDROID_KEYSTORE_B64 }}
+        run: |
+          if [ -z "$KEY_B64" ]; then exit 0; fi
+          python3 - <<'PY'
+          import json
+          c=json.load(open('capacitor.config.json'))
+          c.setdefault('android',{})['appendUserAgent']='CRApk/'+open('resources/apk-version').read().strip()
+          json.dump(c,open('capacitor.config.json','w'),indent=2)
+          PY
       - run: npx cap add android
       - name: Add WhatsApp chat plugin
         run: |
@@ -30,7 +42,10 @@ jobs:
           if '<queries>' not in s:
               s=s.replace('<application','<queries><package android:name="com.whatsapp"/><package android:name="com.whatsapp.w4b"/></queries>\n    <application',1)
               open(p,'w').write(s)
-          print('queries' in s)
+          if 'REQUEST_INSTALL_PACKAGES' not in s:
+              s=s.replace('<application','<uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES"/>\n    <application',1)
+              open(p,'w').write(s)
+          print('queries' in s, 'REQUEST_INSTALL_PACKAGES' in s)
           PY
       - run: pip install pillow && python3 scripts/make-icons.py
       # Phone notifications are built in only once the Firebase file is in resources/ (without it the plugin would crash the app)
@@ -43,11 +58,30 @@ jobs:
             echo "resources/google-services.json not found: building without phone notifications"
           fi
       - run: npx cap sync android
+      - name: Set the app version
+        run: |
+          V=$(cat resources/apk-version)
+          sed -i "s/versionCode 1$/versionCode $V/; s/versionName \"1.0\"/versionName \"$V.0\"/" android/app/build.gradle
+          grep -n "version" android/app/build.gradle
       - name: Build APK
         working-directory: android
         run: ./gradlew assembleDebug
       - name: Rename APK
         run: cp android/app/build/outputs/apk/debug/app-debug.apk ContactReporter.apk
+      # Signed with the app's own permanent key when it has been saved in the repository secrets,
+      # so that a new version installs over the old one. Without it the build stays as before.
+      - name: Sign with the permanent key
+        env:
+          KEY_B64: ${{ secrets.ANDROID_KEYSTORE_B64 }}
+          KEY_PASS: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+        run: |
+          if [ -z "$KEY_B64" ]; then echo "No permanent key saved yet: keeping the temporary signature"; exit 0; fi
+          BT=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
+          echo "$KEY_B64" | tr -d ' \r\n' | base64 -d > "$RUNNER_TEMP/app.p12"
+          "$BT/apksigner" sign --ks "$RUNNER_TEMP/app.p12" --ks-type pkcs12 --ks-key-alias app --ks-pass env:KEY_PASS --key-pass env:KEY_PASS --out "$RUNNER_TEMP/signed.apk" ContactReporter.apk
+          "$BT/apksigner" verify --print-certs "$RUNNER_TEMP/signed.apk"
+          cp "$RUNNER_TEMP/signed.apk" ContactReporter.apk
+          rm "$RUNNER_TEMP/app.p12"
       - uses: actions/upload-artifact@v4
         with:
           name: ContactReporter-apk
