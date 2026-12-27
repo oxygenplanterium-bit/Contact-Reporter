@@ -201,16 +201,17 @@ window.Mes=function(H){
     if(b){ if(q.st!=='cancel'&&q.st!=='done') w.append(card(btn('Cancel Meeting',function(){ if(confirm('Cancel this meeting?')) save('cr/mes/'+q.key,{st:'cancel'}).then(function(){ refresh(true); }); })));
       if(!H.isOwner()) w.append(btn('Delete Request',function(){ delReq(q); },'small')); } }
   async function delReq(q){ if(!confirm('Delete this request and its forms for good?')) return; var paths=['cr/mes/'+q.key,'cr/mesa/'+q.key+'_m','cr/mesa/'+q.key+'_c','cr/mesf/'+q.key,'cr/mesd/'+q.key]; Object.keys(S.d.link).forEach(function(t){ if(S.d.link[t].rid===q.rid) paths.push('cr/mesl/'+t); }); for(var i=paths.length-1;i>=0;i--) await H.del(paths[i]); await load().catch(function(){}); go('home'); }
-  /* the free times of both people side by side, for the owner and the MES Coordinator */
-  function timesCard(w,q){ var a=av(q,'m'), b=av(q,'c'), all=(a.slots||[]).concat(b.slots||[]).filter(function(x,i,l){ return l.indexOf(x)===i; }).sort(), c=card(el('b','','Free Times Of Both'));
-    function said(p,v){ return p.n+': '+(!v.at?'No times received':(v.none?'None of the times suit':(v.slots||[]).length+' chosen'))+(v.sug?' \u2022 Suggests: '+v.sug:''); }
-    c.append(line(said(q.m,a)),line(said(q.c,b)));
-    if(all.length){ var t=el('table'); t.style.cssText='width:100%;border-collapse:collapse;text-align:center;font-size:.85rem';
-      var row=function(cells,head){ var r=el('tr'); cells.forEach(function(x,i){ var d=el(head?'th':'td','',x); d.style.cssText='border:1px solid var(--line,#ddd);padding:6px 4px'+(i?'':';text-align:left'); r.append(d); }); t.append(r); return r; };
-      row(['Time','Member','Coordinator'],true);
-      all.forEach(function(s){ var m=(a.slots||[]).indexOf(s)>=0, k=(b.slots||[]).indexOf(s)>=0, fx=q.slot===s, r=row([slotName(s)+(fx?' (Fixed)':''),m?'\u2713':'\u2013',k?'\u2713':'\u2013']); if(m&&k) r.style.cssText='background:rgba(46,139,87,.16);font-weight:700'; });
-      c.append(t,line('Green rows suit both.')); }
-    w.append(c); }
+  /* each person's free times on their own, and a button for the ones both chose; for the owner and the MES Coordinator */
+  function timesCard(w,q){ var a=av(q,'m'), b=av(q,'c'), c=card(el('b','','Free Time Slots'));
+    function chips(list){ var g=el('div'); g.style.cssText='display:flex;flex-wrap:wrap;gap:6px'; list.slice().sort().forEach(function(s){ var x=el('span','ms-tag',slotName(s)+(q.slot===s?' (Fixed)':'')); if(q.slot===s) x.style.cssText='background:#2E8B57;color:#fff'; g.append(x); }); return g; }
+    [['Member',q.m,a],['Coordinator',q.c,b]].forEach(function(p){ var v=p[2], h=el('b','',p[0]+': '+p[1].n); c.append(h);
+      if(!v.at) c.append(line('No times received')); else if(v.none) c.append(line('None of the times suit')); else c.append(chips(v.slots||[]));
+      if(v.sug) c.append(line('Suggests: '+v.sug)); });
+    var both=(a.slots||[]).filter(function(x){ return (b.slots||[]).indexOf(x)>=0; }), box=el('div','ms'), k='mt'+q.key;
+    box.append(el('b','','Matching For Both'),both.length?chips(both):line('No time matches for both.'));
+    box.hidden=!S.draft[k];
+    var t=btn(box.hidden?'Show Matching Time Slots':'Hide Matching Time Slots',function(){ box.hidden=!box.hidden; S.draft[k]=!box.hidden; t.textContent=box.hidden?'Show Matching Time Slots':'Hide Matching Time Slots'; },'primary');
+    c.append(t,box); w.append(c); }
   function fixCard(w,q){ var k='fix'+q.key, D=S.draft[k]||(S.draft[k]={slot:'',mode:MODES[0],link:'',own:''}), found=common(q), c=card(el('b','','Common Times'));
     if(!found.length) c.append(line('None yet. You can still choose a time yourself.'));
     var opts=[['','Choose']].concat(found.map(function(s){ return [s,slotName(s)]; }),[['own','Choose Another Time Myself']]), s=select(opts,D.slot); s.onchange=function(){ D.slot=s.value; draw(); }; c.append(field('Meeting Time',s));
