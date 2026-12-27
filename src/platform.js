@@ -292,6 +292,8 @@ window.crForms = {
   }
 };
 
+window.crFn = (name, body) => sb.functions.invoke(name, { body }).then(r => { if (r.error) throw r.error; return r.data; });
+
 window.claude = {
   signOut: async () => { try { await sb.auth.signOut({ scope: 'local' }); } catch (e) {} location.reload(); },
   use: async n => {
