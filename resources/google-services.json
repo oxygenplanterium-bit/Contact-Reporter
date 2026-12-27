@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "18546604889",
+    "project_id": "insurance-and-mutual-fun-334ca",
+    "storage_bucket": "insurance-and-mutual-fun-334ca.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:18546604889:android:3fa048bb43691b3f5c2a48",
+        "android_client_info": {
+          "package_name": "com.oxygenplanterium.contactreporter"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyD1dooSbDYDpKbI5pJ2WY61RukRfDD8l0A"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
