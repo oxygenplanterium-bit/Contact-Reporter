@@ -97,13 +97,20 @@
       c.append(f,er); w.append(c);
     }
 
+    /* one member to a row, inside grid lines */
+    function members(g){
+      if(!g.length) return line('No Member Assigned');
+      var all=el('div'), box=el('div','ms-tb');
+      g.forEach(function(m,i){ var r=el('div','ms-tr'); r.append(el('span','',(i<9?'0':'')+(i+1)+'.'),el('span','',m.n),el('span','',m.code)); box.append(r); });
+      all.append(line(g.length+' Member'+(g.length===1?'':'s')),box); return all; }
+
     function check(w,sids){
       var head=card(el('b','',L.title||'Regional List'),line(L.rows.length+' members found in '+L.file));
       if(sids.length>1){ var s=C.select(sids.map(function(x){ return [x,C.chName(x)]; }),L.sid); s.onchange=function(){ L.sid=s.value; L.matched=true; L.who={}; keep(); C.redraw(); }; head.append(C.field('Chapter',s)); }
       else head.append(line('Chapter: '+C.chName(L.sid)));
       if(!L.matched&&sids.length>1) head.append(line('Please check that the chapter is right.'));
       w.append(head);
-      ROLES.forEach(function(r){ var g=group(r[2]), hs=holders(r[0]), c=card(el('b','',r[1]+' \u2022 '+codes(r[2])),line(g.length?g.length+' member'+(g.length===1?'':'s')+': '+g.map(function(m){ return m.n; }).join(', '):'No Member Assigned'));
+      ROLES.forEach(function(r){ var g=group(r[2]), hs=holders(r[0]), c=card(el('b','',r[1]+' \u2022 '+codes(r[2])),members(g));
         c.append(C.picker('Coordinator',C.chName(L.sid)+': '+r[1],hs.length?hs.map(function(p){ return p.n; }).join(', '):'',pool(),[],function(v){ var p=v.p; L.who[r[0]]={n:p.n,ph:p.ph}; keep(); C.redraw(); })); w.append(c); });
       var miss=L.rows.filter(function(m){ return !memberPhone(m); });
       if(miss.length){ var mc=card(el('b','','Number Not Found ('+miss.length+')'),line('Pick each person once. Nothing goes to them until you do.'));
