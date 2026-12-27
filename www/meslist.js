@@ -138,7 +138,12 @@
       w.append(btn('Upload A New List',function(){ if(!confirm('Remove this list from the phone and upload another?')) return; L=null; keep(); C.redraw(); }));
     }
 
-    return { view:function(w,sids){ load(); if(L&&sids.indexOf(L.sid)<0) L=null;
+    /* one meeting for each member on the list, with the coordinator for their RR / RM number */
+    function requests(sids){ load(); if(!L||sids.indexOf(L.sid)<0) return null; var rows=[];
+      ROLES.forEach(function(r){ var h=holders(r[0])[0]; group(r[2]).forEach(function(m){ rows.push({m:{n:m.n,ph:memberPhone(m)},c:h?{n:h.n,ph:h.ph}:null,code:m.code,role:r[1]}); }); });
+      return {sid:L.sid,rows:rows}; }
+
+    return { requests:requests, view:function(w,sids){ load(); if(L&&sids.indexOf(L.sid)<0) L=null;
         w.append(el('h2','','Regional List'));
         if(!sids.length){ w.append(card(line('Set up a chapter sheet first.'))); return; }
         if(!L) upload(w,sids); else if(L.step==='send') send(w); else check(w,sids); },
