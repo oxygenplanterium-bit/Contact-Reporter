@@ -464,7 +464,7 @@ html.hd10 #seg.aseg{background:#1F4D36;border-radius:16px;padding:8px}
 .hdrbox #seg,#body .at-nav{display:none!important}
 .wrap.noapp>:not(.hdrbox):not(dialog){display:none!important}
 .hdrbox #appsBar .abtn{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-height:74px;font-size:.7rem;font-weight:700;line-height:1.15;padding:6px 0;letter-spacing:-.01em;overflow-wrap:normal;word-break:keep-all}
-html.hd10 .hdrbox #pvAs,.hdrbox #pvAs{width:100%;min-height:40px;border-radius:12px;font-weight:700;padding:0 10px;background:#F4EBD0!important;color:#1F4D36!important;border:0}
+html.hd10 .hdrbox #pvAs,.hdrbox #pvAs{width:100%;min-height:40px;border-radius:12px;font-weight:700;padding:0 10px;background:#fff!important;color:#1F4D36!important;border:0}
 </style></head><body>
 <div class="wrap">
   <div class="hdrbox"><div class="brand"><img src="icon-192.png" alt="" id="brandLogo"><div class="btxt"><h1 id="brandTitle">Contact Reporter</h1><p class="pmeta" id="brandTag" hidden></p></div><div class="whorow"><p class="pmeta" id="who"></p><button class="btn small" id="themeBtn" type="button" aria-label="Switch dark or light mode"></button><button class="btn small" id="helpBtn" type="button" aria-label="Help for this screen">Help</button></div></div>
@@ -490,7 +490,7 @@ html.hd10 .hdrbox #pvAs,.hdrbox #pvAs{width:100%;min-height:40px;border-radius:1
 <script>(function(){ function fit(){ var b=document.querySelector('.bot'); if(b) document.documentElement.style.setProperty('--botH',b.offsetHeight+'px'); } window.addEventListener('load',function(){ fit(); var b=document.querySelector('.bot'); if(b&&window.ResizeObserver) new ResizeObserver(fit).observe(b); window.addEventListener('resize',fit); }); })();</script>
 <script src="syncfoot.js?v=__BUILD__"></script>
 <script src="card-engine.js?v=__BUILD__"></script>
-<script src="listwin.js?v=__BUILD__"></script><script src="card-editor.js?v=__BUILD__"></script>
+<script src="listwin.js?v=__BUILD__"></script><script src="viewdir.js?v=__BUILD__"></script><script src="card-editor.js?v=__BUILD__"></script>
 <script src="attendance.js?v=__BUILD__"></script>
 <script src="mes.js?v=__BUILD__"></script>
 <script src="preview.js?v=__BUILD__"></script><script src="platform.js?v=__BUILD__"></script><script src="update.js?v=__BUILD__" defer></script>
@@ -3831,10 +3831,28 @@ $('#modeSup').addEventListener('click',function(){ if(window.crPreview||mode==='
 function lookAs(id){ try{ if(window.crPreview&&!id) return window.crPreview.exit('user'); if(!id){ setMode('user'); return; } sessionStorage.setItem('crAs',id); }catch(e){ return; } location.reload(); }
 function asList(){ if(window.crPreview) return window.crPreview.people; return okUsers().filter(function(it){ return it[0]!==uid&&pkOf(it[1])!=='dc'; }).map(function(it){ return [it[0],it[1].n]; }); }
 var asKey='';
+/* the Viewing As window: Members and Coordinators chapter wise, and Users */
+var asBusy=false;
+async function asOpen(sel){
+  if(asBusy) return; asBusy=true;
+  try{
+    var W=window.crPreview&&window.crPreview.world, cur=window.crPreview?window.crPreview.id:'', contacts=[], us=users, att={}, mes={};
+    if(W){ us=W.users; att=W.att; mes=W.mescfg; Object.keys(W.groups).forEach(function(g){ var c=(W.groups[g]||{}).ct||{}; Object.keys(c).forEach(function(id){ if(c[id]) contacts.push({id:id,n:c[id].n,p:c[id].p,bc:c[id].bc}); }); }); }
+    else { var H=atHost(), get=function(p){ return Promise.race([H.list(p),new Promise(function(r){ setTimeout(function(){ r(null); },8000); })]).catch(function(){ return null; }); };
+      contacts=ctAll(true).map(function(it){ return {id:it[0],n:it[1].n,p:it[1].p,bc:it[1].bc}; });
+      var got=await Promise.all([get('cr/att/'),get('cr/mescfg/')]); att=got[0]||{}; mes=got[1]||{};
+      if(!got[0]) toast('Chapter sheets did not load. Check your internet.'); }
+    var ids=asList().map(function(x){ return x[0]; }), tabs=crViewDir({contacts:contacts,users:us,att:att,mescfg:mes,ids:ids}), last=0;
+    try{ last=Number(sessionStorage.getItem('crAsTab'))||0; }catch(e){}
+    var go=function(id){ sel.value=id; sel.dispatchEvent(new Event('change',{bubbles:true})); };
+    tabs.forEach(function(t){ t[1]=[{label:'Me (Owner)',on:!cur,pick:function(){ go(''); }}].concat(t[1].map(function(it){ if(it.head) return it; var id=it.id; it.on=!!id&&id===cur; it.pick=function(){ go(id); }; return it; })); });
+    listWin('Viewing As',null,tabs,last,function(i){ try{ sessionStorage.setItem('crAsTab',String(i)); }catch(e){} });
+  } finally { asBusy=false; }
+}
 function asSync(){ var m=$('#modes'), sel=document.getElementById('pvAs'), show=!!window.crPreview||(accountOwner&&mode==='user'), list=show?asList():[];
   if(!show||(!list.length&&!window.crPreview)){ if(sel) sel.remove(); asKey=''; return; }
   var cur=window.crPreview?window.crPreview.id:'', key=cur+JSON.stringify(list); if(sel&&key===asKey) return; asKey=key;
-  if(!sel){ sel=mk('select'); sel.id='pvAs'; sel.setAttribute('aria-label','Viewing as'); m.insertAdjacentElement('afterend',sel); sel.addEventListener('change',function(){ if(sel.value){ try{ localStorage.setItem('crViewAs',sel.value); }catch(e){} } lookAs(sel.value); }); }
+  if(!sel){ sel=mk('select'); sel.id='pvAs'; sel.setAttribute('aria-label','Viewing as'); sel.openList=function(){ asOpen(sel); }; m.insertAdjacentElement('afterend',sel); sel.addEventListener('change',function(){ if(sel.value){ try{ localStorage.setItem('crViewAs',sel.value); }catch(e){} } lookAs(sel.value); }); }
   sel.textContent=''; var me0=mk('option',null,'Viewing as: Me (Owner)'); me0.value=''; sel.append(me0); list.forEach(function(it){ var o=mk('option',null,'Viewing as: '+it[1]); o.value=it[0]; sel.append(o); }); sel.value=cur; }
 window.addEventListener('crpreview',function(){ try{ asSync(); }catch(e){} });
 /* ---------- dark and light mode ---------- */
