@@ -326,6 +326,10 @@ window.Mes=function(H){
     [[q.m.n,q.m.ph,'Member'],[q.c.n,q.c.ph,'Coordinator'],[mc.mn,mc.mp,'MES Coordinator']].forEach(function(p){ if(!p[0]) return; var r=el('div','ms-r'), t=el('div'); t.append(el('b','',p[0]),line(p[2])); r.append(t); if(ten(p[1]).length===10){ var a=el('a','btn small','Call'); a.href='tel:+'+full(p[1]); r.append(a); } c.append(r); });
     var url=/^https:\/\//i.test(q.link||'')?q.link:(/^[a-z0-9.-]+\.[a-z]{2,}\//i.test(q.link||'')?'https://'+q.link:'');
     if(url) c.append(btn('Join Video Call',function(){ openUrl(url); },'primary'));
+    /* the method or link of a fixed appointment can be changed without touching its time */
+    if(b&&q.st==='fixed'){ var k='md'+q.key, D=S.draft[k]||(S.draft[k]={mode:q.mode||MODES[0],link:q.link||''});
+      var md=select(MODES.map(function(m){ return [m,m]; }),D.mode); md.onchange=function(){ D.mode=md.value; }; var ln=input(D.link); ln.placeholder='Paste here'; ln.oninput=function(){ D.link=ln.value; };
+      c.append(el('b','','Change How You Will Meet'),field('How Will You Meet?',md),field('Paste Link Or Place',ln),btn('Save Meeting Method',async function(){ if(await save('cr/mes/'+q.key,{mode:D.mode,link:D.link.trim()})){ delete S.draft[k]; H.toast('Saved'); refresh(true); } },'primary')); }
     c.append(btn('Add To Phone Calendar',function(){ ics(q); }));
     if(b){ [['Member',q.m],['Coordinator',q.c]].forEach(function(p){ c.append(btn('Invite '+p[0]+' On WhatsApp',function(){ wa(p[1].ph,invite(q)); }),btn('Send '+p[0]+' A Reminder',function(){ wa(p[1].ph,'Reminder. '+invite(q)); })); }); }
     roles.forEach(function(r){ var a=av(q,r); if(q.st==='fixed') c.append(a.resched?line('You have asked to reschedule.'):btn('Ask To Reschedule',function(){ save('cr/mesa/'+q.key+'_'+r,{resched:true,at:Date.now()}).then(function(){ refresh(true); }); })); });
