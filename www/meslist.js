@@ -1,7 +1,7 @@
 /* MES: the Regional Office list (Excel) turned into messages for each coordinator and each member. */
 (function(){
   var ROLES=[['pr','President',1],['mt','Mentor Coordinator',2],['vp','Vice President',3],['ga','Growth Ambassador',4],['me','MES Coordinator',5],['rn','Renewal Coordinator',6],['gd','Growth DC',7]];
-  var F1='Meeting Appointments Shall Be Scheduled Very Soon With List Of Members', F2='Meeting Appointments Shall Be Scheduled Very Soon With The Coordinator';
+  var F1='Meeting Appointments Shall Be Scheduled Very Soon With List Of Members\n\nA Link Will Be Shared Very Soon To Select Your Preferred Free Schedule Time To Fix The Appointment With The Members', F2='Meeting Appointments Shall Be Scheduled Very Soon With The Coordinator\n\nA Link Will Be Shared To You Very Soon To Select Your Matching Schedule Time To Fix The Appointment With The Coordinator';
   var tidy=function(s){ return String(s==null?'':s).replace(/\s+/g,' ').trim(); };
   var same=function(s){ return tidy(s).toLowerCase().replace(/[.\s]+/g,' ').trim(); };
 
