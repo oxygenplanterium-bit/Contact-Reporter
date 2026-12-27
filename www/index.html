@@ -878,7 +878,7 @@ function logSub(){
       }catch(e){} }));
       if(dead||gen!==logGen) return; logRows=out; logDays=dys; sig=''; render();
     };
-    run(); var t=setInterval(run,12000); logStops.push(function(){ dead=true; clearInterval(t); }); return;
+    if(window.crOne) run=window.crOne(run); run(); var t=setInterval(run,12000); logStops.push(function(){ dead=true; clearInterval(t); }); return;
   }
   if(accountOwner||acLogs()){
     logStops.push(watchPrefix('cr/log/'+k+'/',function(list){ if(k!==logKey) return; var m={}; (list||[]).forEach(function(x){ var cl=(x.data&&x.data.cl)||{}; Object.keys(cl).forEach(function(id){ m[id]=cl[id]; }); }); logRows=m; render(); }));
@@ -2296,7 +2296,7 @@ async function formsPoll(){
     formsInit=true; if(now.length!==prev||!had){ sig=''; render(); }
   }catch(e){}
 }
-function formsPollStart(){ if(formsPollOn) return; formsPollOn=true; setTimeout(formsPoll,3000); setInterval(function(){ if(!document.hidden) formsPoll(); },30000); }
+function formsPollStart(){ if(formsPollOn) return; formsPollOn=true; var poll=window.crOne?window.crOne(formsPoll):formsPoll; setTimeout(poll,3000); setInterval(function(){ if(!document.hidden) poll(); },30000); }
 function notifPrompt(body){
   if(accountOwner||isOwner||!window.Notification||Notification.permission!=='default') return;
   var c=mk('div','card'); c.style.cssText='display:flex;flex-direction:column;gap:8px;padding:10px 12px;margin-bottom:8px'; c.append(mk('b',null,'Get Alerts'),mk('p','pmeta','Turn on notifications to know when a contact sends back a form you shared.'));
