@@ -165,7 +165,7 @@ window.Attendance=function(H){
     var bytes=doc.build(sh.n+' - Attendance'); await H.savePdf(bytes,(sh.n+' Attendance '+S.date).replace(/[^\w\- ]+/g,'')+'.pdf',false); }
 
   /* ---- screens ---- */
-  function modal(id,title,build){ var r=H.dlg(id), d=r[0], b=r[1]; b.append(el('h2','',title)); build(b,function(){ d.close(); }); H.openDlg(d); setTimeout(function(){ var i=b.querySelector('input,textarea'); if(i) i.focus(); },80); return d; }
+  function modal(id,title,build,still){ var r=H.dlg(id), d=r[0], b=r[1]; b.append(el('h2','',title)); build(b,function(){ d.close(); }); H.openDlg(d); if(!still) setTimeout(function(){ var i=b.querySelector('input,textarea'); if(i) i.focus(); },80); return d; }
   function errEl(){ var e=el('div','at-lb',''); e.style.color='#a32d2d'; e.setAttribute('aria-live','polite'); return e; }
   function head(r){ var ks=sids();
     if(ks.length>1){ var s=el('select','at-sel'); s.setAttribute('aria-label','Chapter sheet'); ks.forEach(function(k){ var o=el('option','',S.sheets[k].n); o.value=k; if(k===S.sid) o.selected=true; s.append(o); }); s.onchange=async function(){ S.sid=s.value; if(S.view==='roles'){ S.rsid=S.sid; S.rsel={}; S.rmsg=''; S.rbp=null; } S.loadedSid=''; S.weeks={}; S.date=today(); await loadWeeks(); draw(); }; r.append(s); }
@@ -302,11 +302,11 @@ window.Attendance=function(H){
       var g=el('div','at-t'); g.style.marginTop='10px'; g.append(btn('Cancel',close),btn('Save',async function(){ p.u=us.value; close(); await saveRoles(sid,rl); after(); },'primary')); b.append(g);
       var rb=btn('Remove '+p.n+' From This Role',async function(){ r.m=r.m.filter(function(x){ return x!==p; }); close(); await saveRoles(sid,rl); after(); }); rb.style.marginTop='8px'; rb.style.width='100%'; b.append(rb); }); }
   function allContacts(){ return (H.contacts()||[]).filter(function(c){ return c&&c.n; }).sort(function(a,b){ return String(a.n).localeCompare(String(b.n)); }); }
-  function searchPick(title,skip,onPick,cap){ modal('dlgAtSearch',title,function(b,close){ var q=el('input','at-in'); q.type='search'; q.placeholder='Search by name or chapter'; q.setAttribute('aria-label','Search all contacts'); b.append(q); var ls=el('div'); ls.style.cssText='max-height:55vh;overflow:auto;margin-top:8px'; b.append(ls); var all=allContacts();
+  function searchPick(title,skip,onPick,cap){ modal('dlgAtSearch',title,function(b,close){ var q=el('input','at-in'); q.type='search'; q.placeholder='Search by name or chapter'; q.setAttribute('aria-label','Search all contacts'); b.append(q); var ls=el('div'); ls.style.cssText='height:42vh;overflow:auto;margin-top:8px'; b.append(ls); var all=allContacts();
       var draw2=function(){ ls.textContent=''; var t=q.value.trim().toLowerCase(), n=0, more=false; for(var i=0;i<all.length;i++){ var c=all[i]; if(skip(c)) continue; if(t&&(c.n+' '+(c.bc||'')).toLowerCase().indexOf(t)<0) continue; if(n>=(cap||50)){ more=true; break; } n++;
           var row=el('div','at-r'); row.style.cssText+=';padding:9px 4px;border-top:1px solid #e3e3e3;cursor:pointer'; row.tabIndex=0; row.setAttribute('role','button'); var a=el('span','',c.n), z=el('span','at-lb',c.bc||'No chapter'); z.style.margin='0'; row.append(a,z); (function(cc){ var go=function(){ close(); onPick(cc); }; row.onclick=go; row.onkeydown=function(e){ if(e.key==='Enter'){ e.preventDefault(); go(); } }; })(c); ls.append(row); }
         if(!n) ls.append(el('div','at-lb','No contact found')); else if(more) ls.append(el('div','at-lb','Keep typing to narrow the list')); };
-      q.addEventListener('input',draw2); draw2(); b.append(btn('Cancel',close)); }); }
+      q.addEventListener('input',draw2); draw2(); b.append(btn('Cancel',close)); },true).style.cssText='margin-top:calc(env(safe-area-inset-top,0px) + 10px);margin-bottom:auto'; }
   function rolesView(r){ var sid=S.rsid, sh=S.sheets[sid]; if(!sh){ S.view='mng'; draw(); return; } S.rsel=S.rsel||{}; var rl=rolesOf(sh), cs=poolOf(sh);
     var redo=function(){ var y=window.scrollY; draw(); try{ window.scrollTo(0,y); }catch(e){} };
     var bk=btn('Back To Manage',function(){ S.view='mng'; draw(); }); bk.style.width='100%'; r.append(bk);
