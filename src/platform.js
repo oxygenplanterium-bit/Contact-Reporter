@@ -19,6 +19,19 @@ function mapErr(e) {
   else x.code = (e && e.code) || 'error';
   return x;
 }
+/* One refresh at a time: a slow database must not collect a pile of the same request. A timer tick is skipped while
+   one is running; a live change that arrives meanwhile is fetched once afterwards. After 60 s a stuck one is given up on. */
+function oneAtATime(fn) {
+  let at = 0, again = false;
+  const run = async changed => {
+    if (at && Date.now() - at < 60000) { if (changed === true) again = true; return; }
+    const mine = at = Date.now(); again = false;
+    try { await fn(); }
+    finally { if (at === mine) { at = 0; if (again) run(); } }
+  };
+  return run;
+}
+window.crOne = oneAtATime;
 function snapOf(row) { return { exists: !!row, data: () => row ? JSON.parse(JSON.stringify(row)) : undefined }; }
 async function fetchDoc(path) {
   const r = await sb.from('docs').select('data').eq('path', path).maybeSingle();
@@ -48,13 +61,13 @@ const db = {
   /* call cb(list) now and whenever a document under the prefix changes; returns a stop function */
   watch(prefix, cb) {
     let dead = false;
-    const run = async () => { try { const l = await db.list(prefix); if (!dead) cb(l); } catch (e) {} };
+    const run = oneAtATime(async () => { try { const l = await db.list(prefix); if (!dead) cb(l); } catch (e) {} });
     run();
     const timer = setInterval(run, 6000);
     const ch = sb.channel('watch-' + prefix + Math.random().toString(36).slice(2))
       .on('postgres_changes', { event: '*', schema: 'public', table: 'docs' }, p => {
         const path = (p.new && p.new.path) || (p.old && p.old.path) || '';
-        if (path.indexOf(prefix) === 0) run();
+        if (path.indexOf(prefix) === 0) run(true);
       })
       .subscribe();
     return () => { dead = true; clearInterval(timer); sb.removeChannel(ch); };
@@ -87,18 +100,18 @@ const db = {
         const l = { ok, err };
         (listeners[path] = listeners[path] || new Set()).add(l);
         let dead = false;
-        const run = async () => {
+        const run = oneAtATime(async () => {
           try { const d = await fetchDoc(path); if (!dead) ok(snapOf(d)); }
           catch (e) { if (!dead && err) err(e); }
-        };
+        });
         run();
         const timer = setInterval(run, 20000);
         const ch = sb.channel('doc-' + path + '-' + Math.random().toString(36).slice(2))
           .on('postgres_changes', { event: '*', schema: 'public', table: 'docs', filter: 'path=eq.' + path }, p => {
             if (dead) return;
-            if (p.eventType === 'DELETE') ok(snapOf(null)); else if (p.new && p.new.data) ok(snapOf(p.new.data)); else run();
+            if (p.eventType === 'DELETE') ok(snapOf(null)); else if (p.new && p.new.data) ok(snapOf(p.new.data)); else run(true);
           })
-          .subscribe(st => { if (st === 'SUBSCRIBED') run(); });
+          .subscribe(st => { if (st === 'SUBSCRIBED') run(true); });
         return () => { dead = true; clearInterval(timer); listeners[path].delete(l); sb.removeChannel(ch); };
       },
       acquire: async o => {
