@@ -6,7 +6,7 @@ window.Mes=function(H){
   var FIELDS=[['bn','Business Name'],['bc','Business Category'],['yr','Years In Business'],['ref','Ideal Referral'],['goals','Goals For Next 6 Months'],['remarks',"Coordinator's Remarks"]];
   var S={root:null,pg:{v:'home'},d:null,draft:{},busy:false,timer:0};
   function el(t,c,x){ var e=document.createElement(t); if(c) e.className=c; if(x!=null) e.textContent=x; return e; }
-  function css(){ if(document.getElementById('mesCss')) return; var s=el('style'); s.id='mesCss'; s.textContent='.ms{display:flex;flex-direction:column;gap:8px}.ms-c{border:1px solid var(--line,#ddd);border-radius:12px;padding:10px 12px;background:var(--card,#fff);display:flex;flex-direction:column;gap:6px}.ms-r{display:flex;justify-content:space-between;align-items:center;gap:8px}.ms-m{font-size:.82rem;opacity:.75}.ms-tag{border-radius:99px;padding:2px 9px;font-size:.75rem;font-weight:700;background:#f5ecd0;color:#1b4332;white-space:nowrap}.ms-g{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}.ms button.btn,.ms a.btn{margin:0;min-height:40px;text-align:center;text-decoration:none;display:flex;align-items:center;justify-content:center}.ms button.ms-on{background:#f5ecd0;color:#1b4332;border:2px solid #1b4332;font-weight:700}.ms input,.ms select,.ms textarea{width:100%;box-sizing:border-box;margin:0;text-transform:none}.ms label{display:flex;flex-direction:column;gap:3px;font-size:.82rem;margin:0}.ms input[type=date],.ms input[type=datetime-local]{-webkit-appearance:none;appearance:none;display:block;min-width:0;max-width:100%;min-height:44px}.ms-l{font-size:.82rem}.ms-sg{border:1.5px solid var(--line,#1f4d36);border-radius:12px;padding:10px;display:flex;flex-direction:column;gap:6px}.ms-tb{--g:#8fb39d;color:#1f5c3a;font-weight:600;font-size:.95rem;border:1px solid var(--g);border-radius:8px;overflow:hidden}[data-theme="dark"] .ms-tb{--g:#3f6b50;color:#8fd6a8}.ms-tr{display:grid;grid-template-columns:2.7em minmax(0,1fr) 3.4em}.ms-tr+.ms-tr{border-top:1px solid var(--g)}.ms-tr>span{padding:7px 6px;white-space:nowrap}.ms-tr>span:nth-child(2){white-space:normal;overflow-wrap:anywhere}.ms-tr>span+span{border-left:1px solid var(--g)}.ms-tr>span:last-child{text-align:center}.ms-tr3{grid-template-columns:2.7em minmax(0,1fr) 7em}.ms .ms-tr3>span{font-size:.86rem}.ms .ms-tr3>span:last-child{white-space:normal;text-align:left}.ms-sl{display:grid;grid-template-columns:1.6em minmax(0,1.25fr) minmax(0,1fr);gap:6px;align-items:center}.ms-pk{position:relative;min-width:0}.ms .ms-g .ms-pk input{padding:0 2px}.ms .ms-g .ms-pk input::-webkit-calendar-picker-indicator{position:absolute;left:0;top:0;width:100%;height:100%;margin:0;padding:0;opacity:0}.ms-pk>span{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;pointer-events:none;opacity:.55;font-size:.85rem}.ms-pk>span[hidden]{display:none}.ms .ms-pk input{min-height:44px;min-width:0}.ms .ms-pk input:has(+span:not([hidden])):not(:focus){color:transparent}.ms .ms-pk input:has(+span:not([hidden])):not(:focus)::-webkit-datetime-edit{color:transparent}.ms input[type=time]{-webkit-appearance:none;appearance:none;display:block;max-width:100%;text-align:center}'; document.head.append(s); }
+  function css(){ if(document.getElementById('mesCss')) return; var s=el('style'); s.id='mesCss'; s.textContent='.ms{display:flex;flex-direction:column;gap:8px}.ms-c{border:1px solid var(--line,#ddd);border-radius:12px;padding:10px 12px;background:var(--card,#fff);display:flex;flex-direction:column;gap:6px}.ms-r{display:flex;justify-content:space-between;align-items:center;gap:8px}.ms-m{font-size:.82rem;opacity:.75}.ms-tag{border-radius:99px;padding:2px 9px;font-size:.75rem;font-weight:700;background:#f5ecd0;color:#1b4332;white-space:nowrap}.ms-g{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}.ms button.btn,.ms a.btn{margin:0;min-height:40px;text-align:center;text-decoration:none;display:flex;align-items:center;justify-content:center}.ms button.ms-on{background:#f5ecd0;color:#1b4332;border:2px solid #1b4332;font-weight:700}.ms input,.ms select,.ms textarea{width:100%;box-sizing:border-box;margin:0;text-transform:none}.ms label{display:flex;flex-direction:column;gap:3px;font-size:.82rem;margin:0}.ms input[type=date],.ms input[type=datetime-local]{-webkit-appearance:none;appearance:none;display:block;min-width:0;max-width:100%;min-height:44px}.ms-l{font-size:.82rem}.ms-sl select,.ms-g select{min-width:0;min-height:44px;padding:0 2px;text-align:center;text-align-last:center;font-size:.9rem}.ms-sg{border:1.5px solid var(--line,#1f4d36);border-radius:12px;padding:10px;display:flex;flex-direction:column;gap:6px}.ms-tb{--g:#8fb39d;color:#1f5c3a;font-weight:600;font-size:.95rem;border:1px solid var(--g);border-radius:8px;overflow:hidden}[data-theme="dark"] .ms-tb{--g:#3f6b50;color:#8fd6a8}.ms-tr{display:grid;grid-template-columns:2.7em minmax(0,1fr) 3.4em}.ms-tr+.ms-tr{border-top:1px solid var(--g)}.ms-tr>span{padding:7px 6px;white-space:nowrap}.ms-tr>span:nth-child(2){white-space:normal;overflow-wrap:anywhere}.ms-tr>span+span{border-left:1px solid var(--g)}.ms-tr>span:last-child{text-align:center}.ms-tr3{grid-template-columns:2.7em minmax(0,1fr) 7em}.ms .ms-tr3>span{font-size:.86rem}.ms .ms-tr3>span:last-child{white-space:normal;text-align:left}.ms-sl{display:grid;grid-template-columns:1.6em minmax(0,1.25fr) minmax(0,1fr);gap:6px;align-items:center}.ms-pk{position:relative;min-width:0}.ms .ms-g .ms-pk input{padding:0 2px}.ms .ms-g .ms-pk input::-webkit-calendar-picker-indicator{position:absolute;left:0;top:0;width:100%;height:100%;margin:0;padding:0;opacity:0}.ms-pk>span{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;pointer-events:none;opacity:.55;font-size:.85rem}.ms-pk>span[hidden]{display:none}.ms .ms-pk input{min-height:44px;min-width:0}.ms .ms-pk input:has(+span:not([hidden])):not(:focus){color:transparent}.ms .ms-pk input:has(+span:not([hidden])):not(:focus)::-webkit-datetime-edit{color:transparent}.ms input[type=time]{-webkit-appearance:none;appearance:none;display:block;max-width:100%;text-align:center}'; document.head.append(s); }
   function btn(t,f,c){ var b=el('button','btn'+(c?' '+c:''),t); b.type='button'; b.onclick=f; return b; }
   function card(){ var c=el('div','ms-c'); [].forEach.call(arguments,function(x){ if(x) c.append(x); }); return c; }
   function line(t){ return el('div','ms-m',t); }
@@ -18,6 +18,11 @@ window.Mes=function(H){
   function tname(t){ var h=+t.slice(0,2); return (h%12||12)+':'+t.slice(3)+' '+(h<12?'AM':'PM'); }
   function slotName(k){ var p=String(k).split('|'); return dname(p[0])+', '+tname(p[1]||'00:00'); }
   function field(label,node){ var l=el('label'); l.append(el('span','',label),node); return l; }
+  /* meeting times run from 6 AM to 9 PM; a list keeps every phone inside those hours and makes matches easier */
+  var HOURS=[]; for(var hm=360;hm<=1260;hm+=15) HOURS.push(('0'+Math.floor(hm/60)).slice(-2)+':'+('0'+hm%60).slice(-2));
+  function timeSel(v,label){ var s=select([['',label]].concat(HOURS.map(function(t){ return [t,tname(t)]; })),HOURS.indexOf(v)>=0?v:''); return s; }
+  /* on the request form a date can be today or up to two days ahead */
+  function lastDay(){ return iso(new Date(Date.now()+2*864e5)); }
   function input(v,type){ var i=el('input'); i.type=type||'text'; i.value=v||''; i.maxLength=300; return i; }
   function select(opts,v){ var s=el('select'); opts.forEach(function(o){ var e=el('option','',o[1]); e.value=o[0]; s.append(e); }); if(v!=null) s.value=v; return s; }
   function openUrl(u){ try{ if(/^https:/.test(u)) window.open(u,'_blank','noopener'); else location.href=u; }catch(e){ copy(u); } }
@@ -39,7 +44,7 @@ window.Mes=function(H){
         if(!S.d){ if(!got.cfg||!got.req) return; S.d=Object.assign({cfg:{},req:{},av:{},form:{},own:{},link:{},sheets:{}},got); }
         else if(JSON.stringify(S.d[k])!==JSON.stringify(got[k])) S.d[k]=got[k]; else return;
         changed=true; S.err=''; show(); },function(){ bad[k]=1; }); });
-    job.p=Promise.all(each).then(function(){ if(BUSY===job) BUSY=null; if(H.uid()!==u) return false; if(bad.cfg||bad.req) throw new Error('not loaded'); S.err=''; if(S.d) keep(); return changed; });
+    job.p=Promise.all(each).then(function(){ if(BUSY===job) BUSY=null; if(H.uid()!==u) return false; if(bad.cfg||bad.req) throw new Error('not loaded'); S.err=''; if(S.d){ keep(); if(!bad.av&&!bad.link) setTimeout(askAgain,0); } return changed; });
     BUSY=job; return job.p; }
   function typing(){ var a=document.activeElement; return (a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))||!!document.querySelector('dialog[open]'); }
   function refresh(force){ return load().then(function(ch){ if((ch||force)&&S.root&&S.root.isConnected&&(force||!typing())) draw(); },function(){ S.err=S.d?'Weak internet. Showing the copy saved on this phone.':'Could not load. Check your internet.'; show(); }); }
@@ -61,9 +66,22 @@ window.Mes=function(H){
   function chosen(a){ return (a.slots||[]).concat(fresh(a)).filter(function(x,i,l){ return l.indexOf(x)===i; }); }
   function said(a){ return /^New:/.test(a.sug||'')?'':a.sug||''; }
   function common(q){ var a=chosen(av(q,'m')), b=chosen(av(q,'c')), extra=fresh(av(q,'m')).concat(fresh(av(q,'c'))); return a.filter(function(x){ var p=x.split('|'); return b.indexOf(x)>=0&&(extra.indexOf(x)>=0||(q.dates||[]).indexOf(p[0])>=0&&offered(q,p[0]).indexOf(p[1])>=0); }).sort(); }
+  /* both have answered and nothing matches */
+  function noMatch(q){ return q.st==='wait'&&!!av(q,'m').at&&!!av(q,'c').at&&!common(q).length; }
+  var ASK={m:'Your Time Slots Didn\u2019t Match The Time Slots With Your Coordinator So A Request To Please Submit The Form Once More With New Time Slots',
+    c:'Your Time Slots Didn\u2019t Match The Time Slots With Your Member So A Request To Please Submit The Form Once More With New Time Slots'};
+  /* asks both once for each round: both must have answered again since the last time they were asked. Only the MES Coordinator or owner sends. */
+  var ASKING={};
+  function askAgain(){ if(window.crPreview||!S.d) return;
+    reqs().forEach(function(q){ if(!boss(q.sid)||!noMatch(q)) return; var last=q.nmAt||0; if(av(q,'m').at<=last||av(q,'c').at<=last) return;
+      var tag=q.key+'|'+av(q,'m').at+'|'+av(q,'c').at; if(ASKING[tag]) return; ASKING[tag]=true;
+      var items=['m','c'].filter(function(r){ return ten(q[r].ph).length===10; }).map(function(r){ return {ph:ten(q[r].ph),title:'MES: New Time Slots Needed',body:ASK[r]}; });
+      /* their links stay the same and get a fresh 14 days */
+      Object.keys(S.d.link).forEach(function(t){ var l=S.d.link[t]; if(l.sid===q.sid&&l.rid===q.rid&&l.r!=='d') save('cr/mesl/'+t,{at:Date.now()}); });
+      H.fn({action:'list',sid:q.sid,items:items}).then(function(res){ var patch={nmAt:Date.now(),nmN:(res&&res.people)||0}; return save('cr/mes/'+q.key,patch).then(function(ok){ if(ok){ Object.assign(S.d.req[q.key]||{},patch); keep(); show(); } }); }).catch(function(){ delete ASKING[tag]; }); }); }
   function formOf(q){ return S.d.form[q.key]||{}; }
   function status(q){ if(q.st==='cancel') return 'Cancelled'; if(q.st==='done') return 'Done'; var f=formOf(q).st; if(f==='sub') return 'Forms In'; if(f==='back') return 'Correction';
-    if(q.st==='fixed') return (av(q,'m').resched||av(q,'c').resched)?'Action':'Fixed'; if(av(q,'m').none||av(q,'c').none) return 'Action'; return common(q).length?'Find Slot':(fresh(av(q,'m')).length||fresh(av(q,'c')).length)?'Action':'Waiting'; }
+    if(q.st==='fixed') return (av(q,'m').resched||av(q,'c').resched)?'Action':'Fixed'; if(av(q,'m').none||av(q,'c').none) return 'Action'; if(common(q).length) return 'Find Slot'; if(noMatch(q)) return q.nmAt?'New Times Asked':'Action'; return (fresh(av(q,'m')).length||fresh(av(q,'c')).length)?'Action':'Waiting'; }
 
   /* ---- chapter people ---- */
   function people(sid){ var sh=S.d.sheets[sid]||{}, seen={}, out=[], roles={};
@@ -150,8 +168,8 @@ window.Mes=function(H){
   /* up to five exact slots; a row with nothing in it is ignored */
   function slotCard(D){ var c=card(el('b','','5 Convenient Slots'),line('Pick the date and time of each slot. If any slot is filled, only these slots are offered. Leave all empty to offer the dates and times above.'));
     D.slots.forEach(function(s,i){ var r=el('div','ms-sl'); r.append(el('b','',(i+1)+'.'));
-      [['d','date','Pick Date'],['t','time','Pick Time']].forEach(function(f){ var box=el('div','ms-pk'), x=input(s[f[0]],f[1]), ph=el('span','',f[2]); x.setAttribute('aria-label','Slot '+(i+1)+' '+(f[0]==='d'?'date':'time')); ph.hidden=!!s[f[0]];
-        x.onchange=x.oninput=function(){ s[f[0]]=x.value; ph.hidden=!!x.value; }; box.append(x,ph); r.append(box); }); c.append(r); });
+      var box=el('div','ms-pk'), x=input(s.d,'date'), ph=el('span','','Pick Date'); x.setAttribute('aria-label','Slot '+(i+1)+' date'); ph.hidden=!!s.d; x.onchange=x.oninput=function(){ s.d=x.value; ph.hidden=!!x.value; }; box.append(x,ph);
+      var t=timeSel(s.t,'Pick Time'); t.setAttribute('aria-label','Slot '+(i+1)+' time'); t.onchange=function(){ s.t=t.value; }; r.append(box,t); c.append(r); });
     return c; }
   function offer(D){ var full=D.slots.filter(function(s){ return s.d&&s.t; });
     if(D.slots.some(function(s){ return !s.d!==!s.t; })){ H.toast('Each slot needs both a date and a time'); return null; }
@@ -237,8 +255,9 @@ window.Mes=function(H){
   function slotPick(q,r,self){ var k=q.key+'_'+r, old=av(q,r), c=el('div','ms'), sel=S.draft[k];
     if(!sel){ var f=fresh(old); sel=S.draft[k]={s:(old.slots||[]).slice(),d:f.length?f[0].split('|')[0]:'',t:f.map(function(x){ return x.split('|')[1]; })}; while(sel.t.length<5) sel.t.push(''); }
     function pk(type,val,label,aria,set){ var box=el('div','ms-pk'), x=input(val,type), ph=el('span','',label); x.setAttribute('aria-label',aria); ph.hidden=!!val; x.onchange=x.oninput=function(){ set(x.value); ph.hidden=!!x.value; }; box.append(x,ph); return box; }
-    c.append(el('b','','Pick A Date'),pk('date',sel.d,'Pick Date','Own date',function(v){ sel.d=v; }),el('b','','Pick Free Times'));
-    var tg=el('div','ms-g'); sel.t.forEach(function(v,n){ tg.append(pk('time',v,'Time '+(n+1),'Own time '+(n+1),function(x){ sel.t[n]=x; })); }); c.append(tg);
+    var day=pk('date',sel.d,'Pick Date','Own date',function(v){ sel.d=v; }); day.firstChild.min=iso(new Date()); day.firstChild.max=lastDay();
+    c.append(el('b','','Pick A Date'),day,el('b','','Pick Free Times'));
+    var tg=el('div','ms-g'); sel.t.forEach(function(v,n){ var x=timeSel(v,'Time '+(n+1)); x.setAttribute('aria-label','Own time '+(n+1)); x.onchange=function(){ sel.t[n]=x.value; }; tg.append(x); }); c.append(tg);
     var box=el('div','ms-sg'), exact=(q.times||[]).some(function(t){ return t.charAt(0)==='='; });
     box.append(el('b','','Suggested Time'),line('From the MES Coordinator. Tap any that suit.'));
     function chip(to,key,text){ var b=btn(text,function(){ var i=sel.s.indexOf(key); if(i<0) sel.s.push(key); else sel.s.splice(i,1); b.classList.toggle('ms-on'); }); if(sel.s.indexOf(key)>=0) b.classList.add('ms-on'); to.append(b); }
@@ -246,7 +265,7 @@ window.Mes=function(H){
       box.append(line(dname(d))); var g=el('div','ms-g'); offered(q,d).forEach(function(t){ chip(g,d+'|'+t,tname(t)); }); box.append(g); });
     c.append(box);
     var send=async function(none){ var t=sel.t.filter(Boolean).map(function(x){ return x.slice(0,5); }).sort().filter(function(x,i,a){ return a.indexOf(x)===i; }), sug='';
-      if(sel.d||t.length){ if(!sel.d||!t.length) return H.toast('Pick both a date and at least one time'); if(sel.d<iso(new Date())) return H.toast('That date is in the past'); sug='New:'+t.map(function(x){ return sel.d+'|'+x; }).join(','); }
+      if(sel.d||t.length){ if(!sel.d||!t.length) return H.toast('Pick both a date and at least one time'); if(sel.d<iso(new Date())) return H.toast('That date is in the past'); if(sel.d>lastDay()) return H.toast('Pick today or one of the next two days'); sug='New:'+t.map(function(x){ return sel.d+'|'+x; }).join(','); }
       var slots=none?[]:sel.s; if(!none&&!slots.length&&!sug) return H.toast('Tap a suggested time or pick your own');
       if(await save('cr/mesa/'+k,{slots:slots,none:none&&!sug,resched:false,sug:sug,at:Date.now()})){ delete S.draft[k]; H.toast('Saved'); refresh(true); } };
     c.append(btn(self?'Submit':'Save Times',function(){ send(false); },'primary'),btn(self?'None Of These Suit Me':'None Suit Them',function(){ send(true); })); return c; }
@@ -281,13 +300,18 @@ window.Mes=function(H){
       if(!(a<b+x.len*60000&&b<a+q.len*60000)) return; var who=[x.m,x.c].filter(function(p){ return mine.indexOf(ten(p.ph))>=0; })[0];
       if(who) msg=who.n+' already has a meeting at '+slotName(x.slot)+'. Choose another time.'; });
     return msg; }
-  function fixCard(w,q){ var k='fix'+q.key, D=S.draft[k]||(S.draft[k]={slot:'',mode:MODES[0],link:'',own:''}), found=common(q), c=card(el('b','','Common Times'));
-    if(!found.length) c.append(line('None yet. You can still choose a time yourself.'));
-    var extra=[]; ['m','c'].forEach(function(r){ fresh(av(q,r)).forEach(function(s){ if(found.indexOf(s)<0&&!extra.some(function(e){ return e[0]===s; })) extra.push([s,slotName(s)+' (suggested by '+q[r].n+')']); }); });
-    var opts=[['','Choose']].concat(found.map(function(s){ return [s,slotName(s)]; }),extra,[['own','Choose Another Time Myself']]), s=select(opts,D.slot); s.onchange=function(){ D.slot=s.value; draw(); }; c.append(field('Meeting Time',s));
-    if(D.slot==='own'){ var own=input(D.own,'datetime-local'); own.onchange=function(){ D.own=own.value; }; c.append(field('Date And Time',own)); }
+  function noMatchCard(w,q){ var asked=q.nmAt&&q.nmAt>=Math.min(av(q,'m').at,av(q,'c').at), c=card(el('b','','No Common Time'),
+      line(asked?'Member and coordinator have been asked to submit again. Their same links are open for new time slots.':'Their same links are open for new time slots. Ask both to submit again.'));
+    c.append(line(asked?'Notified on '+new Date(q.nmAt).toLocaleString('en-GB',{day:'numeric',month:'short',hour:'numeric',minute:'2-digit',hour12:true})+(q.nmN<2?'. App notification reached '+(q.nmN||0)+' of 2.':''):'App notification not sent yet.'));
+    ['m','c'].forEach(function(r){ var p=q[r], u='', b=btn('WhatsApp '+p.n,function(){ if(!u) return H.toast('Preparing the link. Tap again.'); wa(p.ph,ASK[r]+': '+u); },'primary'); c.append(b); if(!window.crPreview) linkFor(q,r).then(function(x){ u=x; }); });
+    w.append(c); }
+  function fixCard(w,q){ var found=common(q);
+    if(!found.length){ if(noMatch(q)) return noMatchCard(w,q); w.append(card(el('b','','Common Times'),line('A time shows here once both have sent a time that matches.'))); return; }
+    var k='fix'+q.key, D=S.draft[k]||(S.draft[k]={slot:'',mode:MODES[0],link:''}), c=card(el('b','','Common Times'));
+    if(found.indexOf(D.slot)<0) D.slot='';
+    var s=select([['','Choose']].concat(found.map(function(x){ return [x,slotName(x)]; })),D.slot); s.onchange=function(){ D.slot=s.value; }; c.append(field('Meeting Time',s));
     var md=select(MODES.map(function(m){ return [m,m]; }),D.mode); md.onchange=function(){ D.mode=md.value; }; var ln=input(D.link); ln.oninput=function(){ D.link=ln.value; };
-    c.append(field('How Will You Meet?',md),field('Paste Link Or Place',ln),btn('Fix Appointment',async function(){ var slot=D.slot==='own'?D.own.replace('T','|'):D.slot; if(!slot) return H.toast('Choose the meeting time'); var busy=clash(q,slot); if(busy) return H.toast(busy); if(await save('cr/mes/'+q.key,{st:'fixed',slot:slot,mode:D.mode,link:D.link.trim(),fby:H.uid()})){ delete S.draft[k]; refresh(true); H.fn({action:'notify',sid:q.sid,rid:q.rid}).then(function(r){ if(r&&r.sent) H.toast('Notification sent to '+r.sent+(r.sent===1?' phone':' phones')); }).catch(function(){}); } },'primary')); w.append(c); }
+    c.append(field('How Will You Meet?',md),field('Paste Link Or Place',ln),btn('Fix Appointment',async function(){ var slot=D.slot; if(!slot) return H.toast('Choose the meeting time'); var busy=clash(q,slot); if(busy) return H.toast(busy); if(await save('cr/mes/'+q.key,{st:'fixed',slot:slot,mode:D.mode,link:D.link.trim(),fby:H.uid()})){ delete S.draft[k]; refresh(true); H.fn({action:'notify',sid:q.sid,rid:q.rid}).then(function(r){ if(r&&r.sent) H.toast('Notification sent to '+r.sent+(r.sent===1?' phone':' phones')); }).catch(function(){}); } },'primary')); w.append(c); }
   function invite(q){ return 'Meeting fixed: '+q.m.n+' with '+q.c.n+' on '+slotName(q.slot)+' ('+q.len+' minutes). '+q.mode+(q.link?': '+q.link:''); }
   function ics(q){ var p=q.slot.split(/[-|:]/).map(Number), a=new Date(p[0],p[1]-1,p[2],p[3],p[4]), z=function(d){ return d.toISOString().replace(/[-:]|\.\d{3}/g,''); }, t=function(s){ return String(s||'').replace(/([\\,;])/g,'\\$1').replace(/\r?\n/g,' '); };
     var v=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Oxygen Planterium//MES//EN','BEGIN:VEVENT','UID:'+q.rid+'@mes','DTSTAMP:'+z(new Date()),'DTSTART:'+z(a),'DTEND:'+z(new Date(+a+q.len*60000)),'SUMMARY:'+t('Meeting: '+q.m.n+' and '+q.c.n),'DESCRIPTION:'+t(invite(q)),'BEGIN:VALARM','TRIGGER:-PT30M','ACTION:DISPLAY','DESCRIPTION:Meeting','END:VALARM','END:VEVENT','END:VCALENDAR'].join('\r\n');
