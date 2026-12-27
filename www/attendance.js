@@ -468,7 +468,7 @@ window.Attendance=function(H){
       var x=btn('Close',function(){ close(); },'primary'); x.style.cssText+=';width:100%;min-height:42px;margin-top:10px'; b.append(x); });
     d.addEventListener('close',function(){ seenAdd(keys); },{once:true}); }
   function alerts(){ if(AL.on) return; AL.on=true; setTimeout(checkAsks,1500); setInterval(checkAsks,15000); document.addEventListener('visibilitychange',function(){ if(document.visibilityState==='visible') checkAsks(); }); }
-  return { alerts:alerts, mineCard:mineCard, mount:async function(root,opt){ css(); S.root=root; S.hub=!!(opt&&opt.hub); S.view='sheet'; S.date=today(); S.loadedSid=''; S.weeks={}; root.append(el('div','at-c','Loading...')); await loadSheets(); draw(); } };
+  return { pick:function(title,list,onPick){ css(); searchPick(title,function(){ return false; },onPick,1e6,list); }, alerts:alerts, mineCard:mineCard, mount:async function(root,opt){ css(); S.root=root; S.hub=!!(opt&&opt.hub); S.view='sheet'; S.date=today(); S.loadedSid=''; S.weeks={}; root.append(el('div','at-c','Loading...')); await loadSheets(); draw(); } };
 };
 window.AttendanceTest={namesFromRows:namesFromRows,xlsxRows:xlsxRows,findMember:findMember,readList:readList};
 })();

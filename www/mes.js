@@ -6,7 +6,7 @@ window.Mes=function(H){
   var FIELDS=[['bn','Business Name'],['bc','Business Category'],['yr','Years In Business'],['ref','Ideal Referral'],['goals','Goals For Next 6 Months'],['remarks',"Coordinator's Remarks"]];
   var S={root:null,pg:{v:'home'},d:null,draft:{},busy:false,timer:0};
   function el(t,c,x){ var e=document.createElement(t); if(c) e.className=c; if(x!=null) e.textContent=x; return e; }
-  function css(){ if(document.getElementById('mesCss')) return; var s=el('style'); s.id='mesCss'; s.textContent='.ms{display:flex;flex-direction:column;gap:8px}.ms-c{border:1px solid var(--line,#ddd);border-radius:12px;padding:10px 12px;background:var(--card,#fff);display:flex;flex-direction:column;gap:6px}.ms-r{display:flex;justify-content:space-between;align-items:center;gap:8px}.ms-m{font-size:.82rem;opacity:.75}.ms-tag{border-radius:99px;padding:2px 9px;font-size:.75rem;font-weight:700;background:#f5ecd0;color:#1b4332;white-space:nowrap}.ms-g{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}.ms button.btn,.ms a.btn{margin:0;min-height:40px;text-align:center;text-decoration:none;display:flex;align-items:center;justify-content:center}.ms button.ms-on{background:#f5ecd0;color:#1b4332;border:2px solid #1b4332;font-weight:700}.ms input,.ms select,.ms textarea{width:100%;box-sizing:border-box;margin:0;text-transform:none}.ms label{display:flex;flex-direction:column;gap:3px;font-size:.82rem;margin:0}'; document.head.append(s); }
+  function css(){ if(document.getElementById('mesCss')) return; var s=el('style'); s.id='mesCss'; s.textContent='.ms{display:flex;flex-direction:column;gap:8px}.ms-c{border:1px solid var(--line,#ddd);border-radius:12px;padding:10px 12px;background:var(--card,#fff);display:flex;flex-direction:column;gap:6px}.ms-r{display:flex;justify-content:space-between;align-items:center;gap:8px}.ms-m{font-size:.82rem;opacity:.75}.ms-tag{border-radius:99px;padding:2px 9px;font-size:.75rem;font-weight:700;background:#f5ecd0;color:#1b4332;white-space:nowrap}.ms-g{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}.ms button.btn,.ms a.btn{margin:0;min-height:40px;text-align:center;text-decoration:none;display:flex;align-items:center;justify-content:center}.ms button.ms-on{background:#f5ecd0;color:#1b4332;border:2px solid #1b4332;font-weight:700}.ms input,.ms select,.ms textarea{width:100%;box-sizing:border-box;margin:0;text-transform:none}.ms label{display:flex;flex-direction:column;gap:3px;font-size:.82rem;margin:0}.ms input[type=date],.ms input[type=datetime-local]{-webkit-appearance:none;appearance:none;display:block;min-width:0;max-width:100%;min-height:44px}.ms-l{font-size:.82rem}'; document.head.append(s); }
   function btn(t,f,c){ var b=el('button','btn'+(c?' '+c:''),t); b.type='button'; b.onclick=f; return b; }
   function card(){ var c=el('div','ms-c'); [].forEach.call(arguments,function(x){ if(x) c.append(x); }); return c; }
   function line(t){ return el('div','ms-m',t); }
@@ -53,6 +53,18 @@ window.Mes=function(H){
     [sh.mem,sh.pool].forEach(function(o){ Object.keys(o||{}).forEach(function(i){ var p=o[i]; if(!p||!p.n||ten(p.ph).length<10||seen[ten(p.ph)]) return; seen[ten(p.ph)]=1; out.push({n:p.n,ph:p.ph,role:roles[String(p.n).toLowerCase()]||''}); }); });
     return out.sort(function(a,b){ return String(a.n).localeCompare(String(b.n)); }); }
 
+  /* everyone who holds a role in this chapter, with all their roles */
+  function coords(sid){ var sh=S.d.sheets[sid]||{}, cts=H.contacts?H.contacts():[], seen={}, out=[];
+    (Array.isArray(sh.rl)?sh.rl:[]).forEach(function(r){ (r.m||[]).forEach(function(p){ if(!p.n) return; var key=String(p.n).toLowerCase(), x=seen[key];
+      if(!x){ var a=(sh.mem||{})[p.id]||(sh.pool||{})[p.id]||{}, c=cts.filter(function(z){ return z.id===p.id; })[0]||cts.filter(function(z){ return String(z.n).toLowerCase()===key; })[0]||{}; x=seen[key]={n:p.n,ph:ten(a.ph).length===10?a.ph:(c.ph||''),roles:[]}; out.push(x); }
+      if(x.roles.indexOf(r.n)<0) x.roles.push(r.n); }); });
+    return out.sort(function(a,b){ return String(a.n).localeCompare(String(b.n)); }); }
+  /* the same search window as the Member Picker in Attendance Tracker */
+  var AT=null;
+  function picker(label,title,shown,list,extra,onPick){ if(!AT) AT=window.Attendance(H);
+    var b=btn(shown||'Member Picker',function(){ AT.pick(title,(extra||[]).concat(list.map(function(p){ return {id:ten(p.ph),n:p.n,bc:p.roles?p.roles.join(', '):(p.role||'Member'),p:p}; })),onPick); }); b.setAttribute('aria-label',label);
+    var w=el('div','ms'); w.append(el('span','ms-l',label),b); return w; }
+
   /* ---- screens ---- */
   function draw(){ var r=S.root; if(!r) return; var y=window.scrollY; r.textContent=''; var w=el('div','ms'); r.append(w);
     if(!S.d){ w.append(card(line('Opening...'))); return; }
@@ -81,10 +93,8 @@ window.Mes=function(H){
       var suggested=ps.filter(function(p){ return /mes\s*co/i.test(p.role); })[0];
       var D=S.draft[k]; if(!D){ var have=ten(cur.mp), inCh=ps.some(function(p){ return ten(p.ph)===have; });
         D=S.draft[k]={pick:have&&inCh?have:(suggested?ten(suggested.ph):'')}; }
-      var sel=el('select'); function opt(to,v,t){ var o=el('option','',t); o.value=v; to.append(o); }
-      opt(sel,'','Not Chosen'); var g=el('optgroup'); g.label='Members Of '+S.d.sheets[sid].n; ps.forEach(function(p){ opt(g,ten(p.ph),p.n+(p.role?' ('+p.role+')':'')); }); sel.append(g);
-      sel.value=D.pick; sel.onchange=function(){ D.pick=sel.value; };
-      var c=card(el('b','',S.d.sheets[sid].n),field('MES Coordinator',sel));
+      var chosen=ps.filter(function(p){ return ten(p.ph)===D.pick; })[0];
+      var c=card(el('b','',S.d.sheets[sid].n),picker('MES Coordinator',S.d.sheets[sid].n+': MES Coordinator',chosen?chosen.n:'',ps,[{id:'',n:'Not Chosen',bc:''}],function(q){ D.pick=q.id; draw(); }));
       if(cur.mn) c.append(line('Saved: '+cur.mn));
       c.append(btn('Save',async function(){ var who=ps.filter(function(p){ return ten(p.ph)===D.pick; })[0]||{n:'',ph:''};
         var u=who.ph?users.filter(function(x){ return ten(x[2])===ten(who.ph); })[0]:null;
@@ -92,16 +102,17 @@ window.Mes=function(H){
 
   function newReq(w){ w.append(el('h2','','New Meeting Request')); var sids=mySids(), D=S.draft.nr||(S.draft.nr={sid:sids[0],m:'',c:'',from:iso(new Date(Date.now()+864e5)),to:iso(new Date(Date.now()+3*864e5)),len:'30',times:{'10:00':1,'11:00':1,'12:00':1,'15:00':1,'16:00':1,'17:00':1}});
     if(sids.indexOf(D.sid)<0) D.sid=sids[0];
-    var ch=select(sids.map(function(k){ return [k,chName(k)]; }),D.sid); ch.onchange=function(){ D.sid=ch.value; D.m=D.c=''; draw(); };
-    var ps=people(D.sid), other=['other','Type Name And Phone'];
-    function who(label,k){ var list=ps.slice(); if(k==='c') list.sort(function(a,b){ return (b.role?1:0)-(a.role?1:0); });
-      var s=select([['','Choose']].concat(list.map(function(p){ return [ten(p.ph),p.n+(k==='c'&&p.role?' ('+p.role+')':'')]; }),[other]),D[k]); s.onchange=function(){ D[k]=s.value; draw(); };
-      var c=card(field(label,s)); if(D[k]==='other'){ var n=input(D[k+'n']), p=input(D[k+'p'],'tel'); n.oninput=function(){ D[k+'n']=n.value; }; p.oninput=function(){ D[k+'p']=p.value; }; c.append(field('Name',n),field('Phone',p)); } return c; }
+    var ch=select(sids.map(function(k){ return [k,chName(k)]; }),D.sid); ch.onchange=function(){ D.sid=ch.value; D.m=D.c=D.mwho=D.cwho=''; draw(); };
+    var ps=people(D.sid), cl=coords(D.sid);
+    function who(label,k){ var list=k==='c'?cl:ps, sel=list.filter(function(p){ return ten(p.ph)===D[k]&&(!D[k+'who']||p.n===D[k+'who']); })[0];
+      var c=card(picker(label,chName(D.sid)+': '+label,D[k]==='other'?'Type Name And Phone':(sel?sel.n:''),list,k==='m'?[{id:'other',n:'Type Name And Phone',bc:''}]:[],function(q){ D[k]=q.id; D[k+'who']=q.p?q.n:''; if(q.p&&q.id.length<10){ D[k]=''; H.toast('No phone number is saved for '+q.n); } draw(); }));
+      if(k==='c'&&!cl.length) c.append(line('No coordinators yet. Add them under Chapter Role Models.'));
+      if(D[k]==='other'){ var n=input(D[k+'n']), p=input(D[k+'p'],'tel'); n.oninput=function(){ D[k+'n']=n.value; }; p.oninput=function(){ D[k+'p']=p.value; }; c.append(field('Name',n),field('Phone',p)); } return c; }
     var from=input(D.from,'date'), to=input(D.to,'date'); from.onchange=function(){ D.from=from.value; }; to.onchange=function(){ D.to=to.value; };
     var len=select([['15','15 Minutes'],['30','30 Minutes'],['45','45 Minutes'],['60','60 Minutes']],D.len); len.onchange=function(){ D.len=len.value; };
     var g=el('div','ms-g'); TIMES.forEach(function(t){ var b=btn(tname(t),function(){ D.times[t]=D.times[t]?0:1; b.classList.toggle('ms-on'); }); if(D.times[t]) b.classList.add('ms-on'); g.append(b); });
     w.append(card(field('Chapter',ch)),who('Member','m'),who('Interviewing Coordinator','c'),card(field('Dates From',from),field('Dates To',to),field('Meeting Length',len),line('Times To Offer'),g),
-      btn('Create Request',async function(){ function pick(k){ if(D[k]==='other') return {n:String(D[k+'n']||'').trim(),ph:String(D[k+'p']||'').trim()}; var p=ps.filter(function(x){ return ten(x.ph)===D[k]; })[0]; return p?{n:p.n,ph:p.ph}:{n:'',ph:''}; }
+      btn('Create Request',async function(){ function pick(k){ if(D[k]==='other') return {n:String(D[k+'n']||'').trim(),ph:String(D[k+'p']||'').trim()}; var p=(k==='c'?cl:ps).filter(function(x){ return ten(x.ph)===D[k]&&(!D[k+'who']||x.n===D[k+'who']); })[0]; return p?{n:p.n,ph:p.ph}:{n:'',ph:''}; }
         var m=pick('m'), c=pick('c'), times=TIMES.filter(function(t){ return D.times[t]; }), dates=[];
         if(!m.n||!c.n||ten(m.ph).length<10||ten(c.ph).length<10) return H.toast('Choose the member and coordinator, with 10 digit phones');
         if(ten(m.ph)===ten(c.ph)) return H.toast('Member and coordinator must be different people');
