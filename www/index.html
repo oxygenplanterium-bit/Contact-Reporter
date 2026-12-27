@@ -485,6 +485,7 @@ textarea.txfg{border:2px solid #1F4D36!important;border-radius:12px}
 <script src="card-engine.js?v=__BUILD__"></script>
 <script src="card-editor.js?v=__BUILD__"></script>
 <script src="attendance.js?v=__BUILD__"></script>
+<script src="mes.js?v=__BUILD__"></script>
 <script src="platform.js?v=__BUILD__"></script>
 <script>
 (function(){
@@ -1660,7 +1661,7 @@ function render(){
   if(policyGate()) return;
   modeSync(); 
   if((sub==='dcs'||sub==='dc')&&window.__dcPg===sub) return;
-  if((sub==='at'||sub==='aa')&&window.__atPg==='at') return;
+  if((sub==='at'||sub==='aa')&&window.__atPg==='at') return; if(sub==='mes'&&window.__atPg==='mes') return;
   var ae=document.activeElement, body=$('#body');
   var bsa=$('#botSearch'); if(ae&&(body.contains(ae)||(bsa&&bsa.contains(ae)))&&/^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName)) return;
   var s=JSON.stringify([libShow,pdfShow,sub,capSel,capUsers,actOpen,asgShown,actMode,homeQ,callQ,callG,callLs,callLg,isOwner,acNow(),mode,lgInc,viewAs,onlineIds,selMode,selUser,selUn,usShow,settings,settingsLoaded,claim,claims,me,groups,users,logRows,logKey,logPer,logTo,groupsLoaded,cptShow]);
@@ -1684,7 +1685,7 @@ function render(){
   if(isSuMode()){ seg.hidden=true; $('#dateCard').hidden=true; $('#rngRow').hidden=true; $('#vwCard').hidden=true; fb.hidden=true; return; }
   seg.hidden=false; try{ appsSync(seg); }catch(e){}
   var tabs=[['hm','Home'],['home','Contacts'],['lg','Call Log']]; tabs.push(['set','Settings']);
-  if((sub==='dc'||sub==='dcs')&&!dcAllowed()) sub='hm'; if(sub==='at'&&!attOk()) sub='hm'; if(appOf(sub)==='cr'&&attSheets){ var al0=appList(); if(!al0.some(function(x){ return x[0]==='cr'; })&&al0.some(function(x){ return x[0]==='at'; })) sub='at'; } if(sub==='mes'&&!(accountOwner||isOwner)) sub='hm'; if(sub!=='lg'&&sub!=='set'&&sub!=='hm'&&sub!=='dc'&&sub!=='dcs'&&sub!=='at'&&sub!=='mes'&&sub!=='aa') sub='home';
+  if((sub==='dc'||sub==='dcs')&&!dcAllowed()) sub='hm'; if(sub==='at'&&!attOk()) sub='hm'; if(appOf(sub)==='cr'&&attSheets){ var al0=appList(); if(!al0.some(function(x){ return x[0]==='cr'; })&&al0.some(function(x){ return x[0]==='at'; })) sub='at'; } if(sub==='mes'&&!mesOk()) sub='hm'; if(sub!=='lg'&&sub!=='set'&&sub!=='hm'&&sub!=='dc'&&sub!=='dcs'&&sub!=='at'&&sub!=='mes'&&sub!=='aa') sub='home';
   seg.style.gridTemplateColumns='repeat('+tabs.length+',minmax(0,1fr))';
   tabs.forEach(function(t){ var b=mk('button','btn',t[1]); b.type='button'; b.setAttribute('aria-pressed',sub===t[0]); if(document.documentElement.classList.contains('hd10')&&HDI[t[0]]){ b.innerHTML=HDI[t[0]]+'<span>'+t[1]+'</span>'; }
     if(t[0]==='hm'){ b.addEventListener('click',function(){ try{ document.activeElement.blur(); }catch(e){} sub='hm'; actOpen=true; asgShown=false; selMode=false; selSet={}; selUser=''; selUn=false; actMode=''; homeQ=''; sig=''; render(); try{ window.scrollTo({top:0,behavior:'smooth'}); }catch(e){ window.scrollTo(0,0); } }); seg.append(b); return; }
@@ -2616,10 +2617,10 @@ async function runSync(){ if(accBusy||!attSheets) return; if(!liveOk()||!navigat
     us.forEach(function(it){ var id=it[0], a=effAcc(id,it[1].ph); if(!a||a.at<1) return; var rel=a.sc==='all'||holdsIn(sid,id)||memberOf(sid,it[1].ph)||(a.sc==='chosen'&&(a.sl||[]).indexOf(sid)>=0); if(!rel) return; rd.push(id); if(a.tw>=2) au.push(id); if(a.me>=2) mu.push(id); });
     var same=function(x,y){ return JSON.stringify((x||[]).slice().sort())===JSON.stringify(y.slice().sort()); };
     if(!same(t.rd,rd)||!same(t.au,au)||!same(t.mu,mu)) await putDoc('cr/att/'+sid,{rd:rd,au:au,mu:mu},{}); } }catch(e){} accBusy=false; }
-function appOn(k){ if(k==='dc') return dcOn(); var v=(accCfg().app||{})[k]; return v===undefined?k!=='mes':v===true; }
+function appOn(k){ if(k==='dc') return dcOn(); var v=(accCfg().app||{})[k]; return v===undefined?true:v===true; }
 function attOk(){ attWatch(); if(accountOwner||isOwner) return true; if(!appOn('at')) return false; var a=myAcc(); if(a&&a.at<1) return false; return !!attSheets&&Object.keys(attSheets).some(function(k){ var t=attSheets[k], o=(t&&t.ob)||{}; return !!t&&(t.co===uid||o.pr===uid||o.vp===uid||o.st===uid||(t.au||[]).indexOf(uid)>=0||(t.mu||[]).indexOf(uid)>=0||(t.rd||[]).indexOf(uid)>=0); }); }
 function appOf(s){ return (s==='dc'||s==='dcs')?'dc':s==='at'?'at':s==='mes'?'mes':s==='aa'?'aa':'cr'; }
-function appList(){ var ac=myAcc(), at=attOk(), ow=accountOwner||isOwner, a=[]; if(ow||(appOn('cr')&&!(ac&&ac.cr<1&&at))) a.push(['cr','Contact Reporter']); if(at) a.push(['at','Attendance Tracker']); if(ow||(appOn('mes')&&ac&&ac.mes>=1)) a.push(['mes','Meeting Enrolling System (MES)']); if(dcAllowed()&&!(ac&&ac.dc<1)) a.push(['dc','My Digital Card']); if(ow) a.push(['aa','App Access']); return a; }
+function appList(){ var ac=myAcc(), at=attOk(), ow=accountOwner||isOwner, a=[]; if(ow||(appOn('cr')&&!(ac&&ac.cr<1&&at))) a.push(['cr','Contact Reporter']); if(at) a.push(['at','Attendance Tracker']); if(mesOk()) a.push(['mes','Meeting Enrollment System']); if(dcAllowed()&&!(ac&&ac.dc<1)) a.push(['dc','My Digital Card']); if(ow) a.push(['aa','App Access']); return a; }
 /* after an app is chosen the My Apps buttons leave the screen; the small arrow in the header brings them back */
 function appsSet(v){ appsOpen=v; try{ localStorage.setItem('crAppsOpen',v?'1':'0'); }catch(e){} }
 function appsArrow(seg,show){ var a=document.getElementById('appsArrow'), row=document.querySelector('.hdrbox .whorow'); if(!a){ if(!row) return; a=mk('button','btn small','\u25BE'); a.id='appsArrow'; a.type='button'; a.setAttribute('aria-label','Show My Apps'); a.setAttribute('aria-expanded','false'); a.style.cssText='flex:none;min-width:36px;font-size:1.25rem;line-height:1'; row.append(a); } a.hidden=!show; a.onclick=function(){ appsSet(true); appsSync(seg); try{ window.scrollTo(0,0); }catch(e){} }; }
@@ -2644,7 +2645,16 @@ function atHost(){ return { uid:function(){ return uid; }, acc:myAcc, myPhone:my
   setOpts:async function(a){ var ok=await putDoc('cr/settings',{att:{opts:a}}); if(ok) attOvr=a; return ok; } }; }
 function viewAt(body){ window.__atPg='at'; var w=mk('div'); body.append(w); if(!ATm) ATm=window.Attendance(atHost()); ATm.mount(w); }
 function viewAa(body){ window.__atPg='at'; var w=mk('div'); body.append(w); if(!ATm) ATm=window.Attendance(atHost()); ATm.mount(w,{hub:true}); }
-function viewMes(body){ var c=mk('div','card'); c.style.cssText='text-align:center;padding:22px 12px'; c.append(mk('b',null,'Meeting Enrolling System (MES)'),mk('p','pmeta','Coming soon. It will open here once it is introduced.')); body.append(c); }
+function viewMes(body){ window.__atPg='mes'; var w=mk('div'); body.append(w); if(!MESm) MESm=window.Mes(mesHost()); MESm.mount(w); }
+var MESm=null, mesSeen={}, mesAt=0;
+function mesHost(){ var h=atHost(); h.usersPh=function(){ return okUsers().map(function(it){ return [it[0],it[1].n,it[1].ph||'']; }); }; h.file=saveFile;
+  h.pdf=async function(title,rows,name){ try{ var doc=new PDF.Doc(); pdfHead(doc,title,false); rows.forEach(function(r){ doc.text(r[0],{size:10,bold:true,before:6}); doc.text(r[1],{size:10}); }); await savePdf(doc.build(title),name,true); }catch(e){ toast('Could not make the PDF'); } }; return h; }
+/* MES shows in My Apps for the owner, the MES Coordinator of a chapter and anyone with a meeting request, unless switched off in App Access */
+function mesOk(){ if(accountOwner||isOwner) return true; if((accCfg().app||{}).mes===false) return false; var k='crAt|mesok|'+uid, v=false; try{ v=localStorage.getItem(k)==='1'; }catch(e){} mesCheck(); return v||!!mesSeen[uid]; }
+function mesCheck(){ if(!uid||Date.now()-mesAt<60000) return; mesAt=Date.now(); var u=uid; setTimeout(function(){ Promise.all([db.list('cr/mescfg/'),db.list('cr/mes/')]).then(function(r){ if(uid!==u) return; var me=String(myPh()||'').replace(/\D/g,'').slice(-10);
+      var yes=(r[0]||[]).some(function(x){ return x.data&&x.data.mc===u; })||(me.length===10&&(r[1]||[]).some(function(x){ var d=x.data||{}; return [d.m,d.c].some(function(p){ return p&&String(p.ph||'').replace(/\D/g,'').slice(-10)===me; }); }));
+      var was=!!mesSeen[u]; try{ was=was||localStorage.getItem('crAt|mesok|'+u)==='1'; localStorage.setItem('crAt|mesok|'+u,yes?'1':'0'); }catch(e){} mesSeen[u]=yes; if(yes!==was){ sig=''; try{ render(); }catch(e){} } }).catch(function(){ mesAt=0; }); },0); }
+setInterval(function(){ if(uid&&document.visibilityState==='visible'){ try{ if(!(accountOwner||isOwner)) mesCheck(); }catch(e){} } },60000);
 function viewDcs(body){ window.__dcPg='dcs'; var w=mk('div'); w.style.cssText='display:flex;flex-direction:column;gap:6px'; body.append(w); var back=function(){ window.__dcPg=''; sub='dc'; sig=''; render(); try{ window.scrollTo(0,0); }catch(e){} }; ced().settingsPage(w,back,back); }
 function viewDc(body){ window.__dcPg='dc'; var w=mk('div'); w.style.cssText='display:flex;flex-direction:column;gap:8px'; body.append(w); ced().mount(w,function(){ window.__dcPg=''; sub='hm'; sig=''; render(); }); }
 function dcAllowed(){ if(!dcOn()) return false; if(accountOwner||isOwner) return true; return dcEff(me||{},dcCfg()); }

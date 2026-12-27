@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="no-referrer"><title>Meeting Enrollment</title>
+<style>body{margin:0;font-family:system-ui,Roboto,Arial,sans-serif;background:#eef3ee;color:#17231c}main{max-width:480px;margin:0 auto;padding:12px;display:flex;flex-direction:column;gap:10px}h1{background:#1f4d37;color:#fbf0cf;border-radius:14px;padding:14px;font-size:1.2rem;margin:0}.c{background:#fff;border:1px solid #d3ddd5;border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:8px}.g{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}button{font:inherit;min-height:42px;border-radius:9px;border:1px solid #1f4d37;background:#fff;color:#1f4d37;font-weight:600}button.p{background:#1f4d37;color:#fff}button.on{background:#f5ecd0;border-width:2px}label{display:flex;flex-direction:column;gap:3px;font-size:.85rem}input{font:inherit;padding:9px;border:1px solid #c3cfc6;border-radius:8px}footer{font-size:.72rem;text-align:center;opacity:.7;padding:10px}</style></head>
+<body><main id="m"><h1>Meeting Enrollment</h1><div class="c" id="s">Opening...</div></main>
+<footer>&copy; 2026 Oxygen Planterium. All Rights Reserved. Copying, Sharing Or Reselling This Software Without Written Permission Is Not Allowed.</footer>
+<script>
+(function(){
+var SB='https://vikuprfwdzdfqndekdlj.supabase.co', KEY='sb_publishable_zAWLFR_d8n4NHpEndXJh4A_yiJ_pkqZ', t=new URLSearchParams(location.search).get('t')||'', m=document.getElementById('m'), s=document.getElementById('s');
+function el(n,c,x){ var e=document.createElement(n); if(c) e.className=c; if(x!=null) e.textContent=x; return e; }
+function rpc(f,b){ return fetch(SB+'/rest/v1/rpc/'+f,{method:'POST',headers:{apikey:KEY,'Content-Type':'application/json'},body:JSON.stringify(b)}).then(function(r){ if(!r.ok) throw 0; return r.json(); }); }
+function say(x){ s.textContent=x; }
+function dname(d){ var p=d.split('-'); return new Date(+p[0],p[1]-1,+p[2]).toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'}); }
+function tname(x){ var h=+x.slice(0,2); return (h%12||12)+':'+x.slice(3)+' '+(h<12?'AM':'PM'); }
+function send(body,btns){ btns.forEach(function(b){ b.disabled=true; }); rpc('mes_link_send',{p_token:t,p_body:body}).then(function(ok){ if(!ok) return say('This link has closed. Please contact your MES Coordinator.'); say('Sent. Thank you.'); },function(){ btns.forEach(function(b){ b.disabled=false; }); alert('Not sent. Check your internet and try again.'); }); }
+rpc('mes_link_get',{p_token:t}).then(function(d){
+  if(!d) return say('This link has closed. Please contact your MES Coordinator.');
+  s.textContent=''; s.append(el('b','',d.name),el('div','','Meeting: '+d.member+' with '+d.coord));
+  if(d.role==='d'){ var f={}; [['bn','Business Name'],['bc','Business Category'],['yr','Years In Business'],['ref','Ideal Referral'],['goals','Goals For Next 6 Months']].forEach(function(x){ var l=el('label','',x[1]), i=el('input'); i.maxLength=300; i.oninput=function(){ f[x[0]]=i.value; }; l.append(i); s.append(l); });
+    var go=el('button','p','Send My Details'); go.onclick=function(){ send({f:f},[go]); }; s.append(go); return; }
+  var picked=[];
+  d.dates.forEach(function(day){ s.append(el('div','',dname(day))); var g=el('div','g'); d.times.forEach(function(x){ var k=day+'|'+x, b=el('button','',tname(x)); b.onclick=function(){ var i=picked.indexOf(k); if(i<0) picked.push(k); else picked.splice(i,1); b.classList.toggle('on'); }; g.append(b); }); s.append(g); });
+  var sl=el('label','','Suggest Another Time'), sug=el('input'); sug.maxLength=200; sl.append(sug);
+  var ok=el('button','p','Send My Times'), no=el('button','','None Of These Suit Me');
+  ok.onclick=function(){ if(!picked.length&&!sug.value) return alert('Tap at least one time'); send({slots:picked,none:false,sug:sug.value},[ok,no]); };
+  no.onclick=function(){ send({slots:[],none:true,sug:sug.value},[ok,no]); };
+  s.append(sl,ok,no);
+},function(){ say('Could not open. Check your internet and try again.'); });
+})();
+</script></body></html>
