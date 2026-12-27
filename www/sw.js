@@ -1,6 +1,6 @@
 /* Network first, falls back to the cached app shell when offline. Only touches its own caches. */
 var C='contactreporter-shell-__BUILD__';
-var FILES=['./','syncfoot.js?v=__BUILD__','card-engine.js?v=__BUILD__','card-editor.js?v=__BUILD__','attendance.js?v=__BUILD__','mes.js?v=__BUILD__','platform.js?v=__BUILD__','preview.js?v=__BUILD__','update.js?v=__BUILD__','mycard.html','syncfoot.js','card-engine.js','card-editor.js','mycard.js'];
+var FILES=['./','syncfoot.js?v=__BUILD__','card-engine.js?v=__BUILD__','card-editor.js?v=__BUILD__','attendance.js?v=__BUILD__','mes.js?v=__BUILD__','platform.js?v=__BUILD__','preview.js?v=__BUILD__','update.js?v=__BUILD__','listwin.js?v=__BUILD__','listwin.js','mycard.html','syncfoot.js','card-engine.js','card-editor.js','mycard.js'];
 self.addEventListener('install',function(e){ e.waitUntil(caches.open(C).then(function(c){ return Promise.all(FILES.map(function(f){ return c.add(new Request(f,{cache:'no-store'})).catch(function(){}); })); }).then(function(){ return self.skipWaiting(); })); });
 self.addEventListener('activate',function(e){ e.waitUntil(caches.keys().then(function(k){ return Promise.all(k.filter(function(n){ return n.indexOf('contactreporter-shell-')===0 && n!==C; }).map(function(n){ return caches.delete(n); })); }).then(function(){ return self.clients.claim(); })); });
 /* appointment notifications, shown even when the app is closed */
