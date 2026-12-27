@@ -18,7 +18,8 @@ select right(regexp_replace(coalesce(p,''), '\D', '', 'g'), 10) $$;
 
 create or replace function public.mes_co(p_sid text) returns boolean
 language sql stable security definer set search_path = public as $$
-  select public.is_ok() and exists (select 1 from public.docs d where d.path = 'cr/mescfg/' || p_sid and d.data ->> 'mc' = auth.uid()::text)
+  select public.is_ok() and exists (select 1 from public.docs d where d.path = 'cr/mescfg/' || p_sid and (d.data ->> 'mc' = auth.uid()::text
+      or (length(public.mes_ten(public.my_ph())) = 10 and public.mes_ten(d.data ->> 'mp') = public.mes_ten(public.my_ph()))))
 $$;
 
 -- Is the caller the member ('m'), the coordinator ('c') of this request, or either ('any')?
@@ -43,7 +44,7 @@ grant execute on function public.mes_in(text) to authenticated;
 drop policy if exists docs_mes_select on public.docs;
 create policy docs_mes_select on public.docs for select to authenticated using (
   public.is_ok() and (
-       (path like 'cr/mescfg/%' and (data ->> 'mc' = auth.uid()::text or public.mes_in(split_part(path,'/',3))))
+       (path like 'cr/mescfg/%' and (data ->> 'mc' = auth.uid()::text or public.mes_co(split_part(path,'/',3)) or public.mes_in(split_part(path,'/',3))))
     or (path like 'cr/att/%' and public.mes_co(split_part(path,'/',3)))
     or (path like 'cr/mes/%' and (public.mes_co(split_part(path,'/',3)) or public.mes_part(split_part(path,'/',3), split_part(path,'/',4), 'any')))
     or (path like 'cr/mesa/%' and (public.mes_co(split_part(path,'/',3)) or public.mes_part(split_part(path,'/',3), split_part(split_part(path,'/',4),'_',1), 'any')))
