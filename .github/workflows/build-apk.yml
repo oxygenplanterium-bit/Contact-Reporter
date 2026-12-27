@@ -37,7 +37,7 @@ jobs:
       - name: Add notification plugin
         run: |
           if [ -f resources/google-services.json ]; then
-            npm install --no-save @capacitor/push-notifications@^6
+            npm install @capacitor/push-notifications@^6
             cp resources/google-services.json android/app/google-services.json
           else
             echo "resources/google-services.json not found: building without phone notifications"
