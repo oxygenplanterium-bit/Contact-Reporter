@@ -1593,6 +1593,7 @@ function brandFit(pass){
   try{ if(document.hidden){ hiddenAt=Date.now(); return; }
     if(!hiddenAt||Date.now()-hiddenAt<120000) return; hiddenAt=0;
     if(document.querySelector('dialog[open]')) return;
+    if(appOf(sub)!=='cr') return; /* in MES, Attendance, Digital Card or App Access, stay where you were */
     sub='hm'; actOpen=true; asgShown=false; selMode=false; selSet={}; selUser=''; selUn=false; actMode=''; homeQ=''; capSel=''; sig=''; render(); try{ window.scrollTo(0,0); }catch(e){}
   }catch(e){} }); })();
 function brandEarly(){ try{ var bc=JSON.parse(localStorage.getItem('crBrandC')||'null'); if(!bc||!bc.t) return; var h=document.getElementById('brandTitle'), tg=document.getElementById('brandTag'), im=document.getElementById('brandLogo'); if(!h) return; if(h.dataset.t!==bc.t) brandTitleSet(h,bc.t); if(tg){ tg.textContent=bc.g||''; tg.hidden=!bc.g; } if(im&&bc.l&&im.getAttribute('src')!==bc.l) im.setAttribute('src',bc.l); document.title=bc.t; brandFitKey=''; brandFit(); }catch(e){} }
