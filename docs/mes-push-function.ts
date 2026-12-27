@@ -79,6 +79,24 @@ Deno.serve(async (req) => {
       return error ? reply({ error: 'Not saved' }, 500) : reply({ ok: true });
     }
     if (b.action === 'test') return reply({ sent: await send([user.id], 'Test Notification', 'Notifications are working on this phone.') });
+    if (b.action === 'list') {
+      /* the Regional Office list: tell each coordinator and member on the app. Owner or that chapter's MES Coordinator only. */
+      const sid = String(b.sid || '');
+      if (!/^\w+$/.test(sid)) return reply({ error: 'Bad request' }, 400);
+      const cfg = (await doc('cr/mescfg/' + sid)) || {};
+      const isMc = cfg.mc === user.id || (ten(me && me.ph).length === 10 && ten(cfg.mp) === ten(me && me.ph));
+      if (!owner && !isMc) return reply({ error: 'Only the MES Coordinator or the owner' }, 403);
+      const { data: users } = await db.from('docs').select('path,data').like('path', 'cr/users/%');
+      let people = 0, sent = 0;
+      for (const it of (Array.isArray(b.items) ? b.items : []).slice(0, 120)) {
+        const ph = ten(it && it.ph);
+        if (ph.length !== 10) continue;
+        const ids = (users || []).filter((u: any) => ten(u.data && u.data.ph) === ph && u.data.st === 'ok').map((u: any) => u.path.split('/')[2]);
+        const n = await send(ids, String(it.title || 'MES').slice(0, 80), String(it.body || '').slice(0, 1500));
+        if (n) { people++; sent += Number(n) || 0; }
+      }
+      return reply({ people, sent });
+    }
     if (b.action === 'notify') {
       const sid = String(b.sid || ''), rid = String(b.rid || '');
       if (!/^\w+$/.test(sid) || !/^\w+$/.test(rid)) return reply({ error: 'Bad request' }, 400);
