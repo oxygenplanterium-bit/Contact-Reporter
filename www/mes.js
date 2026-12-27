@@ -29,9 +29,20 @@ window.Mes=function(H){
   function ckey(){ return 'crAt|mes|'+H.uid(); }
   function cached(){ try{ return JSON.parse(localStorage.getItem(ckey())||'null'); }catch(e){ return null; } }
   function keep(){ try{ var c=Object.assign({},S.d,{form:{},own:{}}); localStorage.setItem(ckey(),JSON.stringify(c)); }catch(e){} }
-  async function load(){ var u=H.uid(), d={}, ks=Object.keys(PARTS); var all=await Promise.all(ks.map(function(k){ return H.list(PARTS[k]); })); if(H.uid()!==u) return false; ks.forEach(function(k,i){ d[k]=all[i]||{}; }); var changed=JSON.stringify(d)!==JSON.stringify(S.d); S.d=d; S.err=''; keep(); return changed; }
+  /* each set of data is fetched on its own: the screen opens as soon as the meetings are in, and a slow or failed set never blocks the rest */
+  var WAIT=30000, BUSY=null;
+  function limit(p){ return new Promise(function(ok,no){ var t=setTimeout(function(){ no(new Error('timeout')); },WAIT); p.then(function(v){ clearTimeout(t); ok(v); },function(e){ clearTimeout(t); no(e); }); }); }
+  function show(){ if(S.root&&S.root.isConnected&&!typing()) draw(); }
+  function load(){ var u=H.uid(); if(BUSY&&BUSY.u===u) return BUSY.p;
+    var got={}, bad={}, changed=false, job={u:u};
+    var each=Object.keys(PARTS).map(function(k){ return limit(H.list(PARTS[k])).then(function(v){ if(H.uid()!==u) return; got[k]=v||{};
+        if(!S.d){ if(!got.cfg||!got.req) return; S.d=Object.assign({cfg:{},req:{},av:{},form:{},own:{},link:{},sheets:{}},got); }
+        else if(JSON.stringify(S.d[k])!==JSON.stringify(got[k])) S.d[k]=got[k]; else return;
+        changed=true; S.err=''; show(); },function(){ bad[k]=1; }); });
+    job.p=Promise.all(each).then(function(){ if(BUSY===job) BUSY=null; if(H.uid()!==u) return false; if(bad.cfg||bad.req) throw new Error('not loaded'); S.err=''; if(S.d) keep(); return changed; });
+    BUSY=job; return job.p; }
   function typing(){ var a=document.activeElement; return (a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))||!!document.querySelector('dialog[open]'); }
-  function refresh(force){ return load().then(function(ch){ if((ch||force)&&S.root&&S.root.isConnected&&(force||!typing())) draw(); },function(){ S.err='No internet. Showing the copy saved on this phone.'; if(S.root&&S.root.isConnected&&!typing()) draw(); }); }
+  function refresh(force){ return load().then(function(ch){ if((ch||force)&&S.root&&S.root.isConnected&&(force||!typing())) draw(); },function(){ S.err=S.d?'Weak internet. Showing the copy saved on this phone.':'Could not load. Check your internet.'; show(); }); }
   async function save(path,data){ var ok=false; try{ ok=await H.put(path,data,{}); }catch(e){} if(!ok) H.toast('Not saved. Check your internet.'); return ok; }
 
   /* ---- who am I ---- */
@@ -87,7 +98,7 @@ window.Mes=function(H){
 
   /* ---- screens ---- */
   function draw(){ var r=S.root; if(!r) return; var y=window.scrollY; r.textContent=''; var w=el('div','ms'); r.append(w);
-    if(!S.d){ w.append(card(line('Opening...'))); return; }
+    if(!S.d){ var c=card(line(S.err||(S.slow?'Slow internet. Still trying...':'Opening...'))); if(S.err||S.slow) c.append(btn('Try Again',function(){ BUSY=null; S.err=''; S.slow=false; draw(); refresh(true); },'primary')); w.append(c); return; }
     if(S.err) w.append(line(S.err));
     var v=S.pg.v; if(v!=='home') w.append(btn('\u2190 Back',function(){ S.pg={v:'home'}; draw(); },'small'));
     if(v==='setup') setup(w); else if(v==='new') newReq(w); else if(v==='req') reqView(w); else home(w);
@@ -225,6 +236,6 @@ window.Mes=function(H){
       w.append(btn('OK',function(){ d.close(); })); H.openDlg(d); try{ localStorage.setItem(key,JSON.stringify(seen)); }catch(e){}
     }catch(e){}finally{ AL.busy=false; } }
 
-  return { alerts:alerts, mount:function(root){ css(); S.root=root; var u=H.uid(); if(S.u!==u){ S.u=u; S.d=null; S.draft={}; S.pg={v:'home'}; PN={state:'',asked:false}; } if(!S.d) S.d=cached(); draw(); refresh();
+  return { alerts:alerts, mount:function(root){ css(); S.root=root; var u=H.uid(); if(S.u!==u){ S.u=u; S.d=null; S.draft={}; S.pg={v:'home'}; PN={state:'',asked:false}; } if(!S.d) S.d=cached(); draw(); refresh(); if(!S.d) setTimeout(function(){ if(!S.d&&!S.err){ S.slow=true; show(); } },8000);
     if(!S.timer) S.timer=setInterval(function(){ if(S.root&&S.root.isConnected&&document.visibilityState==='visible') refresh(); },20000); } };
 };
