@@ -76,6 +76,12 @@ window.Mes=function(H){
     var b=btn(shown||'Member Picker',function(){ AT.pick(title,(extra||[]).concat(list.map(function(p){ return {id:ten(p.ph),n:p.n,bc:p.roles?p.roles.join(', '):(p.role||'Member'),p:p}; })),onPick); }); b.setAttribute('aria-label',label);
     var w=el('div','ms'); w.append(el('span','ms-l',label),b); return w; }
 
+  /* ---- the Regional Office list ---- */
+  var ML=null;
+  function listSids(){ return H.isOwner()?Object.keys(S.d.sheets).filter(function(k){ return S.d.sheets[k]&&S.d.sheets[k].n; }):mySids(); }
+  function regional(w){ if(!ML) ML=window.MesList({H:H,S:S,el:el,btn:btn,card:card,line:line,ten:ten,select:select,field:field,picker:picker,people:people,chName:chName,wa:wa,preview:function(){ return !!window.crPreview; },redraw:function(){ if(S.root&&S.root.isConnected&&S.pg.v==='list') draw(); }});
+    ML.view(w,listSids()); }
+
   /* ---- phone notifications ---- */
   var PN={state:'',asked:false};
   function native(){ var c=window.Capacitor; return !!(c&&c.isNativePlatform&&c.isNativePlatform()); }
@@ -101,13 +107,14 @@ window.Mes=function(H){
     if(!S.d){ var c=card(line(S.err||(S.slow?'Slow internet. Still trying...':'Opening...'))); if(S.err||S.slow) c.append(btn('Try Again',function(){ BUSY=null; S.err=''; S.slow=false; draw(); refresh(true); },'primary')); w.append(c); return; }
     if(S.err) w.append(line(S.err));
     var v=S.pg.v; if(v!=='home') w.append(btn('\u2190 Back',function(){ S.pg={v:'home'}; draw(); },'small'));
-    if(v==='setup') setup(w); else if(v==='new') newReq(w); else if(v==='edit') editReq(w); else if(v==='req') reqView(w); else home(w);
+    if(v==='list') regional(w); else if(v==='setup') setup(w); else if(v==='new') newReq(w); else if(v==='edit') editReq(w); else if(v==='req') reqView(w); else home(w);
     window.scrollTo(0,y); }
   function go(v,id){ S.pg={v:v,id:id}; draw(); window.scrollTo(0,0); }
 
   function home(w){ w.append(el('h2','','Meeting Enrollment System'));
     var list=reqs();
     if(H.isOwner()) w.append(btn('Set Up MES Coordinators',function(){ go('setup'); }));
+    if(mySids().length||(H.isOwner()&&listSids().length)) w.append(btn('Upload Regional List (Excel)',function(){ go('list'); },'primary'));
     if(mySids().length) w.append(btn('+ New Meeting Request',function(){ go('new'); },'primary'));
     w.append(pushCard());
     if(!list.length) w.append(card(line(mySids().length?'No meeting requests yet.':(H.isOwner()?'Start with Set Up MES Coordinators.':'No meeting has been requested for you yet.'))));
