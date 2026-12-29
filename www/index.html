@@ -3620,7 +3620,15 @@ function prosPays(r){ return /Payment On$/.test(r||''); }
 function prosResText(r,pd){ return r?r+(prosPays(r)&&pd?' '+fmtIso(pd):''):''; }
 function prosCallsOf(id){ return Object.keys(prosCalls).map(function(k){ return Object.assign({k:k},prosCalls[k]); }).filter(function(q){ return q.p===id; }).sort(function(a,c){ return a.t-c.t; }); }
 /* the prospect's result: the latest call's, unless the prospect was edited after that was chosen */
-function prosEff(x){ var l=prosCallsOf(x.id).filter(function(q){ return q.r; }), q=l[l.length-1]; return q&&(q.rt||0)>(x.e.up||0)?{res:q.r,pd:q.pd||''}:{res:x.e.res,pd:x.e.pd||''}; }
+/* Result and Follow-Up Date are never copied onto the prospect by a call. They are read from the calls that
+   still exist, so deleting one brings the earlier value back. ra / fa: when the form last set them. */
+function prosAfter(x,at){ return prosCallsOf(x.id).filter(function(q){ return (q.rt||0)>(at||0); }); }
+function prosEff(x){ var e=x.e, l=prosAfter(x,e.ra!==undefined?e.ra:e.up).filter(function(q){ return q.r; }), q=l[l.length-1]; return q?{res:q.r,pd:q.pd||''}:{res:e.res,pd:e.pd||''}; }
+/* dates saved by the earlier version were written over the prospect's own; the call kept the old one in pf */
+function prosBaseFu(x){ var e=x.e; if(e.fa!==undefined) return e.fu||''; var l=prosCallsOf(x.id); if(!l.some(function(q){ return q.nf&&q.nf===e.fu; })) return e.fu||''; var f=l.filter(function(q){ return q.pf!==undefined; })[0]; return f?f.pf:e.fu; }
+function prosFu(x){ var e=x.e, l=prosAfter(x,e.fa!==undefined?e.fa:e.up).filter(function(q){ return q.nf; }), q=l[l.length-1]; return q?q.nf:prosBaseFu(x); }
+/* put an overwritten date right before a call is changed or removed */
+async function prosHeal(x){ var cx=(prosRows&&prosRows[x.id])||x, b=prosBaseFu(cx); if(b===(cx.e.fu||'')) return true; return prosSet(x,{fu:b,fa:cx.e.up||0}); }
 /* a result list with its payment date, which shows only for the two payment results */
 function prosResFields(cur,pd,ph){
   var sl=document.createElement('select'); if(ph){ var o0=mk('option',null,ph); o0.value=''; sl.append(o0); }
@@ -3645,28 +3653,26 @@ function prosResult(x,cid,q0){
     if(!res){ er.textContent='Choose a result.'; return; }
     if(prosPays(res)&&!pd){ er.textContent='Choose the payment date.'; return; }
     if(window.crPreview){ d.close(); toast('Viewing As: the result is not saved'); return; }
-    var nf=nx.value, up={r:res,pd:pd,nf:nf,rt:Date.now()}, changed=nf!==(q.nf||''), cx=(prosRows&&prosRows[x.id])||x, fu=null;
-    if(changed){ if(nf){ fu=nf; if(!q.nf) up.pf=cx.e.fu||''; } else if(cx.e.fu===q.nf) fu=q.pf||''; }
+    var nf=nx.value, up={r:res,pd:pd,nf:nf,rt:Date.now()};
+    if(!await prosHeal(x)) return;
     var ent=Object.assign({},q,up), m={}, full={}; m[cid]=up; full[cid]=ent;
     if(!await putDoc('cr/log/'+dayKey(q.t)+'/'+q.sid,{pc:m},{pc:full})) return;
     prosCalls[cid]=ent; prosMine[cid]=ent;
-    /* the next follow-up date becomes the prospect's follow-up date */
-    if(fu!==null&&!await prosSetFu(x,fu)) return;
     d.close(); toast('\u2713 Result saved'); prosPaint();
   }));
   openDlg(d);
 }
-async function prosSetFu(x,fu){
-  var cx=(prosRows&&prosRows[x.id])||x, pm={}, pf={}; pm[x.id]={fu:fu}; pf[x.id]=Object.assign({},cx.e,pm[x.id]);
+async function prosSet(x,up){
+  var cx=(prosRows&&prosRows[x.id])||x, pm={}, pf={}; pm[x.id]=up; pf[x.id]=Object.assign({},cx.e,up);
   if(!await putDoc(cx.path,{pr:pm},{pr:pf})) return false; cx.e=pf[x.id]; x.e=pf[x.id]; return true;
 }
 async function prosCallDel(x,cid){
   var q=prosCalls[cid]; if(!q) return;
   var m={}; m[cid]=null;
+  if(!await prosHeal(x)) return;
   if(!await putDoc('cr/log/'+dayKey(q.t)+'/'+q.sid,{pc:m},{})) return;
   delete prosCalls[cid]; delete prosMine[cid];
   var pend=prosPendGet(); if(pend&&pend.id===cid) prosPendSet(null);
-  var cx=(prosRows&&prosRows[x.id])||x; if(q.nf&&cx.e.fu===q.nf) await prosSetFu(x,q.pf||'');
   toast('Call deleted'); prosPaint();
 }
 /* one line per call, with Edit and Delete for the person who called and for the owner */
@@ -3688,7 +3694,7 @@ function prosEdit(x,done){
   var r=dlg('dlgPros'), d=r[0], b=r[1], e=x?x.e:{};
   b.append(mk('h2',null,x?'Edit Prospect':'Add Prospect'));
   function inp(type,v,max){ var i=document.createElement('input'); i.type=type; i.value=v||''; if(max) i.maxLength=max; return i; }
-  var nm=inp('text',e.n,80), ph=inp('tel',e.p,20), cat=inp('text',e.cat,80), fu=inp('date',e.fu);
+  var nm=inp('text',e.n,80), ph=inp('tel',e.p,20), cat=inp('text',e.cat,80), shownFu=x?prosFu(x):'', fu=inp('date',shownFu);
   var all=ctAll(true);
   function who(id,name){ var sl=document.createElement('select'), o0=mk('option',null,'Choose a contact'); o0.value=''; sl.append(o0);
     all.forEach(function(it){ var o=mk('option',null,it[1].n); o.value=it[0]; o.dataset.n=it[1].n; sl.append(o); });
@@ -3706,7 +3712,9 @@ function prosEdit(x,done){
     if(p.replace(/\D/g,'').length<7){ er.textContent='Write the phone number.'; return; }
     if(prosPays(res.value)&&!rf.date.value){ er.textContent='Choose the payment date.'; return; }
     function nameOf(sl){ var o=sl.options[sl.selectedIndex]; return sl.value&&o?o.dataset.n||'':''; }
-    var id=x?x.id:callId(), ent={n:n,p:p,cat:cleanName(cat.value),rb:rb.value,rbn:nameOf(rb),sp:sp.value,spn:nameOf(sp),res:res.value,pd:prosPays(res.value)?rf.date.value:'',fu:fu.value,by:x?e.by:callerName(),sid:x?e.sid:uid,at:x?e.at:Date.now(),up:Date.now()};
+    var id=x?x.id:callId(), now=Date.now(), was=x?prosEff(x):null, pdv=prosPays(res.value)?rf.date.value:'';
+    var keepR=!!x&&res.value===(was.res||'Interested')&&pdv===(prosPays(was.res)?was.pd:''), keepF=!!x&&fu.value===shownFu;
+    var ent={n:n,p:p,cat:cleanName(cat.value),rb:rb.value,rbn:nameOf(rb),sp:sp.value,spn:nameOf(sp),res:keepR?e.res:res.value,pd:keepR?(e.pd||''):pdv,ra:keepR?(e.ra!==undefined?e.ra:e.up||0):now,fu:keepF?prosBaseFu(x):fu.value,fa:keepF?(e.fa!==undefined?e.fa:e.up||0):now,by:x?e.by:callerName(),sid:x?e.sid:uid,at:x?e.at:now,up:now};
     var path=x?x.path:'cr/log/'+todayKey()+'/'+uid, m={}; m[id]=ent; sv.disabled=true;
     var ok=await putDoc(path,{pr:m},{pr:m}); sv.disabled=false;
     if(!ok) return;
@@ -3761,7 +3769,7 @@ function prosDelBtn(x){
   }));
   return db_;
 }
-function fuDue(){ var t=todayKey(); return Object.keys(prosRows||{}).map(function(k){ return prosRows[k]; }).filter(function(x){ return x.e.fu===t; }).sort(function(a,b){ return String(a.e.n).localeCompare(String(b.e.n)); }); }
+function fuDue(){ var t=todayKey(); return Object.keys(prosRows||{}).map(function(k){ return prosRows[k]; }).filter(function(x){ return prosFu(x)===t; }).sort(function(a,b){ return String(a.e.n).localeCompare(String(b.e.n)); }); }
 function fuCalled(x){ var t=todayKey(); return prosCallsOf(x.id).some(function(q){ return dayKey(q.t)===t; }); }
 /* called today and the result saved: finished for today, so it leaves the list */
 function fuDone(x){ var t=todayKey(); return prosCallsOf(x.id).some(function(q){ return q.r&&dayKey(q.t)===t; }); }
@@ -3813,7 +3821,7 @@ function prosPaint(){
       if(calls.length){ var rl=mk('div','prres'), rt=mk('div','prrtitle','Results Saved'); rt.style.cssText='background:#1F4D36;color:#F4EBD0;font-weight:800;border-radius:10px;padding:6px 12px;margin:2px 0 4px'; rl.append(rt); calls.forEach(function(q,i){ rl.append(prosCallRow(x,q,i,line('Call '+(i+1),q.r?prosResText(q.r,q.pd)+(q.nf?' \u00b7 Next Follow-Up '+fmtIso(q.nf):''):'Result Not Added'))); }); wrap.append(rl); }
       return wrap; }
     if(open){ var bd=mk('div'); bd.style.cssText='line-height:1.6;overflow-wrap:anywhere';
-      bd.append(line('Name',e.n),line('Phone Number',e.p),line('Category',e.cat),line('Referred By',e.rbn),line('Sponsored By',e.spn),line('Result',(function(v){ return prosResText(v.res,v.pd); })(prosEff(x))),line('Follow-Up Date',e.fu?fmtIso(e.fu):''),line('Added By',e.by||'Unknown'));
+      bd.append(line('Name',e.n),line('Phone Number',e.p),line('Category',e.cat),line('Referred By',e.rbn),line('Sponsored By',e.spn),line('Result',(function(v){ return prosResText(v.res,v.pd); })(prosEff(x))),line('Follow-Up Date',prosFu(x)?fmtIso(prosFu(x)):''),line('Added By',e.by||'Unknown'));
       bd.append(callRow()); c.append(bd); }
     var ac=mk('div','two'); ac.style.marginTop='8px';
     var cb=mk('button','prpick prcall'); cb.type='button'; cb.innerHTML=PROS_PH; hit(cb,'c'+x.id); cb.addEventListener('click',function(){ prosCall(x); });
