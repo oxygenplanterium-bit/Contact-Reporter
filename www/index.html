@@ -473,6 +473,9 @@ dialog:not(.fpick):not(.pickdlg) .dbody,#dlgSub .dbody{max-height:calc(100vh - 5
 #dlgCoM .dbody>div{flex-wrap:wrap;flex:none}#dlgCoM .dbody>div>div{flex:1 1 100%!important;padding:2px 2px 4px}#dlgCoM .dbody>div>button{flex:1 1 0!important;min-width:0!important;min-height:38px;white-space:nowrap;margin:0}
 .cohead{margin:0 0 8px;font-size:.95rem;border-bottom:2px solid var(--line);padding-bottom:4px}
 .coside{display:grid;grid-template-columns:1fr 1fr;gap:6px;flex:1 1 100%}.coside .btn{margin:0;min-height:36px}.coside .btn[aria-pressed="true"]{background:#1F4D36!important;color:#F4EBD0!important;border-color:#1F4D36!important;font-weight:800}
+#dlgCoM .dbody>div.cofoot{position:sticky;bottom:-16px;z-index:2;display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:0 -16px -16px;padding:10px 16px 14px;background:var(--card);border-top:1px solid var(--line)}
+#dlgCoM .dbody>div.cofoot>button{min-height:46px}
+@media (min-width:700px){#dlgCoM .dbody>div.cofoot{bottom:-22px;margin:0 -22px -22px;padding:12px 22px 18px}}
 /* compact contact names stay readable in dark mode */
 html.hd10[data-theme="dark"] .pkbox .lrow:not(#a),html.hd10[data-theme="dark"] .pkbox .lrow:not(#a) :not(.btn):not(.btn *):not(input):not(select){color:var(--ink)!important}
 </style></head><body>
@@ -3138,9 +3141,8 @@ function coManage(){
       var ed=btn('Edit',function(){ coEdit(x.id,function(){ draw(); }); },''); ed.style.padding='4px 10px';
       var dl=btn('Delete',function(){},'danger'); dl.style.padding='4px 10px'; dl.addEventListener('click',function(){ arm(dl,'cod'+x.id,'Delete',async function(){ var c={}; c[x.id]=null; if(await coSave(c)){ toast('Option deleted'); draw(); } }); });
       row.append(coSideRow(x.s,async function(v){ var c={}; c[x.id]={t:x.t,c:x.c,w:x.w,s:v,o:x.o}; await coSave(c); draw(); }),mv(-1,'▲'),mv(1,'▼'),ed,dl); b.append(row); });
-    var ad=btn('Add Option',function(){ coEdit('',function(){ draw(); }); },'primary'); ad.style.cssText+=';width:100%;margin:6px 0'; b.append(ad);
-    var rs=btn('Restore Original Options',function(){},'danger'); rs.style.cssText+=';width:100%;margin:0 0 6px'; rs.addEventListener('click',function(){ arm(rs,'coreset','Restore Original Options',async function(){ if(await putDoc('cr/settings',{coCustom:false,copts:null})){ settings=Object.assign({},settings||{},{coCustom:false,copts:null}); toast('Original options restored'); draw(); } }); }); b.append(rs);
-    var cl=mk('button','btn','Close'); cl.type='button'; cl.addEventListener('click',function(){ d.close(); }); b.append(cl); }
+    var ft=mk('div','cofoot'), ad=btn('Add Option',function(){ coEdit('',function(){ draw(); }); },'primary');
+    var cl=mk('button','btn','Close'); cl.type='button'; cl.addEventListener('click',function(){ d.close(); }); ft.append(ad,cl); b.append(ft); }
   draw(); openDlg(d);
 }
 function convOptCard(body){
