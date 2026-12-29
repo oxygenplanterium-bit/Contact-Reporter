@@ -1158,8 +1158,23 @@ function callStart(cid){
   callFresh=false; pendSet({id:callId(),c:cid,n:c.n,p:c.p,g:c.g||'',gn:(c.g&&groups[c.g]?groups[c.g].n:''),at:Date.now(),hid:0,by:callerName(),sid:uid});
   var a=document.createElement('a'); a.href='tel:'+n; a.style.display='none'; document.body.append(a); a.click(); setTimeout(function(){ a.remove(); },500);
 }
-function callHidden(){ var p=pendGet(); if(p&&!p.hid){ p.hid=Date.now(); pendSet(p); } }
-function callBlur(){ var p=pendGet(); if(p&&!p.hid&&!p.bl&&Date.now()-p.at<20000){ p.bl=Date.now(); pendSet(p); } }
+function callHidden(){ var p=pendGet(); if(p&&!p.hid){ p.hid=Date.now(); pendSet(p); } prosPendMark('hid'); }
+function callBlur(){ var p=pendGet(); if(p&&!p.hid&&!p.bl&&Date.now()-p.at<20000){ p.bl=Date.now(); pendSet(p); } prosPendMark('bl'); }
+/* prospect calls: the result window opens when the user comes back from the call */
+var PROS_KEY='crProsPend';
+function prosPendGet(){ try{ return JSON.parse(localStorage.getItem(PROS_KEY)||'null'); }catch(e){ return null; } }
+function prosPendSet(o){ try{ if(o) localStorage.setItem(PROS_KEY,JSON.stringify(o)); else localStorage.removeItem(PROS_KEY); }catch(e){} }
+function prosPendMark(k){ var p=prosPendGet(); if(!p||p.hid) return; if(k==='bl'&&(p.bl||Date.now()-p.ent.t>20000)) return; p[k]=Date.now(); prosPendSet(p); }
+function prosBack(tries,start){
+  var p=prosPendGet(); if(!p) return;
+  if(Date.now()-p.ent.t>43200000){ prosPendSet(null); return; }
+  if(!p.hid&&p.bl){ if(Date.now()-p.bl<=3500){ p.bl=0; prosPendSet(p); return; } }
+  else if(!p.hid&&!start) return;
+  if(!db||!started||!uid){ if((tries||0)<30) setTimeout(function(){ prosBack((tries||0)+1,start); },700); return; }
+  prosPendSet(null);
+  if(p.ent.sid===uid) prosPop(p);
+}
+function prosPop(p){ if(!window.crPreview){ prosCalls[p.id]=prosCalls[p.id]||p.ent; prosMine[p.id]=prosMine[p.id]||p.ent; } prosResult(p.x,p.id,prosCalls[p.id]||p.ent); }
 var callFresh=true;
 async function callBack(tries){
   var p=pendGet(); if(!p) return;
@@ -1176,9 +1191,11 @@ async function callBack(tries){
   if(k===logKey){ logRows[p.id]=e; sig=''; render(); } repOpen(p.id,e,k); recogMile(e);
   putDoc('cr/log/'+k+'/'+uid,{cl:o}).then(function(ok){ if(!ok){ obAdd('cr/log/'+k+'/'+uid,{cl:o}); toast('Saved on this phone. Will retry in the background.',4000); } });
 }
-document.addEventListener('visibilitychange',function(){ if(document.hidden) callHidden(); else callBack(0); });
+document.addEventListener('visibilitychange',function(){ if(document.hidden) callHidden(); else { callBack(0); prosBack(0); } });
 window.addEventListener('pagehide',callHidden);
-window.addEventListener('pageshow',function(){ callBack(0); });
+window.addEventListener('pageshow',function(){ callBack(0); prosBack(0); });
+window.addEventListener('focus',function(){ prosBack(0); });
+setTimeout(function(){ prosBack(0,true); },1500);
 window.addEventListener('blur',callBlur);
 window.addEventListener('focus',function(){ callBack(0); });
 document.addEventListener('resume',function(){ callBack(0); });
@@ -3613,22 +3630,28 @@ function prosResFields(cur,pd,ph){
   function sync(){ l2.style.display=prosPays(sl.value)?'':'none'; } sl.addEventListener('change',sync); sync();
   return {sel:sl,date:dt,els:[l1,l2]};
 }
-function prosResult(x,cid){
-  var q=prosCalls[cid]; if(!q) return;
-  var n=prosCallsOf(x.id).map(function(c){ return c.k; }).indexOf(cid)+1;
+function prosResult(x,cid,q0){
+  var q=q0||prosCalls[cid]; if(!q) return;
+  var all=prosCallsOf(x.id), n=all.map(function(c){ return c.k; }).indexOf(cid)+1||all.length+1;
   var r=dlg('dlgRes'), d=r[0], b=r[1];
   b.append(mk('h2',null,'Result Of Call '+n),mk('p','pmeta',x.e.n+(x.e.cat?' · '+x.e.cat:'')));
   var f=prosResFields(q.r,q.pd,'Choose A Result'), er=mk('p','pmeta'); er.style.color='var(--warn)';
   var row=mk('div','two'), sv=mk('button','btn primary','Save Result'), lt=mk('button','btn','Later'); sv.type=lt.type='button'; row.append(sv,lt);
-  b.append(f.els[0],f.els[1],er,row);
+  var nx=document.createElement('input'); nx.type='date'; nx.className='prfu prnext'; nx.value=q.nf||'';
+  b.append(f.els[0],f.els[1],fld('Next Follow-Up Date',nx),er,row);
   lt.addEventListener('click',function(){ d.close(); });
   sv.addEventListener('click',once(async function(){
     var res=f.sel.value, pd=prosPays(res)?f.date.value:'';
     if(!res){ er.textContent='Choose a result.'; return; }
     if(prosPays(res)&&!pd){ er.textContent='Choose the payment date.'; return; }
-    var up={r:res,pd:pd,rt:Date.now()}, ent=Object.assign({},q,up), m={}, full={}; m[cid]=up; full[cid]=ent;
+    if(window.crPreview){ d.close(); toast('Viewing As: the result is not saved'); return; }
+    var nf=nx.value, up={r:res,pd:pd,nf:nf,rt:Date.now()}, ent=Object.assign({},q,up), m={}, full={}; m[cid]=up; full[cid]=ent;
     if(!await putDoc('cr/log/'+dayKey(q.t)+'/'+q.sid,{pc:m},{pc:full})) return;
-    prosCalls[cid]=ent; prosMine[cid]=ent; d.close(); toast('\u2713 Result saved'); prosPaint();
+    prosCalls[cid]=ent; prosMine[cid]=ent;
+    /* the next follow-up date becomes the prospect's follow-up date */
+    if(nf){ var cx=(prosRows&&prosRows[x.id])||x, pm={}, pf={}, at=Date.now(); pm[x.id]={fu:nf,up:at}; pf[x.id]=Object.assign({},cx.e,pm[x.id]);
+      if(!await putDoc(cx.path,{pr:pm},{pr:pf})) return; cx.e=pf[x.id]; x.e=pf[x.id]; }
+    d.close(); toast('\u2713 Result saved'); prosPaint();
   }));
   openDlg(d);
 }
@@ -3689,10 +3712,11 @@ function prosCall(x){
   if(!subOk()){ toast('Your subscription has ended.'); return; }
   var n=telNum(x.e.p); if(!n){ toast('This prospect has no phone number.'); return; }
   var a=document.createElement('a'); a.href='tel:'+n; a.style.display='none'; document.body.append(a); a.click(); setTimeout(function(){ a.remove(); },500);
-  if(window.crPreview) return;
-  var id=callId(), ent={p:x.id,t:Date.now(),by:callerName(),sid:uid}, m={}; m[id]=ent; prosMine[id]=ent; prosCalls[id]=ent; prosPaint();
-  putDoc('cr/log/'+todayKey()+'/'+uid,{pc:m},{pc:m});
-  setTimeout(function(){ prosResult(x,id); },700);
+  var id=callId(), ent={p:x.id,t:Date.now(),by:callerName(),sid:uid}, m={}; m[id]=ent;
+  prosPendSet({id:id,x:x,ent:ent});
+  if(!window.crPreview){ prosMine[id]=ent; prosCalls[id]=ent; prosPaint(); putDoc('cr/log/'+todayKey()+'/'+uid,{pc:m},{pc:m}); }
+  /* no switch to the phone happened (for example on a computer): open the window anyway */
+  setTimeout(function(){ var p=prosPendGet(); if(p&&p.id===id&&!p.hid&&!p.bl&&!document.hidden){ prosPendSet(null); prosPop(p); } },6000);
 }
 var prosHit='';
 var PROS_PH='<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"/></svg><span>Call</span>';
