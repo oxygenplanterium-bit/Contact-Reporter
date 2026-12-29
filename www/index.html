@@ -3268,7 +3268,7 @@ function goalCard(body){
   var r=mk('div'); r.style.cssText='display:grid;grid-template-columns:1fr auto;gap:8px;align-items:center'; r.append(ni,sv); c.append(r); body.append(c);
 }
 function todayCard(body){
-  if(isOwner||!approved()) return;
+  if(!approved()) return;
   var live=logKey===todayKey(), rows=live?Object.keys(logRows||{}).map(function(id){ return [id,logRows[id]]; }).filter(function(it){ return it[1]&&(!it[1].sid||it[1].sid===uid); }):[];
   var done=rows.length, G=goalN(), called={}; rows.forEach(function(it){ if(it[1].c) called[it[1].c]=1; });
   var pend=rows.filter(function(it){ return !it[1].o; });
@@ -3283,7 +3283,7 @@ function todayCard(body){
     var l1=mk('span',null,'Call Next'); l1.style.cssText='font-size:1.1rem;font-weight:800'; var l2=mk('span',null,(nx.n||'Contact')+(nx.tg?' \u00b7 '+String(nx.tg).split(/[,;\n]+/)[0].trim():'')); l2.style.cssText='font-size:.85rem;font-weight:600;opacity:.9;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap'; cb.append(l1,l2);
     cb.addEventListener('click',function(){ callStart(left[0][0]); }); bd.append(cb); bd.append(mk('p','pmeta',left.length+' Contact'+(left.length===1?'':'s')+' Not Called Yet Today'));
   } else if(mine.length){ var all=mk('div',null,'All Your Contacts Are Called Today. Well Done!'); all.style.cssText='font-weight:700;color:#2e9e5b;text-align:center;padding:6px 0'; bd.append(all); }
-  else { var em=mk('div'); em.style.cssText='text-align:center;padding:8px 0;color:var(--muted)'; em.append(mk('div',null,'No Contacts Assigned To You Yet'),mk('div','pmeta','The Owner Will Assign Contacts To You. They Will Appear Here.')); bd.append(em); }
+  else { var em=mk('div'); em.style.cssText='text-align:center;padding:8px 0;color:var(--muted)'; if(isOwner) em.append(mk('div',null,'No Contacts Yet')); else em.append(mk('div',null,'No Contacts Assigned To You Yet'),mk('div','pmeta','The Owner Will Assign Contacts To You. They Will Appear Here.')); bd.append(em); }
   var fub=mk('div'); fub.id='fuBox'; fub.style.cssText='display:flex;flex-direction:column;gap:10px'; bd.append(fub); fuFill(fub);
   if(prosUid!==uid){ prosUid=uid; prosRows=null; prosCalls={}; prosMine={}; prosAt=0; }
   if(Date.now()-prosAt>20000) setTimeout(prosRefresh,0);
