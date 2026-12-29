@@ -3637,16 +3637,21 @@ function prosResult(x,cid,q0){
   b.append(mk('h2',null,'Result Of Call '+n),mk('p','pmeta',x.e.n+(x.e.cat?' · '+x.e.cat:'')));
   var f=prosResFields(q.r,q.pd,'Choose A Result'), er=mk('p','pmeta'); er.style.color='var(--warn)';
   var row=mk('div','two'), sv=mk('button','btn primary','Save Result'), lt=mk('button','btn','Later'); sv.type=lt.type='button'; row.append(sv,lt);
-  b.append(f.els[0],f.els[1],er,row);
+  var nx=document.createElement('input'); nx.type='date'; nx.className='prfu prnext'; nx.value=q.nf||'';
+  b.append(f.els[0],f.els[1],fld('Next Follow-Up Date',nx),er,row);
   lt.addEventListener('click',function(){ d.close(); });
   sv.addEventListener('click',once(async function(){
     var res=f.sel.value, pd=prosPays(res)?f.date.value:'';
     if(!res){ er.textContent='Choose a result.'; return; }
     if(prosPays(res)&&!pd){ er.textContent='Choose the payment date.'; return; }
     if(window.crPreview){ d.close(); toast('Viewing As: the result is not saved'); return; }
-    var up={r:res,pd:pd,rt:Date.now()}, ent=Object.assign({},q,up), m={}, full={}; m[cid]=up; full[cid]=ent;
+    var nf=nx.value, up={r:res,pd:pd,nf:nf,rt:Date.now()}, ent=Object.assign({},q,up), m={}, full={}; m[cid]=up; full[cid]=ent;
     if(!await putDoc('cr/log/'+dayKey(q.t)+'/'+q.sid,{pc:m},{pc:full})) return;
-    prosCalls[cid]=ent; prosMine[cid]=ent; d.close(); toast('\u2713 Result saved'); prosPaint();
+    prosCalls[cid]=ent; prosMine[cid]=ent;
+    /* the next follow-up date becomes the prospect's follow-up date */
+    if(nf){ var cx=(prosRows&&prosRows[x.id])||x, pm={}, pf={}, at=Date.now(); pm[x.id]={fu:nf,up:at}; pf[x.id]=Object.assign({},cx.e,pm[x.id]);
+      if(!await putDoc(cx.path,{pr:pm},{pr:pf})) return; cx.e=pf[x.id]; x.e=pf[x.id]; }
+    d.close(); toast('\u2713 Result saved'); prosPaint();
   }));
   openDlg(d);
 }
