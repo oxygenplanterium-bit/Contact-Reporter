@@ -464,6 +464,7 @@ window.Attendance=function(H){
   window.__atRel=function(){ try{ if(S.root&&S.root.isConnected&&!document.querySelector('dialog[open]')){ S.loadedSid=''; draw(); } }catch(e){} };
   if(!window.__atBarOn){ window.__atBarOn=1; ['online','offline','atbar'].forEach(function(ev){ window.addEventListener(ev,function(){ if(window.__atBarUp) window.__atBarUp(); }); }); window.addEventListener('atsync',function(){ if(window.__atRel) window.__atRel(); }); }
   async function draw(){ var r=S.root; if(!r) return; r.textContent=''; S.statEl=null; S.sumEl=null; var w=el('div','at-w'); r.append(w); S.barEl=el('div','at-bar'); S.barEl.setAttribute('aria-live','polite'); S.barEl.style.cssText+=';font-size:.85rem;border-radius:10px;padding:8px 12px'; w.append(S.barEl); barUp();
+    if(S.view!=='mng'&&S.view!=='roles'&&S.view!=='acc'){ var mine=el('div'); w.append(mine); mineCard(mine,null,true); }
     if(S.hub&&H.isOwner()){ S.view='acc'; accView(w); return; }
     if(!sheet()&&S.view!=='mng'){ if(H.isOwner()) S.view='mng'; }
     if(!sheet()&&!H.isOwner()){ w.append(el('div','at-c','No attendance sheet has been assigned to you yet.')); return; }
@@ -478,11 +479,13 @@ window.Attendance=function(H){
   function mineCalc(d,p){ var t=new Date(), cut=p?new Date(t.getFullYear(),t.getMonth()-p,t.getDate()):null, tt=today(), T={Present:0,Absent:0,Late:0,Substitute:0,Medical:0}, n=0, last=null;
     Object.keys(d.wk).filter(function(x){ return d.wk[x]&&d.wk[x].ord&&x<=tt; }).sort().forEach(function(x){ if(cut){ var q=x.split('-'); if(!(new Date(+q[0],+q[1]-1,+q[2])>cut)) return; } var rec=d.wk[x].rec||{}, a=null; Object.keys(d.me).forEach(function(i){ if(rec[i]&&rec[i].a) a=rec[i].a; }); n++; if(a&&T[a]!==undefined) T[a]++; last={d:x,a:a}; });
     return {T:T,n:n,last:last}; }
-  function mineCard(host,open){ css(); if(!(H.myPhone&&H.myPhone())) return; var paint=function(){ host.textContent=''; var d=MC.data; if(!d||d.none) return; var c=el('div','at-c at-m'); var hd=el('div','at-r'); hd.append(el('b','','My Attendance'),el('span','at-lb',d.n)); hd.lastChild.style.margin='0'; c.append(hd);
+  function mineCard(host,open,att){ css(); if(!(H.myPhone&&H.myPhone())) return; var paint=function(){ host.textContent=''; var d=MC.data; if(!d||d.none) return; var c=el('div','at-c at-m'); var hd=el('div','at-r'); hd.append(el('b','',att?'My Attendance':'Asks/Gives'),el('span','at-lb',d.n)); hd.lastChild.style.margin='0'; c.append(hd);
+      if(att){
       var pb=el('div','at-t'); pb.style.cssText+=';grid-template-columns:repeat(3,minmax(0,1fr));margin:4px 0;gap:4px'; PER.forEach(function(x){ var b=el('button','btn small',x[1]); b.type='button'; b.style.cssText='min-height:30px;padding:2px;font-size:.72rem'; b.setAttribute('aria-pressed',MC.per===x[0]); b.onclick=function(){ MC.per=x[0]; paint(); }; pb.append(b); }); c.append(pb);
       var r=mineCalc(d,MC.per), g=el('div'); g.style.cssText='display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:3px'; [['Present',r.T.Present],['Absent',r.T.Absent],['Late',r.T.Late],['Substitute',r.T.Substitute],['Medical',r.T.Medical],['Meetings',r.n]].forEach(function(x){ var b=el('div'); b.style.cssText='background:var(--chip,rgba(127,127,127,.14));color:var(--ink,#111);border-radius:8px;padding:3px 0;text-align:center;overflow:hidden'; var v=el('b','',String(x[1])); v.style.cssText='display:block;font-size:.9rem'; var l=el('span','',x[0]); l.style.cssText='font-size:.54rem;opacity:.75'; b.append(v,l); g.append(b); }); c.append(g);
       if(r.last){ var q=r.last.d.split('-'), ld=new Date(+q[0],+q[1]-1,+q[2]); c.append(el('div','at-lb','Last meeting: '+(isNaN(ld.getTime())?r.last.d:ld.toLocaleDateString('en-IN',{day:'numeric',month:'short',year:'numeric'}))+' - '+(r.last.a||'Not marked'))); }
-      var mt=el('b','','Asks/Gives'); mt.style.cssText='display:block;margin-top:12px'; c.append(mt); askBox(c,d.sid,'',d.wk);
+      host.append(c); return; }
+      askBox(c,d.sid,'',d.wk);
       var ob=btn('Open Attendance Tracker',function(){ if(open) open(); }); ob.style.cssText+=';width:100%;min-height:44px;margin-top:8px'; c.append(ob); host.append(c); };
     paint(); mineLoad().then(function(){ if(host.isConnected) paint(); }); }
   /* ---- alert card: a new Ask or Give reaches the members and coordinators of that chapter only ---- */
