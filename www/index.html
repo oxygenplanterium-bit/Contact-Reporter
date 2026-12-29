@@ -465,6 +465,14 @@ html.hd10 #seg.aseg{background:#1F4D36;border-radius:16px;padding:8px}
 .wrap.noapp>:not(.hdrbox):not(dialog){display:none!important}
 .hdrbox #appsBar .abtn{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-height:74px;font-size:.7rem;font-weight:700;line-height:1.15;padding:6px 0;letter-spacing:-.01em;overflow-wrap:normal;word-break:keep-all}
 html.hd10 .hdrbox #pvAs,.hdrbox #pvAs{width:100%;min-height:40px;border-radius:12px;font-weight:700;padding:0 10px;background:#fff!important;color:#1F4D36!important;border:0}
+
+/* pop-ups stay clear of the iPhone status bar */
+dialog:not(.fpick):not(.pickdlg){max-height:calc(100vh - 48px);max-height:calc(100dvh - 2*max(env(safe-area-inset-top,0px),env(safe-area-inset-bottom,0px),12px) - 8px)}
+dialog:not(.fpick):not(.pickdlg) .dbody,#dlgSub .dbody{max-height:calc(100vh - 52px);max-height:calc(100dvh - 2*max(env(safe-area-inset-top,0px),env(safe-area-inset-bottom,0px),12px) - 12px)}
+/* Conversation Options: name on one line, buttons in a row under it */
+#dlgCoM .dbody>div{flex-wrap:wrap;flex:none}#dlgCoM .dbody>div>div{flex:1 1 100%!important;padding:2px 2px 4px}#dlgCoM .dbody>div>button{flex:1 1 0!important;min-width:0!important;min-height:38px;white-space:nowrap;margin:0}
+/* compact contact names stay readable in dark mode */
+html.hd10[data-theme="dark"] .pkbox .lrow:not(#a),html.hd10[data-theme="dark"] .pkbox .lrow:not(#a) :not(.btn):not(.btn *):not(input):not(select){color:var(--ink)!important}
 </style></head><body>
 <div class="wrap">
   <div class="hdrbox"><div class="brand"><img src="icon-192.png" alt="" id="brandLogo"><div class="btxt"><h1 id="brandTitle">Contact Reporter</h1><p class="pmeta" id="brandTag" hidden></p></div><div class="whorow"><p class="pmeta" id="who"></p><button class="btn small" id="themeBtn" type="button" aria-label="Switch dark or light mode"></button><button class="btn small" id="helpBtn" type="button" aria-label="Help for this screen">Help</button></div></div>
