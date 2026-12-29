@@ -3267,6 +3267,9 @@ function todayCard(body){
     cb.addEventListener('click',function(){ callStart(left[0][0]); }); bd.append(cb); bd.append(mk('p','pmeta',left.length+' Contact'+(left.length===1?'':'s')+' Not Called Yet Today'));
   } else if(mine.length){ var all=mk('div',null,'All Your Contacts Are Called Today. Well Done!'); all.style.cssText='font-weight:700;color:#2e9e5b;text-align:center;padding:6px 0'; bd.append(all); }
   else { var em=mk('div'); em.style.cssText='text-align:center;padding:8px 0;color:var(--muted)'; em.append(mk('div',null,'No Contacts Assigned To You Yet'),mk('div','pmeta','The Owner Will Assign Contacts To You. They Will Appear Here.')); bd.append(em); }
+  var fub=mk('div'); fub.id='fuBox'; fub.style.cssText='display:flex;flex-direction:column;gap:10px'; bd.append(fub); fuFill(fub);
+  if(prosUid!==uid){ prosUid=uid; prosRows=null; prosCalls={}; prosMine={}; prosAt=0; }
+  if(Date.now()-prosAt>20000) setTimeout(prosRefresh,0);
   if(live&&done){ var wsb=btn('Share Today On WhatsApp',function(){ waShare(todaySummaryText(done,G,rows,pend)); },''); wsb.style.cssText+=';width:100%'; bd.append(wsb); }
   c.append(h,bd); body.append(c);
 }
@@ -3705,7 +3708,29 @@ function prosDelBtn(x){
   }));
   return db_;
 }
+function fuDue(){ var t=todayKey(); return Object.keys(prosRows||{}).map(function(k){ return prosRows[k]; }).filter(function(x){ return x.e.fu===t; }).sort(function(a,b){ return String(a.e.n).localeCompare(String(b.e.n)); }); }
+function fuCalled(x){ var t=todayKey(); return prosCallsOf(x.id).some(function(q){ return dayKey(q.t)===t; }); }
+function fuFill(box){
+  box.textContent='';
+  var due=fuDue(), left=due.filter(function(x){ return !fuCalled(x); });
+  var cb=mk('button','btn primary fubtn'); cb.type='button'; cb.style.cssText='width:100%;min-height:62px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;border-radius:14px;padding:8px 12px';
+  var l1=mk('span',null,'Follow-Up Prospects'); l1.style.cssText='font-size:1.1rem;font-weight:800'; var l2=mk('span',null,!prosRows?'Loading…':left.length?left[0].e.n:due.length?'All Called Today':'None Due Today'); l2.style.cssText='font-size:.85rem;font-weight:600;opacity:.9;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap'; cb.append(l1,l2);
+  cb.addEventListener('click',function(){ fuList(); });
+  box.append(cb,mk('p','pmeta',left.length+' Prospect'+(left.length===1?'':'s')+' Not Called Yet'));
+}
+function fuPaint(){ var box=document.getElementById('fuBox'); if(box) fuFill(box); }
+function fuList(){
+  var r=dlg('dlgFu'), d=r[0], b=r[1], due=fuDue();
+  b.append(mk('h2',null,'Follow-Up Prospects'));
+  if(!due.length) b.append(mk('p','pmeta','No prospects have a follow-up date of today.'));
+  due.forEach(function(x,i){ var e=x.e, row=mk('div','furow'); row.style.cssText='border:2px solid #1F4D36;border-radius:14px;padding:10px 12px;margin-bottom:10px;display:flex;flex-direction:column;gap:6px;overflow-wrap:anywhere';
+    var nm=mk('b',null,(i+1)+'. '+e.n+(e.cat?' · '+e.cat:'')); var v=prosEff(x); row.append(nm,mk('div','pmeta',e.p+' · '+prosResText(v.res,v.pd)+(fuCalled(x)?' · Called Today':'')));
+    var cl=mk('button','btn primary'); cl.type='button'; cl.innerHTML=PROS_PH; cl.style.cssText='width:100%;min-height:44px;display:flex;align-items:center;justify-content:center;gap:8px'; cl.addEventListener('click',function(){ d.close(); prosCall(x); }); row.append(cl); b.append(row); });
+  var cn=mk('button','btn','Close'); cn.type='button'; cn.style.width='100%'; cn.addEventListener('click',function(){ d.close(); }); b.append(cn);
+  openDlg(d);
+}
 function prosPaint(){
+  fuPaint();
   var box=document.getElementById('prosCards'); if(!box) return; box.textContent='';
   var all=Object.keys(prosRows||{}).map(function(k){ return prosRows[k]; }).sort(function(a,c){ return (a.e.at||0)-(c.e.at||0); });
   var pf=prosPref(), shown=pf.box!==false;
