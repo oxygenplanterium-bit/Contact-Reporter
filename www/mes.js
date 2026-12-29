@@ -266,7 +266,7 @@ window.Mes=function(H){
     var tg=el('div','ms-g'); sel.t.forEach(function(v,n){ var box=pk('time',v,'Time '+(n+1),'Own time '+(n+1),function(x){ sel.t[n]=x; }); box.firstChild.min='06:00'; box.firstChild.max='21:00'; tg.append(box); }); c.append(tg);
     var box=el('div','ms-sg'), exact=(q.times||[]).some(function(t){ return t.charAt(0)==='='; });
     box.append(el('b','','Suggested Time'),line('From the MES Coordinator. Tap any that suit.'));
-    function chip(to,key,text){ var b=btn(text,function(){ var i=sel.s.indexOf(key); if(i<0) sel.s.push(key); else sel.s.splice(i,1); b.classList.toggle('ms-on'); }); if(sel.s.indexOf(key)>=0) b.classList.add('ms-on'); to.append(b); }
+    function chip(to,key,text){ var b=btn(text,function(){ var i=sel.s.indexOf(key); if(i<0) sel.s.push(key); else sel.s.splice(i,1); b.setAttribute('aria-pressed',b.classList.toggle('ms-on')); }); b.setAttribute('aria-pressed',sel.s.indexOf(key)>=0); if(sel.s.indexOf(key)>=0) b.classList.add('ms-on'); to.append(b); }
     (q.dates||[]).forEach(function(d){ if(exact) return offered(q,d).forEach(function(t){ chip(box,d+'|'+t,dname(d)+', '+tname(t)); });
       box.append(line(dname(d))); var g=el('div','ms-g'); offered(q,d).forEach(function(t){ chip(g,d+'|'+t,tname(t)); }); box.append(g); });
     c.append(box);
