@@ -1,6 +1,6 @@
 /* Growth, Renewal, Go Green and Dance Card trackers (Owner only). Members, visitors and absences come from Attendance Tracker.
    What the Owner types is kept under cr/trk/<chapter>/, which the database rules allow only the Owner to read or write:
-     cr/trk/<chapter>/main      targets, points, power teams, visitor status, renewals, one-to-ones, GAINS profiles
+     cr/trk/<chapter>/main      targets, points chart, power teams, visitor status, renewals, one-to-ones, GAINS profiles
      cr/trk/<chapter>/w-<date>  that week's figures for each member */
 window.Trackers=function(H){
   var TABS={gt:[['home','Growth Tracker'],['cr','Power Teams'],['vis','Visitor Tracker'],['sum','Summary And Targets']],
@@ -9,7 +9,6 @@ window.Trackers=function(H){
     dn:[['home','Dance Card'],['week','Schedule'],['dc','GAINS Profile'],['sum','Summary']]};
   var WEEK=[['g','Referrals Given'],['r','Referrals Received'],['o','One-To-Ones'],['b','Business Closed (\u20B9)'],['t','Testimonials'],['u','Training Credits']];
   var TG={ref:['Referrals',100],one:['One-To-Ones',80],biz:['Business Closed',1500000],vis:['Visitors',25],mem:['Members',40]};
-  var PTS={g:['Referral Given',7],o:['One-To-One',5],v:['Visitor',10],t:['Testimonial',5],u:['Training Credit',4],ab:['Absence',-5]};
   var VS=['Visited','Called','Application Given','Joined','Not Joining'], RS=['Not Contacted','Thinking','Will Renew','Renewed','Lapsed'], WHY=['Not Given','Business Too Busy','Not Enough Referrals','Moved City','Other'];
   var GAINS=[['G','Goals'],['A','Accomplishments'],['I','Interests'],['N','Networks'],['S','Skills']];
   var S={app:'gt',tab:{gt:0,rt:0,gg:0,dn:0},root:null,sheets:null,sid:'',weeks:{},asks:{},trk:{},loaded:'',open:'',who:'',date:'',months:1,days:30,err:''};
@@ -44,7 +43,7 @@ window.Trackers=function(H){
   function pair(label,node){ var l=el('label','tk-fr'); add(l,el('span','',label),node); return l; }
   function bar(label,a,t,isMoney){ var w=el('div'); var f=isMoney?money:String; add(w,row(el('span','',label),el('b','',f(a)+' / '+f(t)))); var o=el('div','tk-bar'), i=el('i'); i.style.width=Math.min(100,t?a/t*100:0)+'%'; o.append(i); w.append(o); return w; }
   function tiles(list){ var g=el('div','tk-ts'); list.forEach(function(t){ var d=el('div','tk-t'); add(d,el('b',t[2]||'',String(t[0])),el('span','',t[1])); g.append(d); }); return g; }
-  function css(){ if(document.getElementById('tkCss')) return; var s=el('style'); s.id='tkCss'; s.textContent='.tk{display:flex;flex-direction:column;gap:8px}.tk-h{font-size:1rem;margin:6px 2px 0}.tk-c{border:1px solid var(--line,#ddd);border-radius:14px;padding:10px 12px;background:var(--card,#fff);display:flex;flex-direction:column;gap:6px;min-width:0}.tk-r{display:flex;justify-content:space-between;align-items:center;gap:8px;min-height:30px}.tk-c>.tk-r+.tk-r{border-top:1px solid var(--line,#ddd);padding-top:6px}.tk-w{min-width:0;overflow-wrap:anywhere}.tk-m{font-size:.8rem;opacity:.72;font-weight:400}.tk-tap{cursor:pointer}.tk-ts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}.tk-t{border:1px solid var(--line,#ddd);background:var(--card,#fff);border-radius:12px;padding:9px 3px;text-align:center;min-width:0}.tk-t b{display:block;font-size:1.15rem;overflow-wrap:anywhere}.tk-t span{font-size:.72rem;opacity:.72}.tk-t b.G{color:#2e8b57}.tk-t b.A{color:#b97f0e}.tk-t b.R{color:#c0453f}.tk-p{border-radius:99px;color:#fff;font-size:.72rem;font-weight:700;padding:3px 10px;white-space:nowrap}.tk-p.G{background:#2e8b57}.tk-p.A{background:#96660a}.tk-p.R{background:#b03a3a}.tk-p.N{background:#66766b}.tk .tk-in{width:100%;box-sizing:border-box;margin:0;text-transform:none;min-height:42px}.tk input[type=date],.tk input[type=time]{-webkit-appearance:none;appearance:none;display:block;min-width:0;max-width:100%}.tk-f{display:flex;flex-direction:column;gap:3px;font-size:.82rem;font-weight:700;margin:0}.tk-fr{display:grid;grid-template-columns:minmax(0,1fr) 120px;align-items:center;gap:8px;font-size:.88rem;margin:0}.tk-fr .tk-in{text-align:center}.tk button.btn{margin:0;min-height:40px}.tk button.btn.primary{width:100%}.tk-two{display:flex;gap:6px}.tk-two>*{flex:1}.tk button.tk-on{background:#f5ecd0;color:#1b4332;border:2px solid #1b4332;font-weight:700}.tk-bar{background:rgba(127,127,127,.2);border-radius:9px;height:9px;margin-top:2px}.tk-bar i{display:block;height:9px;border-radius:9px;background:#2e8b57}'; document.head.append(s); }
+  function css(){ if(document.getElementById('tkCss')) return; var s=el('style'); s.id='tkCss'; s.textContent='.tk{display:flex;flex-direction:column;gap:8px}.tk-h{font-size:1rem;margin:6px 2px 0}.tk-c{border:1px solid var(--line,#ddd);border-radius:14px;padding:10px 12px;background:var(--card,#fff);display:flex;flex-direction:column;gap:6px;min-width:0}.tk-r{display:flex;justify-content:space-between;align-items:center;gap:8px;min-height:30px}.tk-c>.tk-r+.tk-r{border-top:1px solid var(--line,#ddd);padding-top:6px}.tk-w{min-width:0;overflow-wrap:anywhere}.tk-m{font-size:.8rem;opacity:.72;font-weight:400}.tk-tap{cursor:pointer}.tk-ts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}.tk-t{border:1px solid var(--line,#ddd);background:var(--card,#fff);border-radius:12px;padding:9px 3px;text-align:center;min-width:0}.tk-t b{display:block;font-size:1.15rem;overflow-wrap:anywhere}.tk-t span{font-size:.72rem;opacity:.72}.tk-t b.G{color:#2e8b57}.tk-t b.A{color:#b97f0e}.tk-t b.R{color:#c0453f}.tk-p{border-radius:99px;color:#fff;font-size:.72rem;font-weight:700;padding:3px 10px;white-space:nowrap}.tk-p.G{background:#2e8b57}.tk-p.A{background:#96660a}.tk-p.R{background:#b03a3a}.tk-p.N{background:#66766b}.tk .tk-in{width:100%;box-sizing:border-box;margin:0;text-transform:none;min-height:42px}.tk input[type=date],.tk input[type=time]{-webkit-appearance:none;appearance:none;display:block;min-width:0;max-width:100%}.tk-f{display:flex;flex-direction:column;gap:3px;font-size:.82rem;font-weight:700;margin:0}.tk-fr{display:grid;grid-template-columns:minmax(0,1fr) 120px;align-items:center;gap:8px;font-size:.88rem;margin:0}.tk-fr .tk-in{text-align:center}.tk button.btn{margin:0;min-height:40px}.tk button.btn.primary{width:100%}.tk-two{display:flex;gap:6px}.tk-two>*{flex:1}.tk button.tk-on{background:#f5ecd0;color:#1b4332;border:2px solid #1b4332;font-weight:700}.tk-bar{background:rgba(127,127,127,.2);border-radius:9px;height:9px;margin-top:2px}.tk-bar i{display:block;height:9px;border-radius:9px;background:#2e8b57}.tk-sc{display:flex;align-items:center;gap:6px;flex:none}.tk-top{display:flex;gap:12px;align-items:center}.tk-top>div:last-child{flex:1;min-width:0}.tk-ring{flex:none;display:flex}.tk-ok{color:#2e8b57}.tk-short{color:#c0453f}.tk-ch{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px}.tk .tk-ch button{border:2px solid var(--line,#ddd);background:var(--card,#fff);color:inherit;border-radius:12px;padding:6px 0;font-size:.62rem!important;line-height:1.35;letter-spacing:-.01em;font-weight:700;margin:0;min-width:0}.tk-ch span{display:block;white-space:nowrap}.tk .tk-ch button[aria-pressed=true]{background:#f5ecd0;color:#1b4332;border-color:#1b4332}.tk-ch i{display:block;width:15px;height:15px;border-radius:50%;margin:0 auto 3px}.tk-st{display:flex;gap:9px;align-items:flex-start;border-top:1px solid var(--line,#ddd);padding-top:6px}.tk-no{flex:none;width:26px;height:26px;border-radius:50%;background:#1b4332;color:#f5ecd0;display:flex;align-items:center;justify-content:center;font-size:.8rem;font-weight:800}.tk-mix{display:grid;grid-template-columns:minmax(0,1fr) 44px 40px 44px;gap:5px;align-items:center;text-align:left;border-top:1px solid var(--line,#ddd);padding-top:6px}.tk-mix>b{text-align:center}.tk .tk-mix button.btn{padding:0;font-size:1.35rem!important;font-weight:800;min-width:0;width:100%}.tk-mix button:disabled{opacity:.35}.tk-bar.tk-2{position:relative;overflow:hidden}.tk-bar.tk-2 i{position:absolute;left:0;top:0}.tk-bar.tk-2 i:first-child{background:#9fd0b2}.tk-bar.tk-2 i:last-child{background:#2e6849}'; document.head.append(s); }
 
   /* ---- data ---- */
   function main(){ return S.trk.main||{}; }
@@ -72,12 +71,6 @@ window.Trackers=function(H){
     visitors().forEach(function(v){ if(within(v.d,months)) of(v.by).v++; });
     members().forEach(function(m){ of(m.id); }); return T; }
   function target(k){ var t=(main().tg||{})[k]; return t==null?TG[k][1]:t; }
-  function points(k){ var t=(main().pts||{})[k]; return t==null?PTS[k][1]:t; }
-  function cut(k){ var t=(main().cut||{})[k]; return t==null?(k==='G'?70:40):t; }
-  function scoreOf(w){ var s=0; Object.keys(PTS).forEach(function(k){ s+=(w[k]||0)*points(k); }); return Math.max(0,Math.min(100,Math.round(s))); }
-  function colour(s){ return s>=cut('G')?'G':s>=cut('A')?'A':'R'; }
-  var CNAME={G:'Green',A:'Amber',R:'Red'};
-  function ranked(T){ return members().map(function(m){ return {m:m,s:scoreOf(T[m.id])}; }).sort(function(a,b){ return b.s-a.s||String(a.m.n).localeCompare(String(b.m.n)); }); }
   /* renewal: the date the membership runs out, typed by the Owner */
   function ren(id){ var r=(main().ren||{})[id]||{}, due=r.due||'', days=due?Math.round((pdate(due)-pdate(today()))/864e5):null, st=r.s||'Not Contacted';
     if(st==='Renewed'&&days!=null&&days<=90) st='Not Contacted'; /* the next year's renewal has come round */
@@ -176,29 +169,86 @@ window.Trackers=function(H){
     var why=card(el('b','','Why Members Left')), any=0; WHY.forEach(function(w){ var k=n(function(x){ return x.s==='Lapsed'&&x.why===w; }); if(k){ any=1; why.append(row(el('span','',w),el('b','',String(k)))); } }); if(!any) why.append(line('No member is marked Lapsed.'));
     add(r,head('Renewal Summary'),c,why,share('Renewal Summary',[['Members',String(ms.length)],['Renewed',String(done)],['Will Renew',String(will)],['Lapsed',String(lost)],['Fees Paid',String(paid)]])); }
 
-  /* ---- Go Green ---- */
-  function ggHome(r){ var T=totals(1), list=ranked(T), n=function(c){ return list.filter(function(x){ return colour(x.s)===c; }).length; };
-    add(r,head('Chapter Colour, Last Month'),tiles([[n('G'),'Green','G'],[n('A'),'Amber','A'],[n('R'),'Red','R']]),card(bar('Members In Green',n('G'),list.length)));
-    var c=card(el('b','','Closest To Green')); list.filter(function(x){ return colour(x.s)!=='G'; }).slice(0,3).forEach(function(x){ c.append(tap(row(who(x.m.n),pill(colour(x.s),(cut('G')-x.s)+' Points Short')),function(){ go(2,x.m.id); })); }); if(c.childNodes.length<2) c.append(line('Everyone is green.')); r.append(c); }
-  function ggCard(r){ var c=card(el('b','','Member Ranking'),line('Points from the last month. Tap a member for the action plan.'));
-    ranked(totals(1)).forEach(function(x,i){ var s=el('span'); add(s,el('b','',x.s+' '),pill(colour(x.s),CNAME[colour(x.s)])); c.append(tap(row(who((i+1)+'. '+x.m.n),s),function(){ go(2,x.m.id); })); }); add(r,head('Scorecard'),c); }
-  function ggPlan(r){ var pick=memberPick(), m=byId(S.who); if(!m) return; var w=totals(1)[m.id], s=scoreOf(w), need=cut('G')-s;
-    var sc=el('span'); add(sc,el('b','',s+' '),pill(colour(s),CNAME[colour(s)])); var c=card(row(el('b','',m.n),sc));
-    [['g','Referrals Given'],['o','One-To-Ones'],['v','Visitors'],['t','Testimonials'],['u','Training Credits'],['ab','Absences']].forEach(function(f){ c.append(row(who(f[1],w[f[0]]+' \u00D7 '+points(f[0])+' points'),el('b','',String(w[f[0]]*points(f[0]))))); });
-    var how=card(); if(need>0){ how.append(el('b','','To Reach Green ('+need+' Points)')); [['g','more referrals'],['o','more one-to-ones'],['v','more visitors']].filter(function(f){ return points(f[0])>0; }).forEach(function(f,i,l){ how.append(row(el('span','',Math.ceil(need/points(f[0]))+' '+f[1]+(i<l.length-1?', or':'')))); }); } else how.append(el('b','','Already Green. Keep It Up.'));
-    var help=(main().help||{})[m.id]||'', h=card(field('Who Is Helping',select([['','Not Assigned']].concat(members().filter(function(x){ return x.id!==m.id; }).map(function(x){ return [x.id,x.n]; })),help,function(v){ document.activeElement&&document.activeElement.blur(); var p={help:{}}; p.help[m.id]=v||null; save('main',p,'Saved'); })));
-    var msg='Dear '+m.n+', your score for the last month is '+s+'. '+(need>0?'You need '+need+' more points to reach Green.':'You are Green. Keep it up.')+(help?' '+nameOf(help)+' is helping you.':'');
-    add(r,head('Action Plan'),pick,c,how,h,contact(m,msg)); }
-  function ggSum(r){ var ms=members(), t=new Date(), c=card(el('b','','Members In Green By Month')), rows=[];
-    for(var i=5;i>=0;i--){ var from=iso(new Date(t.getFullYear(),t.getMonth()-i,1)), to=iso(new Date(t.getFullYear(),t.getMonth()-i+1,0)); var T={}; var of=function(id){ return T[id]||(T[id]={g:0,o:0,v:0,t:0,u:0,ab:0}); }, has=false;
-      weekDates().forEach(function(d){ if(d<from||d>to) return; has=true; var w=weekOf(d); Object.keys(w).forEach(function(id){ ['g','o','t','u'].forEach(function(k){ of(id)[k]+=w[id][k]||0; }); }); });
-      if(!has) continue; visitors().forEach(function(v){ if(v.d>=from&&v.d<=to) of(v.by).v++; });
-      Object.keys(S.weeks).forEach(function(d){ if(d<from||d>to) return; var rec=(S.weeks[d]&&S.weeks[d].rec)||{}; Object.keys(rec).forEach(function(id){ if(rec[id]&&rec[id].a==='Absent') of(id).ab++; }); });
-      var n=ms.filter(function(m){ return colour(scoreOf(T[m.id]||{}))==='G'; }).length, name=pdate(from).toLocaleDateString('en-GB',{month:'short',year:'numeric'}); c.append(bar(name,n,ms.length)); rows.push([name,n+' of '+ms.length+' in green']); }
+  /* ---- Go Green: 100 points over the last six months ---- */
+  /* key, name, most points, how easy, steps as "amount in six months=points" (attendance: percent) */
+  var ACT=[['o','One-To-Ones',20,'Easiest','7=5, 13=10, 20=15, 26=20'],
+    ['r','Referrals Given',25,'Easy','13=5, 20=10, 23=15, 26=20, 32=25'],
+    ['b','Business Closed (\u20B9 Lakh)',5,'Medium','1=1, 3=2, 6=3, 12=4, 25=5'],
+    ['u','Training Credits',10,'Medium','7=5, 13=10'],
+    ['v','Visitors',25,'Harder','1=5, 2=10, 3=15, 4=20, 5=25'],
+    ['a','Attendance (%)',10,'Must Do','88=5, 96=10'],
+    ['s','Members Sponsored',5,'Hardest','1=5']];
+  var LIGHT=[['Grey',0,'#66766b'],['Red',30,'#b03a3a'],['Amber',50,'#96660a'],['Green',70,'#2e8b57'],['Star',85,'#5b3f9e'],['Centurion',100,'#0d6f78']];
+  var GG={t:3,weeks:4,x:null,of:''}, PLAN=['o','r','u','b','v','s'];
+  function act(k){ return ACT.filter(function(a){ return a[0]===k; })[0]; }
+  /* "7=5, 13=10" as pairs; null if it cannot be read */
+  function parseSteps(text,max){ var out=[]; var ok=String(text).split(',').every(function(part){ var m=/^\s*(\d+(?:\.\d+)?)\s*=\s*(\d+)\s*$/.exec(part); if(!m||+m[1]<=0||+m[2]>max) return false; out.push([+m[1],+m[2]]); return true; });
+    return ok&&out.length?out.sort(function(a,b){ return a[0]-b[0]; }):null; }
+  function stepText(k){ var t=((main().gg||{}).steps||{})[k]; return t&&parseSteps(t,act(k)[2])?t:act(k)[4]; }
+  function steps(k){ return parseSteps(stepText(k),act(k)[2]); }
+  function ptsOf(k,c){ var p=0; steps(k).forEach(function(s){ if((c[k]||0)>=s[0]) p=Math.max(p,s[1]); }); return p; }
+  function total(c){ return Math.min(100,ACT.reduce(function(a,d){ return a+ptsOf(d[0],c); },0)); }
+  function light(s){ var x=LIGHT[0]; LIGHT.forEach(function(l){ if(s>=l[1]) x=l; }); return x; }
+  function lightPill(s){ var p=el('span','tk-p',light(s)[0]); p.style.background=light(s)[2]; return p; }
+  function scorePill(s){ var w=el('span','tk-sc'); add(w,el('b','',String(s)),lightPill(s)); return w; }
+  /* what each member has done in the six months up to a date */
+  function six(end){ end=end||today(); var e=pdate(end), from=iso(new Date(e.getFullYear(),e.getMonth()-6,e.getDate())), C={}, inside=function(d){ return d>from&&d<=end; };
+    var of=function(id){ return C[id]||(C[id]={o:0,r:0,b:0,u:0,v:0,s:0,a:0,met:0,seen:0}); };
+    weekDates().forEach(function(d){ if(!inside(d)) return; var w=weekOf(d); Object.keys(w).forEach(function(id){ var x=w[id]||{}, c=of(id); c.o+=x.o||0; c.r+=x.g||0; c.b+=(x.b||0)/1e5; c.u+=x.u||0; }); });
+    Object.keys(S.weeks).forEach(function(d){ if(!inside(d)) return; var rec=(S.weeks[d]&&S.weeks[d].rec)||{}; Object.keys(rec).forEach(function(id){ var a=rec[id]&&rec[id].a; if(!a) return; var c=of(id); c.met++; if(a!=='Absent') c.seen++; }); });
+    var vs=main().vs||{}; visitors().forEach(function(v){ if(!inside(v.d)) return; var c=of(v.by); c.v++; if(vs[v.id]==='Joined') c.s++; });
+    members().forEach(function(m){ var c=of(m.id); c.a=c.met?Math.floor(c.seen*100/c.met):0; });
+    return C; }
+  function ranking(C){ return members().map(function(m){ return {m:m,s:total(C[m.id])}; }).sort(function(a,b){ return b.s-a.s||String(a.m.n).localeCompare(String(b.m.n)); }); }
+  function room(k){ var w=GG.weeks; return ({o:2*w,r:2*w,b:3*w,u:w,v:Math.ceil(w/2),s:1})[k]; }
+  function after(c,x){ var o=Object.assign({},c); Object.keys(x).forEach(function(k){ o[k]=(o[k]||0)+x[k]; }); return o; }
+  function nextStep(k,have){ return steps(k).filter(function(s){ return s[0]>have; })[0]; }
+  /* the easiest activity first, one points step at a time, until the target is reached */
+  function recommend(c){ var x={}, goal=LIGHT[GG.t][1];
+    PLAN.forEach(function(k){ while(total(after(c,x))<goal){ var n=nextStep(k,(c[k]||0)+(x[k]||0)); if(!n) break; var more=Math.ceil(n[0]-(c[k]||0)); if(more>room(k)) break; x[k]=more; } });
+    return x; }
+  function ring(s,sub){ var C=2*Math.PI*46, d=el('div','tk-ring'); d.innerHTML='<svg width="108" height="108" viewBox="0 0 112 112" aria-hidden="true"><circle cx="56" cy="56" r="46" fill="none" stroke="rgba(127,127,127,.22)" stroke-width="11"/>'+(s?'<circle cx="56" cy="56" r="46" fill="none" stroke="'+light(s)[2]+'" stroke-width="11" stroke-linecap="round" stroke-dasharray="'+C*s/100+' '+C+'" transform="rotate(-90 56 56)"/>':'')+'<text x="56" y="60" text-anchor="middle" font-size="30" font-weight="800" fill="currentColor">'+(+s)+'</text><text x="56" y="77" text-anchor="middle" font-size="11" fill="currentColor">'+sub+'</text></svg>'; return d; }
+  function memberRows(c,list){ list.forEach(function(x){ c.append(tap(row(who(x.m.n),scorePill(x.s)),function(){ go(2,x.m.id); })); }); }
+  function ggHome(r){ var list=ranking(six()), n=function(f){ return list.filter(function(x){ return f(x.s); }).length; }, avg=list.length?Math.round(list.reduce(function(a,x){ return a+x.s; },0)/list.length):0;
+    var top=el('div','tk-top'), t=el('div'); add(t,el('b','',n(function(s){ return s>=70; })+' Of '+list.length),line('members are Green or higher')); add(top,ring(avg,'average'),t);
+    add(r,head('Chapter Today'),card(top),tiles([[n(function(s){ return s<50; }),'Red And Grey','R'],[n(function(s){ return s>=50&&s<70; }),'Amber','A'],[n(function(s){ return s>=70; }),'Green Plus','G']]));
+    var c=card(el('b','','Closest To Green')); memberRows(c,list.filter(function(x){ return x.s<70; }).slice(0,3)); if(c.childNodes.length<2) c.append(line('Everyone is Green.')); r.append(c); }
+  function ggCard(r){ var c=card(el('b','','Last 6 Months'),line('Tap a member to open the action plan.')), list=ranking(six());
+    list.forEach(function(x,i){ c.append(tap(row(who((i+1)+'. '+x.m.n),scorePill(x.s)),function(){ go(2,x.m.id); })); }); add(r,head('Scorecard'),c); }
+  function ggPlan(r){ var pick=memberPick(), m=byId(S.who); if(!m) return; var c=six()[m.id];
+    var key=S.sid+'/'+m.id; if(GG.of!==key){ GG.of=key; GG.x=null; }
+    var x=GG.x||recommend(c), then=after(c,x), now=total(c), end=total(then), goal=LIGHT[GG.t], ok=end>=goal[1];
+    var top=el('div','tk-top'), side=el('div'); add(side,row(line('Today'),scorePill(now)),row(line('After The Plan'),scorePill(end)),el('b',ok?'tk-ok':'tk-short',ok?'\u2713 Reaches '+goal[0]:(goal[1]-end)+' Points Short Of '+goal[0])); add(top,ring(end,'projected'),side);
+    var chips=el('div','tk-ch'); LIGHT.forEach(function(l,i){ if(!i) return; var b=el('button'), num=el('span','',l[1]+(l[1]<100?'+':'')), dot=el('i'); b.type='button'; dot.style.background=l[2]; add(b,dot,el('span','',l[0]),num); b.setAttribute('aria-pressed',GG.t===i); b.onclick=function(){ GG.t=i; GG.x=null; draw(); }; chips.append(b); });
+    var wk=el('div','tk-two'); [4,8,13].forEach(function(w){ var b=btn('In '+w+' Weeks',function(){ GG.weeks=w; GG.x=null; draw(); },GG.weeks===w?'tk-on':''); b.setAttribute('aria-pressed',GG.weeks===w); wk.append(b); });
+    var plan=card(el('b','','2. '+(GG.x?'Your':'Recommended')+' Plan')), said=[], no=0;
+    var item=function(title,sub){ var d=el('div','tk-st'); add(d,el('span','tk-no',String(++no)),who(title,sub)); plan.append(d); said.push(no+'. '+title); };
+    if(c.met&&ptsOf('a',c)<act('a')[2]) item('Attend Every Meeting','Attendance is '+c.a+'% now \u00B7 Must Do');
+    PLAN.forEach(function(k){ if(!(x[k]>0)) return; var d=act(k), a=x[k], rate=Math.round(a/GG.weeks*10)/10;
+      item(k==='b'?'\u20B9'+a+' Lakh More Business':a+' More '+d[1],(k==='s'?'Within the period':'About '+rate+(k==='b'?' lakh':'')+' a week')+' \u00B7 '+d[3]+' \u00B7 +'+(ptsOf(k,then)-ptsOf(k,c))+' points'); });
+    if(!no) plan.append(line(ok?'Nothing extra is needed. Keep attending every meeting.':'No extra activity chosen.'));
+    if(!ok&&!GG.x) plan.append(line('This target cannot be reached in '+GG.weeks+' weeks. Allow more time.'));
+    var help=(main().help||{})[m.id]||'';
+    var msg='Dear '+m.n+', your Go Green score today is '+now+' ('+light(now)[0]+'). Target: '+goal[0]+' in '+GG.weeks+' weeks.'+(said.length?'\n'+said.join('\n'):'')+'\nScore after the plan: '+end+'.'+(help?'\n'+nameOf(help)+' is helping you.':'')+'\n\nSoftware Generated By Chirag Dand \uD83E\uDEB4\uD83E\uDEB4';
+    plan.append(btn('Send Plan On WhatsApp',function(){ if(!ten(m.ph)){ H.waShare(msg); return; } try{ window.open('https://wa.me/'+full(m.ph)+'?text='+encodeURIComponent(msg),'_blank','noopener'); }catch(e){} },'primary'));
+    var mix=card(el('b','','3. Try A Different Mix'),line('Tap + or \u2212 and the score above changes.'));
+    PLAN.forEach(function(k){ var d=act(k), v=x[k]||0, n=nextStep(k,(c[k]||0)+v);
+      var change=function(by){ var o=Object.assign({},x); o[k]=Math.max(0,v+by); GG.x=o; draw(); };
+      var less=btn('\u2212',function(){ change(-1); }), more=btn('+',function(){ change(1); }); less.disabled=!v; less.setAttribute('aria-label','Less '+d[1]); more.setAttribute('aria-label','More '+d[1]);
+      var g=el('div','tk-mix'); add(g,who(d[1],n?'Next points at +'+Math.ceil(n[0]-(c[k]||0)-v):'Full points'),less,el('b','','+'+v),more); mix.append(g); });
+    if(GG.x) mix.append(btn('Back To Recommended Plan',function(){ GG.x=null; draw(); }));
+    var br=card(el('b','','4. Score Breakdown'),line('Dark: today \u00B7 Light: added by the plan'));
+    ACT.forEach(function(d){ var k=d[0], a=ptsOf(k,c), b=ptsOf(k,then), w=el('div'), o=el('div','tk-bar tk-2'), lit=el('i'), dark=el('i'); lit.style.width=b/d[2]*100+'%'; dark.style.width=a/d[2]*100+'%'; add(o,lit,dark);
+      add(w,row(el('span','',d[1].replace(' (\u20B9 Lakh)','').replace(' (%)','')),el('b','',a+(b!==a?' \u2192 '+b:'')+' / '+d[2])),o); br.append(w); });
+    var h=card(field('Who Is Helping',select([['','Not Assigned']].concat(members().filter(function(y){ return y.id!==m.id; }).map(function(y){ return [y.id,y.n]; })),help,function(v){ document.activeElement&&document.activeElement.blur(); var p={help:{}}; p.help[m.id]=v||null; save('main',p,'Saved'); })));
+    add(r,head('Action Plan'),pick,card(top),card(el('b','','1. Choose Your Target'),chips,wk),plan,mix,br,h); }
+  function ggSum(r){ var ms=members(), t=new Date(), c=card(el('b','','Members Green Or Higher, By Month')), rows=[], any=weekDates().concat(meetDates()).sort()[0];
+    for(var i=5;i>=0;i--){ var last=iso(new Date(t.getFullYear(),t.getMonth()-i+1,0)); if(!any||any>last) continue; var C=six(i?last:today()), n=ms.filter(function(m){ return total(C[m.id])>=70; }).length, name=pdate(last).toLocaleDateString('en-GB',{month:'short',year:'numeric'}); c.append(bar(name,n,ms.length)); rows.push([name,n+' of '+ms.length+' Green or higher']); }
     if(!rows.length) c.append(line('Enter figures in Growth Tracker to see each month here.'));
-    add(r,head('Summary And Targets'),c,share('Go Green Summary',rows.concat(ranked(totals(1)).map(function(x){ return [x.m.n,x.s+' ('+CNAME[colour(x.s)]+')']; }))));
-    var ins={}, p=card(el('b','','Points Rules')); Object.keys(PTS).forEach(function(k){ ins[k]=input(points(k),'text','Points for '+PTS[k][0]); p.append(pair(PTS[k][0],ins[k])); });
-    var cg=numIn(cut('G'),'Green from'), ca=numIn(cut('A'),'Amber from'); add(p,pair('Green From',cg),pair('Amber From',ca),btn('Save Points',function(){ var q={pts:{},cut:{G:num(cg.value),A:num(ca.value)}}; Object.keys(PTS).forEach(function(k){ q.pts[k]=parseFloat(ins[k].value)||0; }); document.activeElement&&document.activeElement.blur(); save('main',q,'Points saved'); },'primary')); r.append(p); }
+    add(r,head('Summary And Targets'),c,share('Go Green Summary',rows.concat(ranking(six()).map(function(x){ return [x.m.n,x.s+' ('+light(x.s)[0]+')']; }))));
+    var ins={}, p=card(el('b','','Points Chart'),line('Six-month totals needed for each score, written as amount=points. The figures filled in are provisional: replace them with your chapter\u2019s chart.'));
+    ACT.forEach(function(d){ ins[d[0]]=input(stepText(d[0]),'text','Points chart for '+d[1]); p.append(field(d[1]+' \u00B7 Most '+d[2]+' Points',ins[d[0]])); });
+    p.append(btn('Save Points Chart',function(){ var q={}, bad=''; ACT.forEach(function(d){ var v=ins[d[0]].value.trim(); if(!parseSteps(v,d[2])) bad=bad||d[1]; q[d[0]]=v; }); if(bad){ H.toast('Check '+bad+'. Write it like 7=5, 13=10'); return; } document.activeElement&&document.activeElement.blur(); save('main',{gg:{steps:q}},'Points chart saved'); },'primary')); r.append(p); }
 
   /* ---- Dance Card (one-to-ones) ---- */
   function meets(){ var m=main().meet||{}; return Object.keys(m).map(function(k){ return Object.assign({id:k},m[k]); }).filter(function(x){ return x.a&&x.b; }).sort(function(a,b){ return (a.d+a.t).localeCompare(b.d+b.t); }); }
