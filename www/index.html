@@ -493,7 +493,7 @@ html.hd10 .hdrbox #pvAs,.hdrbox #pvAs{width:100%;min-height:40px;border-radius:1
 <script src="listwin.js?v=__BUILD__"></script><script src="viewdir.js?v=__BUILD__"></script><script src="card-editor.js?v=__BUILD__"></script>
 <script src="attendance.js?v=__BUILD__"></script>
 <script src="meslist.js?v=__BUILD__"></script><script src="mes.js?v=__BUILD__"></script>
-<script src="preview.js?v=__BUILD__"></script><script src="platform.js?v=__BUILD__"></script><script src="update.js?v=__BUILD__" defer></script>
+<script src="trackers.js?v=__BUILD__"></script><script src="preview.js?v=__BUILD__"></script><script src="platform.js?v=__BUILD__"></script><script src="update.js?v=__BUILD__" defer></script>
 <script>
 (function(){
 'use strict';
@@ -773,7 +773,7 @@ function putDoc(path,patch,base){
   var prev=wq, rel, mine=new Promise(function(r){ rel=r; }); wq=mine;
   return prev.then(function(){ return putDoc0(path,patch,base); }).then(function(v){ rel(); return v; },function(e){ rel(); throw e; });
 }
-var OBP=/^cr\/(log|atw|atq|atc)\//;
+var OBP=/^cr\/(log|atw|atq|atc|trk)\//;
 function dmerge(a,b){ var r=Object.assign({},a||{}); Object.keys(b||{}).forEach(function(k){ var v=b[k]; if(v===null) delete r[k]; else if(v&&typeof v==='object'&&!Array.isArray(v)) r[k]=dmerge(r[k]&&typeof r[k]==='object'?r[k]:{},v); else r[k]=v; }); return r; }
 var ccPQ=Promise.resolve(), ccMem={};
 /* a second copy of the attendance screens that can be read at once, so This Week and Summary never wait for the phone database or the internet */
@@ -783,7 +783,7 @@ function atSnapClear(){ try{ Object.keys(localStorage).forEach(function(k){ if(k
 /* fetch this week's data in the background as soon as the app opens, ready before Attendance Tracker is tapped */
 var atPre={};
 function atPrefetch(list){ if(!uid) return; var u=uid; atSnapSet('u'+u+'|cr/att/',list); (list||[]).forEach(function(x){ var sid=x.path.slice(7); if(atPre[u+sid]) return; atPre[u+sid]=1; ['atw','atq','atc'].forEach(function(t){ var p='cr/'+t+'/'+sid+'/'; db.list(p).then(function(l){ if(uid!==u) return; ccMem['u'+u+'|'+p]=l; atSnapSet('u'+u+'|'+p,l); ccSet('u'+u+'|'+p,l); }).catch(function(){ delete atPre[u+sid]; }); }); }); }
-function ccPutLocal(path,patch){ if(!/^cr\/(att|atw|atq|atc)\//.test(path)||!uid) return; var pre=String(path).replace(/[^\/]+$/,''), key='u'+uid+'|'+pre; ccPQ=ccPQ.then(function(){ return ccMem[key]?ccMem[key]:ccGet(key); }).then(function(l){ if(!l) return; l=l.slice(); var i=l.findIndex(function(x){ return x.path===path; }); if(i>=0) l[i]={path:path,data:dmerge(l[i].data,patch)}; else l.push({path:path,data:dmerge({},patch)}); ccMem[key]=l; atSnapSet(key,l); ccSet(key,l); }).catch(function(){}); }
+function ccPutLocal(path,patch){ if(!/^cr\/(att|atw|atq|atc|trk)\//.test(path)||!uid) return; var pre=String(path).replace(/[^\/]+$/,''), key='u'+uid+'|'+pre; ccPQ=ccPQ.then(function(){ return ccMem[key]?ccMem[key]:ccGet(key); }).then(function(l){ if(!l) return; l=l.slice(); var i=l.findIndex(function(x){ return x.path===path; }); if(i>=0) l[i]={path:path,data:dmerge(l[i].data,patch)}; else l.push({path:path,data:dmerge({},patch)}); ccMem[key]=l; atSnapSet(key,l); ccSet(key,l); }).catch(function(){}); }
 function obOverlay(p,m){ var o=obGet().filter(function(x){ return String(x.path).indexOf(p)===0&&OBP.test(x.path); }); if(!o.length) return m; m=Object.assign({},m); o.forEach(function(x){ var k=x.path.slice(p.length); m[k]=dmerge(m[k]||x.base||{},x.patch); }); return m; }
 function obAtwCount(){ return obGet().filter(function(x){ return /^cr\/atw\//.test(x.path); }).length; }
 async function putDoc0(path,patch,base){
@@ -1662,7 +1662,7 @@ function render(){
   if(policyGate()) return;
   modeSync(); 
   if((sub==='dcs'||sub==='dc')&&window.__dcPg===sub) return;
-  if((sub==='at'||sub==='aa')&&window.__atPg==='at') return; if(sub==='mes'&&window.__atPg==='mes') return;
+  if((sub==='at'||sub==='aa')&&window.__atPg==='at') return; if(sub==='soon'&&window.__atPg==='trk-'+soonApp) return; if(sub==='mes'&&window.__atPg==='mes') return;
   var ae=document.activeElement, body=$('#body');
   var bsa=$('#botSearch'); if(ae&&(body.contains(ae)||(bsa&&bsa.contains(ae)))&&/^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName)) return;
   var s=JSON.stringify([libShow,pdfShow,sub,capSel,capUsers,actOpen,asgShown,actMode,homeQ,callQ,callG,callLs,callLg,isOwner,acNow(),mode,lgInc,viewAs,onlineIds,selMode,selUser,selUn,usShow,settings,settingsLoaded,claim,claims,me,groups,users,logRows,logKey,logPer,logTo,groupsLoaded,cptShow]);
@@ -2623,7 +2623,7 @@ function appGo(k){ try{ document.activeElement.blur(); }catch(e){} appsSet(false
 /* header: the four apps, or the open app's own four buttons; the round arrow swaps them */
 var navApp='', navApps=true, navMes='req', navDc=0, navMesCan={};
 var NAV_ICON={cr:'M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM2 21a7 7 0 0 1 14 0M16 3a4 4 0 0 1 0 8M18 14a7 7 0 0 1 4 7',at:'M5 3h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zM8 12l3 3 5-6',gt:'M4 19h16M5 15l5-5 3 3 6-7M14 6h5v5',rt:'M20 12a8 8 0 1 1-3-6.2M20 4v5h-5',gg:'M5 19c0-9 6-14 15-14 0 10-6 14-12 14zM5 19c3-5 6-7 10-9',dn:'M9 18V6l10-2v12M9 18a3 2.5 0 1 1-6 0 3 2.5 0 0 1 6 0zM19 16a3 2.5 0 1 1-6 0 3 2.5 0 0 1 6 0z',mes:'M5 5h14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2zM3 10h18M8 3v4M16 3v4',dc:'M3 6h18v12H3zM7 11h4M7 14h6M16 10h2',
-  home:'M3 11l9-8 9 8v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z',phone:'M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z',gear:'M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2',
+  home:'M3 11l9-8 9 8v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z',phone:'M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z',plan:'M9 11l3 3 8-8M20 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h11',vis:'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21a8 8 0 0 1 16 0',gear:'M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2',
   week:'M5 5h14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2zM3 10h18M8 3v4M16 3v4M8 15l3 3 5-5',hist:'M3 12a9 9 0 1 0 3-6.7M3 4v5h5M12 7v5l4 2',sum:'M4 20V10M10 20V4M16 20v-7M22 20H2',mng:'M4 7h10M18 7h2M4 17h2M10 17h10M16 5a2 2 0 1 0 0 4 2 2 0 0 0 0-4zM8 15a2 2 0 1 0 0 4 2 2 0 0 0 0-4z',plus:'M12 5v14M5 12h14',list:'M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01',edit:'M4 20h4L19 9l-4-4L4 16zM13 7l4 4',share:'M4 12v8h16v-8M12 3v13M7 8l5-5 5 5'};
 function navBtn(icon,label,on,sel){ var b=mk('button','btn abtn'); b.type='button'; b.innerHTML='<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="'+NAV_ICON[icon]+'"/></svg><span></span>'; b.lastChild.textContent=label; b.setAttribute('aria-pressed',!!sel); b.addEventListener('click',on); return b; }
 function navHit(el){ if(el) el.click(); setTimeout(navDraw,60); }
@@ -2633,6 +2633,7 @@ function navMesGo(k){ navMes=k; var back=navByText('#body .ms button','\u2190 Ba
   if(k==='set') navByText('#body .ms button','Set Up MES')&&navByText('#body .ms button','Set Up MES').click();
   if(k==='rep'){ var h=navByText('#body .ms b','Summary Report'); if(h) h.scrollIntoView({block:'center'}); else toast('Make a meeting request first, then its report appears here',3500); } setTimeout(navDraw,60); }
 function navSubs(){
+  if(SOON.some(function(a){ return a[0]===navApp; })) return sub==='soon'?trk().nav(navApp):[];
   if(navApp==='cr') return Array.prototype.map.call(document.querySelectorAll('#seg>button'),function(x){ var t=x.textContent.trim(); return [t==='Home'?'home':t==='Contacts'?'phone':t==='Call Log'?'list':'gear',t,function(){ navHit(x); },x.getAttribute('aria-pressed')==='true']; }).map(function(a){ if(a[1]==='Contacts') a[0]='cr'; if(a[1]==='Call Log') a[0]='phone'; return a; });
   if(navApp==='at') return Array.prototype.map.call(document.querySelectorAll('#body .at-nav>button'),function(x){ var t=x.textContent.trim(); return [{'This Week':'week',History:'hist',Summary:'sum',Manage:'mng'}[t]||'list',t,function(){ navHit(x); },x.getAttribute('aria-pressed')==='true']; });
   if(navApp==='mes'){ var mh=document.querySelector('#body .ms'); if(mh&&mh.childNodes.length>1&&!navByText('#body .ms button','\u2190 Back')) navMesCan={'new':!!navByText('#body .ms button','New Meeting Request'),set:!!navByText('#body .ms button','Set Up MES'),rep:!!navByText('#body .ms b','Summary Report')||!!navByText('#body .ms button','New Meeting Request')}; return [['list','Requests',function(){ navMesGo('req'); },navMes==='req'],['plus','New Request',function(){ navMesGo('new'); },navMes==='new'],['mng','MES Set Up',function(){ navMesGo('set'); },navMes==='set'],['sum','Report',function(){ navMesGo('rep'); },navMes==='rep']].filter(function(a){ var k=a[1]==='New Request'?'new':a[1]==='MES Set Up'?'set':a[1]==='Report'?'rep':''; return !k||navMesCan[k]; }); }
@@ -2646,7 +2647,7 @@ function navDraw(){ var br=document.querySelector('.hdrbox'); if(!br||typeof app
   var ar=document.getElementById('appsArrow'); if(!ar){ var row=br.querySelector('.whorow'); if(!row) return; ar=mk('button','btn small','\u25BE'); ar.id='appsArrow'; ar.type='button'; ar.style.cssText='flex:none;min-width:36px;font-size:1.25rem;line-height:1'; row.append(ar); ar.addEventListener('click',function(){ navApps=!navApps; navDraw(); }); }
   ar.hidden=!navApp; ar.setAttribute('aria-label',navApps?'Show this app\'s buttons':'Show all apps');
   /* a screen opened from inside the app (a popup's Open Request, App Access) picks its own app */
-  var at=(sub==='hm'||sub==='soon')?'':sub==='mes'?'mes':(sub==='at'||sub==='aa')?'at':(sub==='dc'||sub==='dcs')?'dc':'cr';
+  var at=sub==='hm'?'':sub==='soon'?soonApp:sub==='mes'?'mes':(sub==='at'||sub==='aa')?'at':(sub==='dc'||sub==='dcs')?'dc':'cr';
   if(at&&at!==navApp){ navApp=at; navApps=false; ar.hidden=false; }
   document.querySelector('.wrap').classList.toggle('noapp',!navApp&&approved()&&subOk()&&sub==='hm'&&started);
   var names={cr:'Contact Reporter',at:'Attendance Tracker',mes:'MES',dc:'Digital Card'};
@@ -2662,8 +2663,8 @@ function appsArrow(){}
 function atHost(){ return { uid:function(){ return uid; }, acc:myAcc, myPhone:myPh, effFor:function(id){ var u=users[id]; return effAcc(id,u&&u.ph)||Object.assign({},ACC_BASE,{own:false,held:[]}); }, roleCfg:accRole, accCfg:accCfg, rolesHeld:rolesHeld,
   accSave:async function(patch){ var ok=await putDoc('cr/settings',{acc:patch}); if(ok){ var dmm=function(a,b){ var r=Object.assign({},a); Object.keys(b).forEach(function(k){ var v=b[k]; if(v===null) delete r[k]; else if(v&&typeof v==='object'&&!Array.isArray(v)) r[k]=dmm(r[k]&&typeof r[k]==='object'?r[k]:{},v); else r[k]=v; }); return r; }; settings=Object.assign({},settings,{acc:dmm(accCfg(),patch)}); syncAcc(); } return ok; },
   syncAcc:syncAcc, openHub:function(){ appGo('aa'); }, exitHub:function(){ appGo('cr'); }, appOn:appOn, dcOn:dcOn, setDc:async function(on){ var ok=await putDoc('cr/settings',{dcard:{on:on}}); if(ok) settings=Object.assign({},settings,{dcard:Object.assign({},dcCfg(),{on:on})}); return ok; }, allUsers:function(){ return userList().map(function(it){ return {id:it[0],n:it[1].n,ph:it[1].ph||'',st:it[1].st}; }); }, approve:async function(id){ var u=users[id]; if(!u) return false; var pt={st:'ok'}; if(subsOn()&&!(Number(u.ex)>Date.now())) pt.ex=Date.now()+(Number(settings.trial)||0)*DAY; return aprPut(id,pt); }, webUrl:function(){ return 'https://oxygenplanterium-bit.github.io/Contact-Reporter/'; }, contacts:function(){ var o=[], seen={}; Object.keys(groups||{}).forEach(function(g){ var ct=(groups[g]||{}).ct||{}; Object.keys(ct).forEach(function(id){ var c=ct[id]; if(c&&c.n&&!seen[id]){ seen[id]=1; o.push({id:id,n:c.n,ph:c.p||'',bc:c.bc||''}); } }); }); return o; }, dlg:dlg, openDlg:openDlg, isOwner:function(){ return accountOwner||isOwner; }, name:callerName, brand:brandName, toast:toast, PDF:PDF, savePdf:savePdf, waShare:waShare,
-  list:async function(p,fresh){ var ck='u'+uid+'|'+p, cached=null; if(/^cr\/(att|atw|atq|atc)\//.test(p)){ try{ cached=ccMem[ck]||atSnapGet(ck)||await Promise.race([ccGet(ck),new Promise(function(res){ setTimeout(function(){ res(null); },800); })]); }catch(e){} if(cached) ccMem[ck]=cached; }
-    var net=function(){ return db.list(p).then(function(l){ if(/^cr\/(att|atw|atq|atc)\//.test(p)){ ccMem[ck]=l; atSnapSet(ck,l); ccSet(ck,l); } return obOverlay(p,listToMap(l,p)); }); };
+  list:async function(p,fresh){ var ck='u'+uid+'|'+p, cached=null; if(/^cr\/(att|atw|atq|atc|trk)\//.test(p)){ try{ cached=ccMem[ck]||atSnapGet(ck)||await Promise.race([ccGet(ck),new Promise(function(res){ setTimeout(function(){ res(null); },800); })]); }catch(e){} if(cached) ccMem[ck]=cached; }
+    var net=function(){ return db.list(p).then(function(l){ if(/^cr\/(att|atw|atq|atc|trk)\//.test(p)){ ccMem[ck]=l; atSnapSet(ck,l); ccSet(ck,l); } return obOverlay(p,listToMap(l,p)); }); };
     if(cached){ var cm=obOverlay(p,listToMap(cached,p)); net().then(function(m){ if(fresh&&JSON.stringify(m)!==JSON.stringify(cm)) fresh(m); }).catch(function(){}); return cm; }
     return net(); },
   syncInfo:function(){ return {off:!navigator.onLine,pend:obAtwCount()}; }, put:putDoc, del:delDoc,
@@ -2673,10 +2674,11 @@ function atHost(){ return { uid:function(){ return uid; }, acc:myAcc, myPhone:my
   setOpts:async function(a){ var ok=await putDoc('cr/settings',{att:{opts:a}}); if(ok) attOvr=a; return ok; } }; }
 function viewAt(body){ window.__atPg='at'; var w=mk('div'); body.append(w); if(!ATm) ATm=window.Attendance(atHost()); ATm.mount(w); }
 function viewAa(body){ window.__atPg='at'; var w=mk('div'); body.append(w); if(!ATm) ATm=window.Attendance(atHost()); ATm.mount(w,{hub:true}); }
-/* apps still to be built: the Owner sees their buttons, each opens a Coming Soon screen */
-var SOON=[['gt','Growth Tracker'],['rt','Renewal Tracker'],['gg','Go Green Tracker'],['dn','Dance Card']], soonApp='gt';
-function viewSoon(body){ var n=SOON.filter(function(a){ return a[0]===soonApp; })[0][1], c=mk('div'); c.style.cssText='border:1px solid var(--line,#ccc);border-radius:14px;background:var(--card,#fff);padding:32px 16px;text-align:center'; var h=mk('h2','',n); h.style.margin='0 0 8px'; c.append(h,mk('div','pmeta','Coming Soon')); body.append(c); }
-function soonGo(k){ try{ document.activeElement.blur(); }catch(e){} soonApp=k; navApp=''; navApps=true; window.__dcPg=''; window.__atPg=''; sub='soon'; sig=''; render(); navDraw(); try{ window.scrollTo(0,0); }catch(e){} }
+/* the four trackers: the Owner sees their buttons */
+var SOON=[['gt','Growth Tracker'],['rt','Renewal Tracker'],['gg','Go Green Tracker'],['dn','Dance Card']], soonApp='gt', TRKm=null;
+function trk(){ if(!TRKm){ var h=atHost(); h.navDraw=navDraw; h.pdf=mesHost().pdf; TRKm=window.Trackers(h); } return TRKm; }
+function viewSoon(body){ window.__atPg='trk-'+soonApp; var w=mk('div'); body.append(w); trk().mount(w,soonApp); }
+function soonGo(k){ try{ document.activeElement.blur(); }catch(e){} soonApp=k; navApp=k; navApps=false; window.__dcPg=''; window.__atPg=''; trk().home(k); sub='soon'; sig=''; render(); navDraw(); try{ window.scrollTo(0,0); }catch(e){} }
 function viewMes(body){ window.__atPg='mes'; var w=mk('div'); body.append(w); if(!MESm) MESm=window.Mes(mesHost()); MESm.mount(w); }
 var MESm=null, mesSeen={}, mesAt=0;
 function mesHost(){ var h=atHost(); h.fn=function(body){ return window.crFn?window.crFn('mes-push',body):Promise.reject(new Error('off')); }; h.openMes=function(){ sub='mes'; sig=''; render(); try{ window.scrollTo(0,0); }catch(e){} }; h.usersPh=function(){ return okUsers().map(function(it){ return [it[0],it[1].n,it[1].ph||'']; }); }; h.file=saveFile;
