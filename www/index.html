@@ -957,7 +957,8 @@ function logSub(){
 }
 /* ---------- PDF library ---------- */
 var pdfLib={}, sentLog={}, policyLog={}, sentOpen={}, pdfSel='';
-function pdfList(){ try{ dcEnsure(); }catch(e){} var vk=dcKey(), vd=pdfGet(vk); return Object.keys(pdfLib).filter(function(k){ return pdfLib[k]&&pdfLib[k].u&&(pdfLib[k].ch||'r')===curCh; }).map(function(k){ return [k,pdfLib[k]]; }).concat(vd&&!pdfLib[vk]?[[vk,vd]]:[]).sort(function(a,b){ return (a[1].t||'').localeCompare(b[1].t||''); }); }
+var BUILTIN={bni1:{t:'Benefits Of Joining BNI',u:'files/benefits-of-joining-bni.pdf',fl:1,bi:1},bni4:{t:'Benefits Of Joining BNI - 4 Languages',u:'files/benefits-of-joining-bni-4-languages.pdf',fl:1,bi:1}};
+function pdfList(){ try{ dcEnsure(); }catch(e){} var vk=dcKey(), vd=pdfGet(vk); return Object.keys(pdfLib).filter(function(k){ return pdfLib[k]&&pdfLib[k].u&&(pdfLib[k].ch||'r')===curCh; }).map(function(k){ return [k,pdfLib[k]]; }).concat(vd&&!pdfLib[vk]?[[vk,vd]]:[]).concat(Object.keys(BUILTIN).map(function(k){ return [k,BUILTIN[k]]; })).sort(function(a,b){ return (a[1].t||'').localeCompare(b[1].t||''); }); }
 function pdfCur(){ var g=pdfSel&&pdfGet(pdfSel); return g&&g.u?g:null; }
 var pdfBuf={};
 function imgToPdf(buf,title,type){ return new Promise(function(res,rej){
@@ -993,7 +994,7 @@ function sentToday(fid,cid){ var e=sentLog[fid]&&sentLog[fid][cid]; return e&&e.
 var sentDay=todayKey(); setInterval(function(){ var t=todayKey(); if(t!==sentDay){ sentDay=t; sig=''; try{ render(); }catch(e){} } },30000);
 function pdfPrefetch(id){ var d=pdfGet(id); if(d&&d.lk&&d.u){ pdfSt[d.u]='ready'; return; } if(!d||!d.u||pdfBuf[d.u]||pdfSt[d.u]==='busy') return; pdfSt[d.u]='busy'; fetch(d.u).then(function(r){ if(!r.ok) throw 0; return r.arrayBuffer(); }).then(function(b){ var e=pdfExt(d.u); if(e==='pdf'&&d.fl){ pdfBuf[d.u]=b; return; } if(e==='pdf'){ return pdfWrap(b,d.t||'File').then(function(u8){ pdfBuf[d.u]=u8.buffer.slice(u8.byteOffset,u8.byteOffset+u8.byteLength); },function(){ toast('Could not put this PDF in the report layout. Try uploading it again.',4500); }); } return imgToPdf(b,d.t||'Image',e==='png'?'image/png':e==='webp'?'image/webp':'image/jpeg').then(function(u8){ pdfBuf[d.u]=u8.buffer; }); }).then(function(){ pdfSt[d.u]=pdfBuf[d.u]?'ready':'fail'; pdfNote(); },function(){ pdfSt[d.u]='fail'; pdfNote(); }); }
 function pdfNote(){ var n=document.getElementById('pdfNote'); if(n) n.textContent=pdfNoteText(); }
-function pdfNoteText(){ var d=pdfCur(); if(!d) return 'Choose a file and the WhatsApp button on every contact will send it.'; var s=pdfSt[d.u]; return s==='ready'?(d.lk?'Ready. Tap Send File on a contact and the form link opens in WhatsApp for that contact.':'Ready. Tap Send File on a contact, choose WhatsApp, then the contact.'):s==='fail'?'Could not prepare this file. Check your internet and choose it again.':'Getting the file ready...'; }
+function pdfNoteText(){ var d=pdfCur(), pr=sub==='pr', who=pr?'prospect':'contact'; if(!d) return pr?'Choose a file and tap Send File on a prospect.':'Choose a file and the WhatsApp button on every contact will send it.'; var s=pdfSt[d.u]; return s==='ready'?(d.lk?'Ready. Tap Send File on a '+who+' and the '+(d.web?'':'form ')+'link opens in WhatsApp for that '+who+'.':'Ready. Tap Send File on a '+who+', choose WhatsApp, then the '+who+'.'):s==='fail'?'Could not prepare this file. Check your internet and choose it again.':'Getting the file ready...'; }
 async function pdfShare(id){
   var d=pdfGet(id); if(!d||!d.u) return; if(d.lk){ await pdfSend(d,''); return; } toast('Getting the file ready...',2500);
   pdfPrefetch(id); for(var i=0;i<40&&!pdfBuf[d.u]&&pdfSt[d.u]!=='fail';i++) await new Promise(function(r){ setTimeout(r,250); });
@@ -1002,6 +1003,7 @@ async function pdfShare(id){
 }
 async function lkSend(d,phone,nm){
   if(d.vc){ var vm='Hello'+(nm?' '+String(nm).slice(0,40):'')+', this is my Digital Visiting Card: '+d.u; if(phone){ var va=document.createElement('a'); va.href='https://wa.me/'+phone+'?text='+encodeURIComponent(vm); va.target='_blank'; va.rel='noopener'; va.style.display='none'; document.body.append(va); va.click(); setTimeout(function(){ va.remove(); },500); return true; } if(navigator.share){ try{ await navigator.share({title:d.t||'Digital Card',text:vm}); return true; }catch(e){ return false; } } try{ await navigator.clipboard.writeText(vm); toast('Link copied. Paste it in WhatsApp.'); return true; }catch(e){ prompt('Copy this link:',vm); return true; } }
+  if(d.web){ var wm='BNIHDB - '+(d.t||'Link')+': '+d.u; if(phone){ var wl=document.createElement('a'); wl.href='https://wa.me/'+phone+'?text='+encodeURIComponent(wm); wl.target='_blank'; wl.rel='noopener'; wl.style.display='none'; document.body.append(wl); wl.click(); setTimeout(function(){ wl.remove(); },500); return true; } if(navigator.share){ try{ await navigator.share({title:d.t||'Link',text:wm}); return true; }catch(e){ return false; } } try{ await navigator.clipboard.writeText(wm); toast('Link copied. Paste it in WhatsApp.'); return true; }catch(e){ prompt('Copy this link:',wm); return true; } }
   var lu=d.u; try{ var lu2=new URL(d.u); if(!accountOwner&&uid) lu2.searchParams.set('u',String(uid).replace(/-/g,'').slice(0,8).toLowerCase()); if(nm) lu2.searchParams.set('n',String(nm).slice(0,60)); lu=lu2.toString(); }catch(e){}
   var msg='BNIHDB - '+(d.t||'Link')+' - please add your contacts here: '+lu;
   if(phone){ var a=document.createElement('a'); a.href='https://wa.me/'+phone+'?text='+encodeURIComponent(msg); a.target='_blank'; a.rel='noopener'; a.style.display='none'; document.body.append(a); a.click(); setTimeout(function(){ a.remove(); },500); return true; }
@@ -1039,7 +1041,7 @@ function pdfPicker(parent){
   hd.addEventListener('click',function(){
     var set=function(id){ pdfSel=id; try{ if(id) localStorage.setItem('crPdfSel',id); else localStorage.removeItem('crPdfSel'); }catch(e){} if(id) pdfPrefetch(id); sig=''; render(); };
     listWin('Files To Share',[{label:'None',on:!pdfCur(),pick:function(){ set(''); }}].concat(l.map(function(it){
-      var sb=iconBtn('Share file',IC_SHARE,function(){ msStart(it[0]); },'#fff'); sb.className+=' pdfshare'; sb.style.cssText+=';width:48px;height:44px;background:#1F4D36;border-radius:8px;flex:0 0 48px;margin:4px 0'; sb.querySelector('svg').setAttribute('width','22'); sb.querySelector('svg').setAttribute('height','22');
+      var sb=iconBtn('Share file',IC_SHARE,function(){ if(sub==='pr') pdfShare(it[0]); else msStart(it[0]); },'#fff'); sb.className+=' pdfshare'; sb.style.cssText+=';width:48px;height:44px;background:#1F4D36;border-radius:8px;flex:0 0 48px;margin:4px 0'; sb.querySelector('svg').setAttribute('width','22'); sb.querySelector('svg').setAttribute('height','22');
       return {label:fname(it),on:pdfSel===it[0],side:sb,pick:function(){ set(it[0]); }}; }))); });
   c.append(hd);
   var pn=mk('p','pmeta',pdfNoteText()); pn.id='pdfNote'; pn.style.color='#1d4a78'; c.append(pn);
@@ -1091,7 +1093,7 @@ function sentLogCard(body){
 }
 function pdfLibCard(body){
   var c=mk('div','card'); c.style.cssText='display:flex;flex-direction:column;gap:8px;margin-top:10px';
-  var th=mk('div'); th.style.cssText='display:flex;align-items:center;justify-content:space-between;gap:10px'; var canAdd=acOk('pdf'); th.append(mk('b',null,canAdd?'Add PDF Or JPG Files':'Uploaded Files'));
+  var th=mk('div'); th.style.cssText='display:flex;align-items:center;justify-content:space-between;gap:10px'; var canAdd=acOk('pdf'); th.append(mk('b',null,canAdd?'Add PDF, Link Or Image':'Uploaded Files'));
   var swl=mk('label','sw'), swi=document.createElement('input'); swi.type='checkbox'; swi.checked=libShow; swi.setAttribute('role','switch'); swi.setAttribute('aria-label','Show files list'); swl.style.cssText+=';margin:0;gap:8px;flex:0 0 auto'; swl.append(swi,document.createElement('i'));
   swi.addEventListener('change',function(){ try{ swi.blur(); document.activeElement.blur(); }catch(e){} libShow=swi.checked; try{ localStorage.setItem('crLibShow',libShow?'1':'0'); }catch(e){} sig=''; render(); });
   th.append(swl); c.append(th);
@@ -1101,13 +1103,13 @@ function pdfLibCard(body){
   body.append(c);
 }
 function pdfLibSection(c0,chId,title,canAdd){
-  var items=pdfList().filter(function(it){ return !it[1].vc&&(it[1].ch||'r')===chId; });
+  var items=pdfList().filter(function(it){ return !it[1].vc&&(it[1].bi||(it[1].ch||'r')===chId); });
   var c=mk('div'); c.style.cssText='display:flex;flex-direction:column;gap:8px;padding:10px;border:1px solid #6fa8dc;border-radius:12px;background:rgba(255,255,255,.35);margin-top:4px';
   if(!canAdd&&!items.length) return;
   c.append(mk('b',null,title));
   items.forEach(function(it){ var id=it[0], d=it[1], r=mk('div','sline'); r.style.cssText='display:flex;align-items:center;justify-content:space-between;gap:8px;border-top:1px solid var(--line);padding-top:6px';
-    var nm=mk('span',null,d.t||'PDF'); nm.style.cssText='flex:1;min-width:0;overflow-wrap:anywhere'; r.append(nm);
-    var dl=btn('Delete',function(){},'danger'); dl.addEventListener('click',function(){ arm(dl,'pdf'+id,'Delete',async function(){ try{ var f=await window.claude.use('files'); if(d.p) await f.remove(d.p); }catch(e){} var pt={l:{}}; pt.l[id]=null; if(await putDoc('cr/pdfs',pt,{l:{}})){ if(pdfSel===id){ pdfSel=''; try{ localStorage.removeItem('crPdfSel'); }catch(e){} } toast('File deleted'); } }); }); var shb=iconBtn('Share file',IC_SHARE,function(){ pdfShare(id); },'var(--ink)'); shb.style.width='40px'; shb.style.height='40px'; shb.style.border='1px solid var(--line)'; var gp=mk('div'); gp.style.cssText='display:flex;align-items:center;gap:8px;flex:none'; var edb=iconBtn('Edit',IC_EDIT,function(){ pdfEditDlg(id,d); },'var(--ink)'); edb.style.width='40px'; edb.style.height='40px'; edb.style.border='1px solid var(--line)'; if(canAdd) gp.append(edb,shb,dl); else gp.append(shb); r.append(gp); c.append(r); });
+    var nm=mk('span',null,d.t||'PDF'); if((d.bi||d.web)&&!(window.Capacitor&&window.Capacitor.isNativePlatform&&window.Capacitor.isNativePlatform())){ nm=mk('a',null,d.t); nm.href=d.u; nm.target='_blank'; nm.rel='noopener'; nm.style.color='var(--ink)'; nm.style.textDecoration='underline'; } nm.style.cssText+=';flex:1;min-width:0;overflow-wrap:anywhere'; r.append(nm);
+    var dl=btn('Delete',function(){},'danger'); dl.addEventListener('click',function(){ arm(dl,'pdf'+id,'Delete',async function(){ try{ var f=await window.claude.use('files'); if(d.p) await f.remove(d.p); }catch(e){} var pt={l:{}}; pt.l[id]=null; if(await putDoc('cr/pdfs',pt,{l:{}})){ if(pdfSel===id){ pdfSel=''; try{ localStorage.removeItem('crPdfSel'); }catch(e){} } toast('File deleted'); } }); }); var shb=iconBtn('Share file',IC_SHARE,function(){ pdfShare(id); },'var(--ink)'); shb.style.width='40px'; shb.style.height='40px'; shb.style.border='1px solid var(--line)'; var gp=mk('div'); gp.style.cssText='display:flex;align-items:center;gap:8px;flex:none'; var edb=iconBtn('Edit',IC_EDIT,function(){ pdfEditDlg(id,d); },'var(--ink)'); edb.style.width='40px'; edb.style.height='40px'; edb.style.border='1px solid var(--line)'; if(canAdd&&!d.bi) gp.append(edb,shb,dl); else gp.append(shb); r.append(gp); c.append(r); });
   var ti=document.createElement('input'); ti.type='text'; ti.placeholder='Name for this file'; ti.autocomplete='off'; ti.maxLength=60;
   var fi=document.createElement('input'); fi.type='file'; fi.accept='application/pdf,image/jpeg,image/png,image/webp,.pdf,.jpg,.jpeg,.png,.webp';
   fi.style.display='none';
@@ -1122,7 +1124,13 @@ function pdfLibSection(c0,chId,title,canAdd){
     up.disabled=false; up.textContent='Upload File'; },'primary');
   fi.addEventListener('change',function(){ if(fi.files&&fi.files[0]) up.click(); });
   if(!canAdd){ c0.append(c); return; }
-  c.append(ti,fi,up); c0.append(c);
+  var li=document.createElement('input'); li.type='url'; li.placeholder='Or paste a link (https://...)'; li.autocomplete='off'; li.autocapitalize='off'; li.maxLength=600; li.className='pdflink';
+  var al=btn('Add Link',async function(){
+    var t=cleanName(ti.value); if(!t){ toast('Type the name for this link first'); try{ ti.focus(); }catch(e){} return; }
+    var v=li.value.trim(); if(v&&!/^[a-z][a-z0-9+.-]*:/i.test(v)) v='https://'+v; var ok=false; try{ var x=new URL(v); ok=/^https?:$/.test(x.protocol)&&x.hostname.indexOf('.')>0; v=x.href; }catch(e){}
+    if(!ok){ toast('Paste a web link, for example https://bni.com'); return; }
+    al.disabled=true; var pt={l:{}}; pt.l['p'+Date.now().toString(36)]={t:t,u:v,lk:1,web:1,at:Date.now(),ch:chId}; if(await putDoc('cr/pdfs',pt,{l:{}})){ toast('Link added'); ti.value=''; li.value=''; } al.disabled=false; },'primary');
+  c.append(ti,fi,up,li,al); c0.append(c);
 }
 /* ---------- dialer ---------- */
 var CALL_KEY='crCallPend';
@@ -2769,7 +2777,7 @@ function dcUrl(code){ return ced().url(code); }
 function dcKey(){ return 'dc'+String(uid||'').replace(/-/g,'').slice(0,12); }
 var dcUid=null;
 function dcEnsure(){ if(dcUid!==uid){ dcUid=uid; dcMine=null; dcTried=false; } if(dcTried||!window.crCards||!dcAllowed()) return; dcTried=true; window.crCards.mine().then(function(r){ dcMine=r; sig=''; try{ render(); }catch(e){} },function(){ dcMine=null; }); }
-function pdfGet(k){ if(pdfLib[k]) return pdfLib[k]; if(k===dcKey()&&dcMine&&dcMine.code&&dcMine.live!==false&&dcAllowed()) return {t:'My Digital Card',u:dcUrl(dcMine.code),lk:1,vc:1}; return null; }
+function pdfGet(k){ if(BUILTIN[k]) return BUILTIN[k]; if(pdfLib[k]) return pdfLib[k]; if(k===dcKey()&&dcMine&&dcMine.code&&dcMine.live!==false&&dcAllowed()) return {t:'My Digital Card',u:dcUrl(dcMine.code),lk:1,vc:1}; return null; }
 function pdfTitle(fid){ var d=pdfGet(fid); if(d) return d.t; return String(fid).indexOf('dc')===0?'Digital Visiting Card':'Deleted file'; }
 function dcHelpTxt(){ return ['Gives chosen people a Digital Visiting Card they can share with their contacts.','Switch it ON, then choose who gets it: Users, Super Users, Captains, or Everyone. Switch it OFF and the whole feature disappears for everyone, and every card link stops opening.','Each person designs their own card from Settings, then shares the link from the card or from Files To Share.','Cards And NFC lists every card. There you can switch one card off, and write each person card link onto an NFC card (Chrome on an Android phone).','Before first use run docs/DIGITAL_CARD.sql once in the Supabase SQL Editor.']; }
 function dcOwnerCard(body){
@@ -3270,7 +3278,7 @@ function viewHm(body){
 }
 function viewPr(body){
   if(prosUid!==uid){ prosUid=uid; prosRows=null; prosCalls={}; prosMine={}; prosAt=0; }
-  var pcb=mk('div'); pcb.id='prosCards'; pcb.style.cssText='margin:0 0 10px'; body.append(pcb); prosPaint();
+  var pcb=mk('div'); pcb.id='prosCards'; pcb.style.cssText='margin:0 0 10px'; try{ pdfPicker(body); }catch(er){} body.append(pcb); prosPaint(); try{ pdfLibCard(body); }catch(er){}
   if(Date.now()-prosAt>20000) prosRefresh();
   var sp=mk('div'); sp.style.height='64px'; body.append(sp);
 }
@@ -3712,7 +3720,10 @@ function prosPaint(){
     var ac=mk('div','two'); ac.style.marginTop='8px';
     var cb=mk('button','prpick prcall'); cb.type='button'; cb.innerHTML=PROS_PH; hit(cb,'c'+x.id); cb.addEventListener('click',function(){ prosCall(x); });
     var wa=mk('a','prpick prwa','WhatsApp'); wa.href='https://wa.me/'+vcfTel(e.p).replace('+',''); wa.target='_blank'; wa.rel='noopener'; hit(wa,'w'+x.id);
-    ac.append(cb,wa); c.append(ac); if(!open) c.append(callRow());
+    ac.append(cb,wa); c.append(ac);
+    if(pdfCur()){ var sf=mk('button','prpick prsend','Send File'); sf.type='button'; sf.style.cssText='width:100%;margin-top:8px'; sf.addEventListener('click',function(){ var fid=pdfSel, pd=pdfCur(), n=vcfTel(e.p).replace('+',''); if(!pd) return; if(n.length===10) n='91'+n; if(!n){ toast('This prospect has no phone number.'); return; }
+      pdfSend(pd,n,e.n).then(function(ok){ if(!ok||window.crPreview) return; var e0={at:Date.now(),by:callerName(),u:uid,n:e.n}, pt={}; pt[x.id]=e0; putDoc('cr/sent/'+fid,pt,{}); }); }); c.append(sf); }
+    if(!open) c.append(callRow());
     if(open){ var eb=btn('Edit',function(){ prosEdit(x,prosPaint); },''); eb.style.cssText+=';min-height:34px;margin:0'; var er=mk('div','practs'); er.append(eb);
       if(isOwner&&!window.crPreview) er.append(prosDelBtn(x));
       c.append(er); }
