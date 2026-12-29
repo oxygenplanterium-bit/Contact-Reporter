@@ -471,7 +471,7 @@ dialog:not(.fpick):not(.pickdlg){max-height:calc(100vh - 48px);max-height:calc(1
 dialog:not(.fpick):not(.pickdlg) .dbody,#dlgSub .dbody{max-height:calc(100vh - 52px);max-height:calc(100dvh - 2*max(env(safe-area-inset-top,0px) + 36px,env(safe-area-inset-bottom,0px)) - 4px)}
 /* Conversation Options: name on one line, buttons in a row under it */
 #dlgCoM .dbody>div{flex-wrap:wrap;flex:none}#dlgCoM .dbody>div>div{flex:1 1 100%!important;padding:2px 2px 4px}#dlgCoM .dbody>div>button{flex:1 1 0!important;min-width:0!important;min-height:38px;white-space:nowrap;margin:0}
-.cohead{margin:0 0 8px;font-size:.95rem;border-bottom:2px solid var(--line);padding-bottom:4px}
+.dbody h3.cohead{margin:0 0 8px;font-size:.95rem;text-align:center;background:#1F4D36!important;color:#F4EBD0!important;border-radius:10px;padding:9px 12px}
 .coside{display:grid;grid-template-columns:1fr 1fr;gap:6px;flex:1 1 100%}.coside .btn{margin:0;min-height:36px}.coside .btn[aria-pressed="true"]{background:#1F4D36!important;color:#F4EBD0!important;border-color:#1F4D36!important;font-weight:800}
 #dlgCoM .dbody>div.cofoot{position:sticky;bottom:-16px;z-index:2;display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:0 -16px -16px;padding:10px 16px 14px;background:var(--card);border-top:1px solid var(--line)}
 #dlgCoM .dbody>div.cofoot>button{min-height:46px}
@@ -1123,7 +1123,7 @@ function outcomeUI(os,nx,er,tx){
   var OC={spoke:'#2a78d6',noans:'#eb6834',busy:'#1baf7a',wrong:'#eda100',off:'#e0457b',cb:'#7c5cc4'}, obs={};
   function dayPlus(n){ var t=new Date(); t.setDate(t.getDate()+n); return dayKey(t.getTime()); }
   var CL=coList(), PR=CL.map(function(x){ return x.t; }), PC=CL.map(function(x){ return x.c; }), rs=mk('div'), rb=[], grid={};
-  [['me','Me'],['them','Contact']].forEach(function(v){ if(!CL.some(function(x){ return x.s===v[0]; })) return; var g=mk('div'); g.style.cssText='display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px'; grid[v[0]]=g; rs.append(mk('h3','cohead',v[1]),g); });
+  [['me','My Conversation'],['them','Contact\'s Conversation']].forEach(function(v){ if(!CL.some(function(x){ return x.s===v[0]; })) return; var g=mk('div'); g.style.cssText='display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px'; grid[v[0]]=g; rs.append(mk('h3','cohead',v[1]),g); });
   function rSync(){ rs.style.display=os.value==='spoke'?'block':'none'; var ln=tx?tx.value.split('\n').map(function(z){ return z.trim(); }):[]; rb.forEach(function(b,i){ var on=os.value==='spoke'&&ln.map(coBare).indexOf(PR[i])>0; b.setAttribute('aria-pressed',on); b.style.background=on?PC[i]:'transparent'; b.style.color=on?'#fff':'var(--ink)'; }); }
   function lbl(k){ return (CALL_OUT.filter(function(x){ return x[0]===k; })[0]||[0,''])[1]; }
   function isLbl(v){ return CALL_OUT.some(function(x){ return x[1]===v; }); }
