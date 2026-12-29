@@ -478,6 +478,8 @@ dialog:not(.fpick):not(.pickdlg) .dbody,#dlgSub .dbody{max-height:calc(100vh - 5
 @media (min-width:700px){#dlgCoM .dbody>div.cofoot{bottom:-22px;margin:0 -22px -22px;padding:12px 22px 18px}}
 /* compact contact names stay readable in dark mode */
 html.hd10[data-theme="dark"] .pkbox .lrow:not(#a),html.hd10[data-theme="dark"] .pkbox .lrow:not(#a) :not(.btn):not(.btn *):not(input):not(select){color:var(--ink)!important}
+html.hd10[data-theme="dark"] label.f:has(>input.dtsm)>span:first-child{color:var(--ink)!important}
+html.hd10[data-theme="light"] #body .rcdim.pmeta{color:#3D5045!important}
 </style></head><body>
 <div class="wrap">
   <div class="hdrbox"><div class="brand"><img src="icon-192.png" alt="" id="brandLogo"><div class="btxt"><h1 id="brandTitle">Contact Reporter</h1><p class="pmeta" id="brandTag" hidden></p></div><div class="whorow"><p class="pmeta" id="who"></p><button class="btn small" id="themeBtn" type="button" aria-label="Switch dark or light mode"></button><button class="btn small" id="helpBtn" type="button" aria-label="Help for this screen">Help</button></div></div>
@@ -1133,7 +1135,7 @@ function outcomeUI(os,nx,er,tx){
     rest=rest.filter(function(z){ var q=z.trim(); return AV.indexOf(q)<0&&(k==='spoke'||PR.indexOf(coBare(q))<0); });
     if(k!=='spoke'&&!rest.length) rest=[AU[k]];
     tx.value=L+(rest.length?'\n'+rest.join('\n'):''); }
-  PR.forEach(function(t,i){ var b=mk('button','btn',t); b.type='button'; b.style.cssText='min-height:44px;border-radius:12px;font-size:.85rem;font-weight:700;border:2px solid '+PC[i]+';padding:4px 10px;width:100%;white-space:normal;line-height:1.2;text-align:center'+(CL[i].w?';grid-column:1 / -1':''); b.addEventListener('click',function(){ if(!tx) return; try{ document.activeElement.blur(); }catch(e){} var ln=String(tx.value||'').replace(/\s+$/,'').split('\n'), rest=(ln.length&&isLbl(ln[0].trim()))?ln.slice(1):ln; rest=rest.filter(function(z){ return z.trim()&&['Will Call Back Again','Will Check The Number And Call Again'].indexOf(z.trim())<0; }); var at=rest.map(function(z){ return coBare(z.trim()); }).indexOf(t); if(at>=0) rest.splice(at,1); else rest.push(coLine(CL[i])); os.value='spoke'; tx.value=lbl('spoke')+(rest.length?'\n'+rest.join('\n'):''); er.textContent=''; rSync(); }); rb.push(b); grid[CL[i].s].append(b); });
+  PR.forEach(function(t,i){ var b=mk('button','btn',t); b.type='button'; b.style.cssText='min-height:44px;border-radius:12px;font-size:.85rem;font-weight:700;border:2px solid '+PC[i]+';padding:4px 10px;width:100%;white-space:normal;line-height:1.2;text-align:center'+(CL[i].w?';grid-column:1 / -1':''); b.addEventListener('click',function(){ if(!tx) return; try{ document.activeElement.blur(); }catch(e){} var ln=String(tx.value||'').replace(/\s+$/,'').split('\n'), rest=(ln.length&&isLbl(ln[0].trim()))?ln.slice(1):ln; rest=rest.filter(function(z){ return z.trim()&&['Will Call Back Again','Will Check The Number And Call Again'].indexOf(z.trim())<0; }); var at=rest.map(function(z){ return coBare(z.trim()); }).indexOf(t); if(at>=0) rest.splice(at,1); else rest.push(coLine(CL[i])); os.value='spoke'; tx.value=lbl('spoke')+(rest.length?'\n'+rest.join('\n'):''); er.textContent=''; rSync(); if(at<0&&/prospect/i.test(t)) prosEdit(null); }); rb.push(b); grid[CL[i].s].append(b); });
   if(tx&&os.value&&!tx.value.trim()) setFirst(os.value);
   if(tx) tx.addEventListener('input',rSync);
   function oSync(){ rSync(); CALL_OUT.forEach(function(x){ var on=os.value===x[0], bt=obs[x[0]]; bt.setAttribute('aria-pressed',on); bt.style.background=on?OC[x[0]]:'transparent'; bt.style.color=on?'#fff':'var(--ink)'; bt.style.borderColor=OC[x[0]]; }); }
@@ -3221,6 +3223,7 @@ function viewHm(body){
   try{ recogCard(body); }catch(er){}
   try{ var fcd=mk('div','card'); fcd.style.cssText='display:flex;flex-direction:column;gap:8px;padding:10px 12px;margin-top:8px'; formsCard(fcd); body.append(fcd); }catch(er){}
   if(!body.children.length) body.append(emptyBox('\u2728','All Clear','Nothing needs your attention right now.'));
+  var prb=btn('Prospects',prosList,'primary'); prb.id='prosBtn'; prb.style.cssText+=';width:100%;min-height:44px;font-weight:700;margin:0 0 8px'; body.prepend(prb);
 }
 function viewHome(body){
   var amEl=null, abEl=null;
@@ -3520,6 +3523,65 @@ function viewCs(body,only,ro){
     if(!ro) el.append(ac); body.append(el);
   });
   }
+/* ---------- prospects: kept in the call record of whoever adds them (cr/log/<day>/<user>, map "pr") ---------- */
+var PROS_RES=['Interested','Not Interested','Joined','Dropped'], prosRows=null;
+function prosEdit(x,done){
+  var r=dlg('dlgPros'), d=r[0], b=r[1], e=x?x.e:{};
+  b.append(mk('h2',null,x?'Edit Prospect':'Add Prospect'));
+  function inp(type,v,max){ var i=document.createElement('input'); i.type=type; i.value=v||''; if(max) i.maxLength=max; return i; }
+  var nm=inp('text',e.n,80), ph=inp('tel',e.p,20), cat=inp('text',e.cat,80), fu=inp('date',e.fu);
+  var all=ctAll(true);
+  function who(id,name){ var sl=document.createElement('select'), o0=mk('option',null,'Choose a contact'); o0.value=''; sl.append(o0);
+    all.forEach(function(it){ var g=it[1].g&&groups[it[1].g]?groups[it[1].g].n:'', o=mk('option',null,it[1].n+(g?' · '+g:'')); o.value=it[0]; o.dataset.n=it[1].n; sl.append(o); });
+    if(id&&!all.some(function(it){ return it[0]===id; })){ var k=mk('option',null,name||'Contact'); k.value=id; k.dataset.n=name||''; sl.append(k); }
+    sl.value=id||''; return sl; }
+  var rb=who(e.rb,e.rbn), sp=who(e.sp,e.spn);
+  var res=document.createElement('select'); PROS_RES.forEach(function(t){ var o=mk('option',null,t); o.value=t; res.append(o); }); res.value=e.res||'Interested';
+  var er=mk('p','pmeta'); er.style.color='var(--warn)';
+  var row=mk('div','two'), sv=mk('button','btn primary','Save Prospect'), cn=mk('button','btn','Cancel'); sv.type=cn.type='button'; row.append(sv,cn);
+  b.append(fld('Name',nm),fld('Phone Number',ph),fld('Category',cat),fld('Referred By',rb),fld('Sponsored By',sp),fld('Result',res),fld('Follow-Up Date',fu),er,row);
+  cn.addEventListener('click',function(){ d.close(); });
+  sv.addEventListener('click',once(async function(){
+    var n=cleanName(nm.value), p=ph.value.trim();
+    if(!n){ er.textContent='Write the name.'; return; }
+    if(p.replace(/\D/g,'').length<7){ er.textContent='Write the phone number.'; return; }
+    function nameOf(sl){ var o=sl.options[sl.selectedIndex]; return sl.value&&o?o.dataset.n||'':''; }
+    var id=x?x.id:callId(), ent={n:n,p:p,cat:cleanName(cat.value),rb:rb.value,rbn:nameOf(rb),sp:sp.value,spn:nameOf(sp),res:res.value,fu:fu.value,by:x?e.by:callerName(),sid:x?e.sid:uid,at:x?e.at:Date.now(),up:Date.now()};
+    var path=x?x.path:'cr/log/'+todayKey()+'/'+uid, m={}; m[id]=ent; sv.disabled=true;
+    var ok=await putDoc(path,{pr:m},{pr:m}); sv.disabled=false;
+    if(!ok) return;
+    if(prosRows) prosRows[id]={id:id,path:path,e:ent};
+    d.close(); toast('\u2713 Prospect saved'); if(done) done();
+  }));
+  openDlg(d);
+}
+async function prosLoad(){
+  var ck='u'+uid+'|cr/pros', l=null;
+  try{ l=await db.list('cr/log/','pr'); ccSet(ck,l); }catch(e){ try{ l=await ccGet(ck); }catch(e2){} if(!l) throw e; }
+  var docs=obOverlay('cr/log/',listToMap(l,'cr/log/')), out={};
+  Object.keys(docs).forEach(function(k){ var pr=(docs[k]||{}).pr||{}; Object.keys(pr).forEach(function(id){ var e=pr[id]; if(e&&e.n&&(!out[id]||(e.up||0)>(out[id].e.up||0))) out[id]={id:id,path:'cr/log/'+k,e:e}; }); });
+  return out;
+}
+function prosList(){
+  var r=dlg('dlgProsList'), d=r[0], b=r[1];
+  b.append(mk('h2',null,'Prospects'));
+  var cnt=mk('p','pmeta','Loading…'), lst=mk('div'); lst.style.cssText='display:flex;flex-direction:column;gap:8px';
+  var row=mk('div','two'), ad=mk('button','btn primary','Add Prospect'), cl=mk('button','btn','Close'); ad.type=cl.type='button'; row.append(ad,cl);
+  b.append(cnt,lst,row);
+  function fill(){
+    var all=Object.keys(prosRows||{}).map(function(k){ return prosRows[k]; }).sort(function(a,c){ return (c.e.at||0)-(a.e.at||0); });
+    cnt.textContent=all.length?'Total Prospects: '+all.length:'No prospects yet.'; lst.textContent='';
+    all.forEach(function(x){ var e=x.e, c=mk('div','card'); c.style.cssText='padding:10px 12px;display:flex;flex-direction:column;gap:3px;margin:0';
+      var nm=mk('strong',null,e.n+(e.cat?' · '+e.cat:'')); c.append(nm,mk('span',null,e.p),mk('span',null,'Result: '+e.res+(e.fu?' · Follow-Up: '+fmtIso(e.fu):'')));
+      if(e.rbn) c.append(mk('span',null,'Referred By: '+e.rbn)); if(e.spn) c.append(mk('span',null,'Sponsored By: '+e.spn));
+      c.append(mk('span',null,'Added By: '+(e.by||'Unknown')));
+      var eb=btn('Edit',function(){ prosEdit(x,fill); },''); eb.style.cssText+=';align-self:flex-start;min-height:34px;margin-top:4px'; c.append(eb); lst.append(c); });
+  }
+  ad.addEventListener('click',function(){ prosEdit(null,fill); });
+  cl.addEventListener('click',function(){ d.close(); });
+  openDlg(d);
+  prosLoad().then(function(m){ prosRows=m; fill(); }).catch(function(){ cnt.textContent='Could not load the prospects. Check the internet and try again.'; });
+}
 function logEdit(id,e){
   var isNew=!e, r=dlg('dlgLog'), d=r[0], b=r[1], k0=isNew?logKey:dayOf(id);
   b.append(mk('h2',null,isNew?'Add Log Entry':'Edit Log Entry'));
