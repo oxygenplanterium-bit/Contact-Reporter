@@ -515,6 +515,14 @@ html body .prbox :is(#_a#_b#_c,button.armed){background:#b3261e!important;color:
 #dlgPros label.f:has(>.prfu){display:flex;flex-direction:column;align-items:center;gap:6px}
 html body #dlgPros input.prfu{width:190px;max-width:100%;height:40px;min-height:40px;margin:0 auto;text-align:center}
 #dlgPros input.prfu::-webkit-date-and-time-value{text-align:center;margin:0 auto}
+.cobox{border:2px solid #1F4D36;border-radius:14px;padding:8px;margin-bottom:10px}
+.cobox>h3.cohead{margin-top:0!important}
+.cobox>div{margin-bottom:0!important}
+html body .prbox .prcalls :is(#_a#_b#_c,button.prdot){border:0;padding:0;min-height:28px;height:28px;min-width:28px;background:#1F4D36!important;color:#F4EBD0!important;cursor:pointer}
+.prbox .prres{margin-top:8px;border-top:1px solid var(--line);padding-top:6px;line-height:1.7}
+#dlgRes label.f:has(>.prfu){display:flex;flex-direction:column;align-items:center;gap:6px}
+html body #dlgRes input.prfu{width:190px;max-width:100%;height:40px;min-height:40px;margin:0 auto;text-align:center}
+#dlgRes input.prfu::-webkit-date-and-time-value{text-align:center;margin:0 auto}
 </style></head><body>
 <div class="wrap">
   <div class="hdrbox"><div class="brand"><img src="icon-192.png" alt="" id="brandLogo"><div class="btxt"><h1 id="brandTitle">Contact Reporter</h1><p class="pmeta" id="brandTag" hidden></p></div><div class="whorow"><p class="pmeta" id="who"></p><button class="btn small" id="setBtn" type="button" aria-label="Settings" title="Settings" hidden>Settings</button><button class="btn small" id="themeBtn" type="button" aria-label="Switch dark or light mode"></button><button class="btn small" id="helpBtn" type="button" aria-label="Help for this screen">Help</button></div></div>
@@ -1160,7 +1168,7 @@ function outcomeUI(os,nx,er,tx){
   var OC={spoke:'#2a78d6',noans:'#eb6834',busy:'#1baf7a',wrong:'#eda100',off:'#e0457b',cb:'#7c5cc4'}, obs={};
   function dayPlus(n){ var t=new Date(); t.setDate(t.getDate()+n); return dayKey(t.getTime()); }
   var CL=coList(), PR=CL.map(function(x){ return x.t; }), PC=CL.map(function(x){ return x.c; }), rs=mk('div'), rb=[], grid={};
-  [['me','My Conversation'],['them','Contact\'s Conversation']].forEach(function(v){ if(!CL.some(function(x){ return x.s===v[0]; })) return; var g=mk('div'); g.style.cssText='display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px'; grid[v[0]]=g; rs.append(mk('h3','cohead',v[1]),g); });
+  [['me','My Conversation'],['them','Contact\'s Conversation']].forEach(function(v){ if(!CL.some(function(x){ return x.s===v[0]; })) return; var g=mk('div'); g.style.cssText='display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px'; grid[v[0]]=g; var bx=mk('div','cobox'); bx.append(mk('h3','cohead',v[1]),g); rs.append(bx); });
   function rSync(){ rs.style.display=os.value==='spoke'?'block':'none'; var ln=tx?tx.value.split('\n').map(function(z){ return z.trim(); }):[]; rb.forEach(function(b,i){ var on=os.value==='spoke'&&ln.map(coBare).indexOf(PR[i])>0; b.setAttribute('aria-pressed',on); b.style.background=on?PC[i]:'transparent'; b.style.color=on?'#fff':'var(--ink)'; }); }
   function lbl(k){ return (CALL_OUT.filter(function(x){ return x[0]===k; })[0]||[0,''])[1]; }
   function isLbl(v){ return CALL_OUT.some(function(x){ return x[1]===v; }); }
@@ -3565,7 +3573,40 @@ function viewCs(body,only,ro){
   });
   }
 /* ---------- prospects: kept in the call record of whoever adds them (cr/log/<day>/<user>, map "pr") ---------- */
-var PROS_RES=['Interested','Not Interested','Joined','Dropped'], prosRows=null;
+var PROS_RES=['Interested','Not Interested','Shall Visit RO','Has Visited RO','Shall Make Payment On','Has Made Payment On','Joined','Dropped'], prosRows=null;
+function prosPays(r){ return /Payment On$/.test(r||''); }
+function prosResText(r,pd){ return r?r+(prosPays(r)&&pd?' '+fmtIso(pd):''):''; }
+function prosCallsOf(id){ return Object.keys(prosCalls).map(function(k){ return Object.assign({k:k},prosCalls[k]); }).filter(function(q){ return q.p===id; }).sort(function(a,c){ return a.t-c.t; }); }
+/* the prospect's result: the latest call's, unless the prospect was edited after that was chosen */
+function prosEff(x){ var l=prosCallsOf(x.id).filter(function(q){ return q.r; }), q=l[l.length-1]; return q&&(q.rt||0)>(x.e.up||0)?{res:q.r,pd:q.pd||''}:{res:x.e.res,pd:x.e.pd||''}; }
+/* a result list with its payment date, which shows only for the two payment results */
+function prosResFields(cur,pd,ph){
+  var sl=document.createElement('select'); if(ph){ var o0=mk('option',null,ph); o0.value=''; sl.append(o0); }
+  PROS_RES.forEach(function(t){ var o=mk('option',null,t); o.value=t; sl.append(o); }); sl.value=cur||'';
+  var dt=document.createElement('input'); dt.type='date'; dt.value=pd||''; dt.className='prfu prpay';
+  var l1=fld('Result',sl), l2=fld('Payment Date',dt);
+  function sync(){ l2.style.display=prosPays(sl.value)?'':'none'; } sl.addEventListener('change',sync); sync();
+  return {sel:sl,date:dt,els:[l1,l2]};
+}
+function prosResult(x,cid){
+  var q=prosCalls[cid]; if(!q) return;
+  var n=prosCallsOf(x.id).map(function(c){ return c.k; }).indexOf(cid)+1;
+  var r=dlg('dlgRes'), d=r[0], b=r[1];
+  b.append(mk('h2',null,'Result Of Call '+n),mk('p','pmeta',x.e.n+(x.e.cat?' · '+x.e.cat:'')));
+  var f=prosResFields(q.r,q.pd,'Choose A Result'), er=mk('p','pmeta'); er.style.color='var(--warn)';
+  var row=mk('div','two'), sv=mk('button','btn primary','Save Result'), lt=mk('button','btn','Later'); sv.type=lt.type='button'; row.append(sv,lt);
+  b.append(f.els[0],f.els[1],er,row);
+  lt.addEventListener('click',function(){ d.close(); });
+  sv.addEventListener('click',once(async function(){
+    var res=f.sel.value, pd=prosPays(res)?f.date.value:'';
+    if(!res){ er.textContent='Choose a result.'; return; }
+    if(prosPays(res)&&!pd){ er.textContent='Choose the payment date.'; return; }
+    var up={r:res,pd:pd,rt:Date.now()}, ent=Object.assign({},q,up), m={}, full={}; m[cid]=up; full[cid]=ent;
+    if(!await putDoc('cr/log/'+dayKey(q.t)+'/'+q.sid,{pc:m},{pc:full})) return;
+    prosCalls[cid]=ent; prosMine[cid]=ent; d.close(); toast('\u2713 Result saved'); prosPaint();
+  }));
+  openDlg(d);
+}
 function prosEdit(x,done){
   var r=dlg('dlgPros'), d=r[0], b=r[1], e=x?x.e:{};
   b.append(mk('h2',null,x?'Edit Prospect':'Add Prospect'));
@@ -3577,17 +3618,18 @@ function prosEdit(x,done){
     if(id&&!all.some(function(it){ return it[0]===id; })){ var k=mk('option',null,name||'Contact'); k.value=id; k.dataset.n=name||''; sl.append(k); }
     sl.value=id||''; return sl; }
   var rb=who(e.rb,e.rbn), sp=who(e.sp,e.spn);
-  var res=document.createElement('select'); PROS_RES.forEach(function(t){ var o=mk('option',null,t); o.value=t; res.append(o); }); res.value=e.res||'Interested';
+  var cur=x?prosEff(x):{res:'Interested',pd:''}, rf=prosResFields(cur.res||'Interested',cur.pd), res=rf.sel;
   var er=mk('p','pmeta'); er.style.color='var(--warn)';
   var row=mk('div','two'), sv=mk('button','btn primary','Save Prospect'), cn=mk('button','btn','Cancel'); sv.type=cn.type='button'; row.append(sv,cn);
-  fu.className='prfu'; b.append(fld('Name',nm),fld('Phone Number',ph),fld('Category',cat),fld('Referred By',rb),fld('Sponsored By',sp),fld('Result',res),fld('Follow-Up Date',fu),er,row);
+  fu.className='prfu'; b.append(fld('Name',nm),fld('Phone Number',ph),fld('Category',cat),fld('Referred By',rb),fld('Sponsored By',sp),rf.els[0],rf.els[1],fld('Follow-Up Date',fu),er,row);
   cn.addEventListener('click',function(){ d.close(); });
   sv.addEventListener('click',once(async function(){
     var n=cleanName(nm.value), p=ph.value.trim();
     if(!n){ er.textContent='Write the name.'; return; }
     if(p.replace(/\D/g,'').length<7){ er.textContent='Write the phone number.'; return; }
+    if(prosPays(res.value)&&!rf.date.value){ er.textContent='Choose the payment date.'; return; }
     function nameOf(sl){ var o=sl.options[sl.selectedIndex]; return sl.value&&o?o.dataset.n||'':''; }
-    var id=x?x.id:callId(), ent={n:n,p:p,cat:cleanName(cat.value),rb:rb.value,rbn:nameOf(rb),sp:sp.value,spn:nameOf(sp),res:res.value,fu:fu.value,by:x?e.by:callerName(),sid:x?e.sid:uid,at:x?e.at:Date.now(),up:Date.now()};
+    var id=x?x.id:callId(), ent={n:n,p:p,cat:cleanName(cat.value),rb:rb.value,rbn:nameOf(rb),sp:sp.value,spn:nameOf(sp),res:res.value,pd:prosPays(res.value)?rf.date.value:'',fu:fu.value,by:x?e.by:callerName(),sid:x?e.sid:uid,at:x?e.at:Date.now(),up:Date.now()};
     var path=x?x.path:'cr/log/'+todayKey()+'/'+uid, m={}; m[id]=ent; sv.disabled=true;
     var ok=await putDoc(path,{pr:m},{pr:m}); sv.disabled=false;
     if(!ok) return;
@@ -3625,6 +3667,7 @@ function prosCall(x){
   if(window.crPreview) return;
   var id=callId(), ent={p:x.id,t:Date.now(),by:callerName(),sid:uid}, m={}; m[id]=ent; prosMine[id]=ent; prosCalls[id]=ent; prosPaint();
   putDoc('cr/log/'+todayKey()+'/'+uid,{pc:m},{pc:m});
+  setTimeout(function(){ prosResult(x,id); },700);
 }
 var prosHit='';
 var PROS_PH='<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"/></svg><span>Call</span>';
@@ -3657,10 +3700,14 @@ function prosPaint(){
     h.addEventListener('click',function(){ var o=prosPref(); o.one=o.one||{}; o.one[x.id]=!open; prosPrefSet(o); prosPaint(); }); c.append(h);
     function line(k,v){ var l=mk('div'); l.append(mk('b',null,k+' : '),document.createTextNode(v||'-')); return l; }
     function callRow(){
-      var calls=Object.keys(prosCalls).map(function(k){ return prosCalls[k]; }).filter(function(q){ return q&&q.p===x.id; }).sort(function(a,c){ return a.t-c.t; });
-      var cr=mk('div','prcalls'); cr.append(mk('b',null,'No Of Times Called : ')); if(!calls.length) cr.append(document.createTextNode('0')); calls.forEach(function(q,i){ var n=mk('span','prdot',String(i+1)); n.title=(q.by||'')+' '+new Date(q.t).toLocaleString(); cr.append(n); }); return cr; }
+      var calls=prosCallsOf(x.id), wrap=mk('div'), cr=mk('div','prcalls'); cr.append(mk('b',null,'No Of Times Called : ')); if(!calls.length) cr.append(document.createTextNode('0'));
+      calls.forEach(function(q,i){ var n=mk('button','prdot',String(i+1)); n.type='button'; n.setAttribute('aria-label','Result of call '+(i+1)); n.addEventListener('click',function(){ if(!window.crPreview&&(q.sid===uid||isOwner)) prosResult(x,q.k); else toast('Called by '+(q.by||'another user')); }); cr.append(n); });
+      wrap.append(cr);
+      var done_=calls.map(function(q,i){ return [i,q]; }).filter(function(v){ return v[1].r; });
+      if(done_.length){ var rl=mk('div','prres'); done_.forEach(function(v){ rl.append(line('Call '+(v[0]+1),prosResText(v[1].r,v[1].pd))); }); wrap.append(rl); }
+      return wrap; }
     if(open){ var bd=mk('div'); bd.style.cssText='line-height:1.6;overflow-wrap:anywhere';
-      bd.append(line('Name',e.n),line('Phone Number',e.p),line('Category',e.cat),line('Referred By',e.rbn),line('Sponsored By',e.spn),line('Result',e.res),line('Follow-Up Date',e.fu?fmtIso(e.fu):''),line('Added By',e.by||'Unknown'));
+      bd.append(line('Name',e.n),line('Phone Number',e.p),line('Category',e.cat),line('Referred By',e.rbn),line('Sponsored By',e.spn),line('Result',(function(v){ return prosResText(v.res,v.pd); })(prosEff(x))),line('Follow-Up Date',e.fu?fmtIso(e.fu):''),line('Added By',e.by||'Unknown'));
       bd.append(callRow()); c.append(bd); }
     var ac=mk('div','two'); ac.style.marginTop='8px';
     var cb=mk('button','prpick prcall'); cb.type='button'; cb.innerHTML=PROS_PH; hit(cb,'c'+x.id); cb.addEventListener('click',function(){ prosCall(x); });
