@@ -108,7 +108,7 @@ window.Trackers=function(H){
     opening=''; if(S.sid!==sid) open(); }
 
   /* ---- shared pieces ---- */
-  function chapters(){ var k=sids(); if(k.length<2) return null; var g=el('div','tk-two'); k.forEach(function(id){ var b=btn(S.sheets[id].n,function(){ if(id===S.sid) return; S.sid=id; S.loaded=''; S.trk={}; S.weeks={}; S.asks={}; draw(); open(); },id===S.sid?'primary':''); b.setAttribute('aria-pressed',id===S.sid); g.append(b); }); return g; }
+  function chapters(){ var k=sids(); if(k.length<2) return null; return card(field('Chapter',select(k.map(function(id){ return [id,S.sheets[id].n]; }),S.sid,function(id){ if(id===S.sid) return; document.activeElement&&document.activeElement.blur(); S.sid=id; S.loaded=''; S.trk={}; S.weeks={}; S.asks={}; draw(); open(); },'Chapter'))); }
   function periods(){ var g=el('div','tk-two'); [1,6,12].forEach(function(n){ var b=btn(n+(n===1?' Month':' Months'),function(){ S.months=n; draw(); },S.months===n?'tk-on':''); b.setAttribute('aria-pressed',S.months===n); g.append(b); }); return g; }
   function memberPick(){ var ms=members(); if(!byId(S.who)) S.who=ms[0]?ms[0].id:''; return select(ms.map(function(m){ return [m.id,m.n]; }),S.who,function(v){ S.who=v; draw(); },'Member'); }
   function go(tab,id){ S.tab[S.app]=tab; if(id) S.who=id; draw(); try{ window.scrollTo(0,0); }catch(e){} if(H.navDraw) H.navDraw(); }
