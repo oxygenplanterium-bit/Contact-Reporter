@@ -480,6 +480,12 @@ dialog:not(.fpick):not(.pickdlg) .dbody,#dlgSub .dbody{max-height:calc(100vh - 5
 html.hd10[data-theme="dark"] .pkbox .lrow:not(#a),html.hd10[data-theme="dark"] .pkbox .lrow:not(#a) :not(.btn):not(.btn *):not(input):not(select){color:var(--ink)!important}
 html.hd10[data-theme="dark"] label.f:has(>input.dtsm)>span:first-child{color:var(--ink)!important}
 html.hd10[data-theme="light"] #body .rcdim.pmeta{color:#3D5045!important}
+.prcard{margin:0;padding:8px;display:flex;flex-direction:column;gap:4px}
+.prcard .prhead{background:#1F4D36!important;color:#F4EBD0!important;border:0;border-radius:10px;padding:9px 12px;display:flex;justify-content:space-between;gap:8px;font:inherit;font-weight:700;text-align:left;width:100%;cursor:pointer}
+.prcard .prhead span{color:#F4EBD0!important}
+.prcard .prcalls{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:4px}
+.prcard .prdot{display:inline-flex;width:28px;height:28px;border-radius:50%;background:#1F4D36!important;color:#F4EBD0!important;align-items:center;justify-content:center;font-weight:700;font-size:.85rem}
+.prcard a.prwa{background:#0F7A41!important;color:#fff!important;border-color:#0F7A41!important;display:flex;align-items:center;justify-content:center;text-decoration:none;min-height:40px}
 </style></head><body>
 <div class="wrap">
   <div class="hdrbox"><div class="brand"><img src="icon-192.png" alt="" id="brandLogo"><div class="btxt"><h1 id="brandTitle">Contact Reporter</h1><p class="pmeta" id="brandTag" hidden></p></div><div class="whorow"><p class="pmeta" id="who"></p><button class="btn small" id="themeBtn" type="button" aria-label="Switch dark or light mode"></button><button class="btn small" id="helpBtn" type="button" aria-label="Help for this screen">Help</button></div></div>
@@ -3224,6 +3230,9 @@ function viewHm(body){
   try{ var fcd=mk('div','card'); fcd.style.cssText='display:flex;flex-direction:column;gap:8px;padding:10px 12px;margin-top:8px'; formsCard(fcd); body.append(fcd); }catch(er){}
   if(!body.children.length) body.append(emptyBox('\u2728','All Clear','Nothing needs your attention right now.'));
   var prb=btn('Prospects',prosList,'primary'); prb.id='prosBtn'; prb.style.cssText+=';width:100%;min-height:44px;font-weight:700;margin:0 0 8px'; body.prepend(prb);
+  if(prosUid!==uid){ prosUid=uid; prosRows=null; prosCalls={}; prosMine={}; prosAt=0; }
+  var pcb=mk('div'); pcb.id='prosCards'; pcb.style.cssText='display:flex;flex-direction:column;gap:8px;margin:0 0 10px'; prb.after(pcb); prosPaint();
+  if(Date.now()-prosAt>20000) prosRefresh();
 }
 function viewHome(body){
   var amEl=null, abEl=null;
@@ -3551,16 +3560,61 @@ function prosEdit(x,done){
     var ok=await putDoc(path,{pr:m},{pr:m}); sv.disabled=false;
     if(!ok) return;
     if(prosRows) prosRows[id]={id:id,path:path,e:ent};
-    d.close(); toast('\u2713 Prospect saved'); if(done) done();
+    d.close(); toast('\u2713 Prospect saved'); if(done) done(); prosPaint();
   }));
   openDlg(d);
 }
 async function prosLoad(){
   var ck='u'+uid+'|cr/pros', l=null;
   try{ l=await db.list('cr/log/','pr'); ccSet(ck,l); }catch(e){ try{ l=await ccGet(ck); }catch(e2){} if(!l) throw e; }
+  var c=null, cck='u'+uid+'|cr/pc';
+  try{ c=await db.list('cr/log/','pc'); ccSet(cck,c); }catch(e){ try{ c=await ccGet(cck); }catch(e2){} }
+  prosTakeCalls(c);
+  return prosFrom(l);
+}
+function prosTakeCalls(c){ var docs=obOverlay('cr/log/',listToMap(c,'cr/log/')), m={}; Object.keys(docs).forEach(function(k){ Object.assign(m,(docs[k]||{}).pc||{}); }); prosCalls=Object.assign(m,prosMine); }
+function prosFrom(l){
   var docs=obOverlay('cr/log/',listToMap(l,'cr/log/')), out={};
   Object.keys(docs).forEach(function(k){ var pr=(docs[k]||{}).pr||{}; Object.keys(pr).forEach(function(id){ var e=pr[id]; if(e&&e.n&&(!out[id]||(e.up||0)>(out[id].e.up||0))) out[id]={id:id,path:'cr/log/'+k,e:e}; }); });
   return out;
+}
+var prosCalls={}, prosMine={}, prosAt=0, prosUid='';
+function prosPref(){ try{ return JSON.parse(localStorage.getItem('crPrCards'))||{}; }catch(e){ return {}; } }
+function prosPrefSet(o){ try{ localStorage.setItem('crPrCards',JSON.stringify(o)); }catch(e){} }
+function prosRefresh(){
+  prosAt=Date.now();
+  var first=prosRows?Promise.resolve():Promise.all([ccGet('u'+uid+'|cr/pros'),ccGet('u'+uid+'|cr/pc')]).then(function(v){ if(!prosRows&&v[0]){ prosTakeCalls(v[1]); prosRows=prosFrom(v[0]); prosPaint(); } }).catch(function(){});
+  first.then(prosLoad).then(function(m){ prosRows=m; prosPaint(); }).catch(function(){});
+}
+function prosCall(x){
+  if(!subOk()){ toast('Your subscription has ended.'); return; }
+  var n=telNum(x.e.p); if(!n){ toast('This prospect has no phone number.'); return; }
+  var a=document.createElement('a'); a.href='tel:'+n; a.style.display='none'; document.body.append(a); a.click(); setTimeout(function(){ a.remove(); },500);
+  if(window.crPreview) return;
+  var id=callId(), ent={p:x.id,t:Date.now(),by:callerName(),sid:uid}, m={}; m[id]=ent; prosMine[id]=ent; prosCalls[id]=ent; prosPaint();
+  putDoc('cr/log/'+todayKey()+'/'+uid,{pc:m},{pc:m});
+}
+function prosPaint(){
+  var box=document.getElementById('prosCards'); if(!box) return; box.textContent='';
+  var all=Object.keys(prosRows||{}).map(function(k){ return prosRows[k]; }).sort(function(a,c){ return (c.e.at||0)-(a.e.at||0); });
+  if(!all.length) return;
+  var pf=prosPref(), full=pf.full!==false;
+  var sw=mk('label','sw'), si=document.createElement('input'); si.type='checkbox'; si.checked=full; si.setAttribute('role','switch'); sw.style.cssText='justify-content:flex-end;margin:0;gap:8px'; sw.append(mk('span',null,'Full Details'),si,document.createElement('i'));
+  si.addEventListener('change',function(){ prosPrefSet({full:si.checked}); prosPaint(); }); box.append(sw);
+  all.forEach(function(x){ var e=x.e, open=pf.one&&x.id in pf.one?pf.one[x.id]:full;
+    var c=mk('div','card prcard'), h=mk('button','prhead'); h.type='button'; h.setAttribute('aria-expanded',open); h.append(mk('span',null,e.n+(e.cat?' · '+e.cat:'')),mk('span',null,open?'▲':'▼'));
+    h.addEventListener('click',function(){ var o=prosPref(); o.one=o.one||{}; o.one[x.id]=!open; prosPrefSet(o); prosPaint(); }); c.append(h);
+    function line(k,v){ var l=mk('div'); l.append(mk('b',null,k+' : '),document.createTextNode(v||'-')); return l; }
+    if(open){ var bd=mk('div'); bd.style.cssText='padding:4px 4px 0;line-height:1.6;overflow-wrap:anywhere';
+      bd.append(line('Name',e.n),line('Phone Number',e.p),line('Category',e.cat),line('Referred By',e.rbn),line('Sponsored By',e.spn),line('Result',e.res),line('Follow-Up Date',e.fu?fmtIso(e.fu):''),line('Added By',e.by||'Unknown'));
+      var calls=Object.keys(prosCalls).map(function(k){ return prosCalls[k]; }).filter(function(q){ return q&&q.p===x.id; }).sort(function(a,c){ return a.t-c.t; });
+      var cr=mk('div','prcalls'); cr.append(mk('b',null,'No Of Times Called : ')); if(!calls.length) cr.append(document.createTextNode('0')); calls.forEach(function(q,i){ var n=mk('span','prdot',String(i+1)); n.title=(q.by||'')+' '+new Date(q.t).toLocaleString(); cr.append(n); }); bd.append(cr); c.append(bd); }
+    var ac=mk('div','two'); ac.style.marginTop='8px';
+    var cb=mk('button','btn primary','📞 Call'); cb.type='button'; cb.addEventListener('click',function(){ prosCall(x); });
+    var wa=mk('a','btn prwa','WhatsApp'), dg=vcfTel(e.p).replace('+',''); wa.href='https://wa.me/'+dg; wa.target='_blank'; wa.rel='noopener';
+    ac.append(cb,wa); c.append(ac);
+    if(open){ var eb=btn('Edit',function(){ prosEdit(x,prosPaint); },''); eb.style.cssText+=';align-self:flex-start;min-height:34px;margin-top:4px'; c.append(eb); }
+    box.append(c); });
 }
 function prosList(){
   var r=dlg('dlgProsList'), d=r[0], b=r[1];
