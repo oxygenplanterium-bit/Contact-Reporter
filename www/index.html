@@ -3805,6 +3805,11 @@ function prosPaint(){
       var calls=prosCallsOf(x.id), wrap=mk('div'), cr=mk('div','prcalls'); cr.append(mk('b',null,'No Of Times Called : ')); if(!calls.length) cr.append(document.createTextNode('0'));
       calls.forEach(function(q,i){ var n=mk('button','prdot',String(i+1)); n.type='button'; n.setAttribute('aria-label','Result of call '+(i+1)); n.addEventListener('click',function(){ if(!window.crPreview&&(q.sid===uid||isOwner)) prosResult(x,q.k); else toast('Called by '+(q.by||'another user')); }); cr.append(n); });
       wrap.append(cr);
+      /* Edit and Delete for the whole prospect, above the saved results and sized like the buttons there */
+      if(open){ var er=mk('div','prmain'); er.style.cssText='display:flex;gap:8px;margin-top:8px';
+        var eb=mk('button','btn small','Edit'); eb.type='button'; eb.style.cssText='min-height:34px;margin:0;flex:1'; eb.addEventListener('click',function(){ prosEdit(x,prosPaint); }); er.append(eb);
+        if(isOwner&&!window.crPreview){ var dx=prosDelBtn(x); dx.style.flex='1'; er.append(dx); }
+        wrap.append(er); }
       if(calls.length){ var rl=mk('div','prres'), rt=mk('div','prrtitle','Results Saved'); rt.style.cssText='background:#1F4D36;color:#F4EBD0;font-weight:800;border-radius:10px;padding:6px 12px;margin:2px 0 4px'; rl.append(rt); calls.forEach(function(q,i){ rl.append(prosCallRow(x,q,i,line('Call '+(i+1),q.r?prosResText(q.r,q.pd)+(q.nf?' \u00b7 Next Follow-Up '+fmtIso(q.nf):''):'Result Not Added'))); }); wrap.append(rl); }
       return wrap; }
     if(open){ var bd=mk('div'); bd.style.cssText='line-height:1.6;overflow-wrap:anywhere';
@@ -3817,9 +3822,6 @@ function prosPaint(){
     if(pdfCur()){ var sf=mk('button','prpick prsend','Send File'); sf.type='button'; sf.style.cssText='width:100%;margin-top:8px'; sf.addEventListener('click',function(){ var fid=selId(), pd=pdfCur(), n=vcfTel(e.p).replace('+',''); if(!pd) return; if(n.length===10) n='91'+n; if(!n){ toast('This prospect has no phone number.'); return; }
       pdfSend(pd,n,e.n).then(function(ok){ if(!ok||window.crPreview) return; var e0={at:Date.now(),by:callerName(),u:uid,n:e.n}, pt={}; pt[x.id]=e0; putDoc('cr/sent/'+fid,pt,{}); }); }); c.append(sf); }
     if(!open) c.append(callRow());
-    if(open){ var eb=btn('Edit',function(){ prosEdit(x,prosPaint); },''); eb.style.cssText+=';min-height:34px;margin:0'; var er=mk('div','practs'); er.append(eb);
-      if(isOwner&&!window.crPreview) er.append(prosDelBtn(x));
-      c.append(er); }
     bdy.append(c); });
   var ad=mk('button','prpick','Add Prospect'); ad.type='button'; ad.addEventListener('click',function(){ prosEdit(null,prosPaint); }); bdy.append(ad);
 }
