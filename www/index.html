@@ -3636,7 +3636,7 @@ function prosEdit(x,done){
   var nm=inp('text',e.n,80), ph=inp('tel',e.p,20), cat=inp('text',e.cat,80), fu=inp('date',e.fu);
   var all=ctAll(true);
   function who(id,name){ var sl=document.createElement('select'), o0=mk('option',null,'Choose a contact'); o0.value=''; sl.append(o0);
-    all.forEach(function(it){ var g=it[1].g&&groups[it[1].g]?groups[it[1].g].n:'', o=mk('option',null,it[1].n+(g?' · '+g:'')); o.value=it[0]; o.dataset.n=it[1].n; sl.append(o); });
+    all.forEach(function(it){ var o=mk('option',null,it[1].n); o.value=it[0]; o.dataset.n=it[1].n; sl.append(o); });
     if(id&&!all.some(function(it){ return it[0]===id; })){ var k=mk('option',null,name||'Contact'); k.value=id; k.dataset.n=name||''; sl.append(k); }
     sl.value=id||''; return sl; }
   var rb=who(e.rb,e.rbn), sp=who(e.sp,e.spn);
