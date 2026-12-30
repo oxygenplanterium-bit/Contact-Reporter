@@ -3717,10 +3717,10 @@ function prosResult(x,cid,q0){
     if(window.crPreview){ d.close(); toast('Viewing As: the result is not saved'); return; }
     var nf=nx.disabled?'':nx.value, up={r:res,pd:pd,nf:nf,rt:Date.now()};
     if(!await prosHeal(x)) return;
-    var ent=Object.assign({},q,up), m={}, full={}; m[cid]=up; full[cid]=ent;
+    var was=prosList(x), ent=Object.assign({},q,up), m={}, full={}; m[cid]=up; full[cid]=ent;
     if(!await putDoc('cr/log/'+dayKey(q.t)+'/'+q.sid,{pc:m},{pc:full})) return;
     prosCalls[cid]=ent; prosMine[cid]=ent;
-    d.close(); toast('\u2713 Result saved'); prosPaint();
+    d.close(); toast('\u2713 Result saved'+prosMoved(was,x)); prosPaint();
   }));
   openDlg(d);
 }
@@ -3780,11 +3780,11 @@ function prosEdit(x,done){
     var ent={n:n,p:p,cat:cleanName(cat.value),rb:rb.value,rbn:nameOf(rb),sp:sp.value,spn:nameOf(sp),ab:ab?ab.value:(e.ab||''),abn:ab?nameOf(ab):(e.abn||''),res:keepR?e.res:res.value,pd:keepR?(e.pd||''):pdv,ra:keepR?(e.ra!==undefined?e.ra:e.up||0):now,fu:keepF?prosBaseFu(x):(fu.disabled?'':fu.value),fa:keepF?(e.fa!==undefined?e.fa:e.up||0):now,by:x?e.by:callerName(),sid:x?e.sid:uid,at:x?e.at:now,up:now};
     if(e.fm) ent.fm=e.fm;
     if(seeBox){ ent.see=seeBox.value(); var abc=ab.value&&ctGet(ab.value); ent.abp=abc?abc.p||'':(ab.value===(e.ab||'')?e.abp||'':''); } else { if(e.see) ent.see=e.see; if(e.abp) ent.abp=e.abp; }
-    var path=x?x.path:'cr/log/'+todayKey()+'/'+uid, m={}; m[id]=ent; sv.disabled=true;
+    var was0=x?prosList(x):'pr', path=x?x.path:'cr/log/'+todayKey()+'/'+uid, m={}; m[id]=ent; sv.disabled=true;
     var ok=await putDoc(path,{pr:m},{pr:m}); sv.disabled=false;
     if(!ok) return;
     if(prosRows) prosRows[id]={id:id,path:path,e:ent};
-    d.close(); toast('\u2713 Prospect saved'); if(done) done(); prosPaint();
+    d.close(); toast('\u2713 Prospect saved'+prosMoved(x?was0:'pr',{id:id,e:ent})); if(done) done(); prosPaint();
   }));
   openDlg(d);
 }
@@ -4001,21 +4001,33 @@ function fuList(){
   var cn=mk('button','btn','Close'); cn.type='button'; cn.style.width='100%'; cn.addEventListener('click',function(){ d.close(); }); b.append(cn);
   openDlg(d);
 }
+/* Joined and Dropped prospects leave the Prospects list for lists of their own */
+var prosTab='pr', PROS_LISTS=[['pr','Prospects','No prospects yet.'],['in','Inducted','No one inducted yet.'],['out','Dropped Out','No one has dropped out.']];
+function prosList(x){ var r=prosEff(x).res; return r==='Joined'?'in':r==='Dropped'?'out':'pr'; }
+function prosMoved(was,x){ var now=prosList(x); return now===was?'':' \u00b7 moved to '+PROS_LISTS.filter(function(l){ return l[0]===now; })[0][1]; }
 function prosPaint(){
   fuPaint();
   shareSoon();
   var box=document.getElementById('prosCards'); if(!box) return; box.textContent='';
   var all=Object.keys(prosRows||{}).map(function(k){ return prosRows[k]; }).sort(function(a,c){ return (a.e.at||0)-(c.e.at||0); });
+  var by={pr:[],'in':[],out:[]}; all.forEach(function(x){ by[prosList(x)].push(x); });
+  var cur=PROS_LISTS.filter(function(l){ return l[0]===prosTab; })[0], list=by[prosTab];
   var pf=prosPref(), shown=pf.box!==false;
   var card=mk('div','card prbox'), hd=mk('div','prhd'), sw=mk('label','sw'), si=document.createElement('input');
   si.type='checkbox'; si.checked=shown; si.setAttribute('role','switch'); si.setAttribute('aria-label','Show prospects'); sw.append(si,document.createElement('i'));
   si.addEventListener('change',function(){ var o=prosPref(); o.box=si.checked; prosPrefSet(o); prosPaint(); });
-  hd.append(mk('span','prtitle','Prospects'+(all.length?' ('+all.length+')':'')),sw); card.append(hd); box.append(card);
+  hd.append(mk('span','prtitle',cur[1]+(list.length?' ('+list.length+')':'')),sw); card.append(hd); box.append(card);
   if(!shown) return;
   var bdy=mk('div','prbody'); card.append(bdy);
-  if(!all.length) bdy.append(mk('p','pmeta',prosRows?'No prospects yet.':'Loading…'));
+  var tabs=mk('div'); tabs.style.cssText='display:flex;gap:6px';
+  PROS_LISTS.forEach(function(l){ var on=prosTab===l[0], t=mk('button'); t.type='button'; t.setAttribute('aria-pressed',on?'true':'false');
+    t.style.cssText=['flex:1 1 0','min-width:0','min-height:54px','margin:0','padding:4px 2px','display:flex','flex-direction:column','align-items:center','justify-content:center','border:2px solid #1F4D36','border-radius:12px','font:800 13px system-ui,sans-serif','background:'+(on?'#1F4D36':'#ffffff'),'color:'+(on?'#F4EBD0':'#1F4D36')].map(function(c){ return c+' !important'; }).join(';');
+    var a=mk('span',null,l[1]), n=mk('span',null,prosRows?String(by[l[0]].length):'\u2026'); a.style.cssText='color:inherit'; n.style.cssText='color:inherit;font-size:16px'; t.append(a,n);
+    t.addEventListener('click',function(){ prosTab=l[0]; prosPaint(); }); tabs.append(t); });
+  bdy.append(tabs);
+  if(!list.length) bdy.append(mk('p','pmeta',prosRows?cur[2]:'Loading…'));
   function hit(el,key){ if(prosHit===key) el.classList.add('on'); el.addEventListener('click',function(){ prosHit=key; Array.prototype.forEach.call(box.querySelectorAll('.prpick.on'),function(y){ y.classList.remove('on'); }); el.classList.add('on'); }); }
-  all.forEach(function(x,ix){ var e=x.e, open=!(pf.one&&pf.one[x.id]===false);
+  list.forEach(function(x,ix){ var e=x.e, open=!(pf.one&&pf.one[x.id]===false);
     var c=mk('div','pritem'), h=mk('button','prhead'); h.type='button'; h.setAttribute('aria-expanded',open); var nm=mk('span','prname'); nm.append(mk('span','prdot',String(ix+1)),document.createTextNode(e.n+(e.cat?' · '+e.cat:''))); h.append(nm,mk('span',null,open?'▲':'▼'));
     h.addEventListener('click',function(){ var o=prosPref(); o.one=o.one||{}; o.one[x.id]=!open; prosPrefSet(o); prosPaint(); }); c.append(h);
     function line(k,v){ var l=mk('div'); l.append(mk('b',null,k+' : '),document.createTextNode(v||'-')); return l; }
@@ -4041,7 +4053,7 @@ function prosPaint(){
       pdfSend(pd,n,e.n).then(function(ok){ if(!ok||window.crPreview) return; var e0={at:Date.now(),by:callerName(),u:uid,n:e.n}, pt={}; pt[x.id]=e0; putDoc('cr/sent/'+fid,pt,{}); }); }); c.append(sf); }
     if(!open) c.append(callRow());
     bdy.append(c); });
-  var ad=mk('button','prpick','Add Prospect'); ad.type='button'; ad.addEventListener('click',function(){ prosEdit(null,prosPaint); }); bdy.append(ad);
+  if(prosTab==='pr'){ var ad=mk('button','prpick','Add Prospect'); ad.type='button'; ad.addEventListener('click',function(){ prosEdit(null,prosPaint); }); bdy.append(ad); }
 }
 function logEdit(id,e){
   var isNew=!e, r=dlg('dlgLog'), d=r[0], b=r[1], k0=isNew?logKey:dayOf(id);
