@@ -2386,7 +2386,7 @@ async function catFormLink(ch){
 }
 var formsFrom='', formsTo='', formsShow=false, formsData=null, formsErr='', formsOpen={};
 function formCount(f){ var n=0; (f.data||[]).forEach(function(c){ n+=(c.c||[]).length; }); return n; }
-async function formsLoad(){ try{ formsData=await window.crForms.list(); formsErr=''; formsMarkSeenQuiet(); }catch(e){ formsData=[]; formsErr='Could not load. Run docs/CATEGORY_FORMS.sql in Supabase first.'; } sig=''; render(); }
+async function formsLoad(){ try{ formsData=await window.crForms.list(); formsErr=''; formsMarkSeenQuiet(); autoPros(true); }catch(e){ formsData=[]; formsErr='Could not load. Run docs/CATEGORY_FORMS.sql in Supabase first.'; } sig=''; render(); }
 function formsMarkSeenQuiet(){ var m=0; formsList().forEach(function(f){ m=Math.max(m,new Date(f.at).getTime()); }); try{ localStorage.setItem('crFormsSeen',String(Math.max(m,formsSeen()))); }catch(e){} }
 function formView(f){
   var r=dlg('dlgForm'), d=r[0], b=r[1], t=new Date(f.at);
@@ -3876,6 +3876,49 @@ function prosRefresh(){
   var first=prosRows?Promise.resolve():Promise.all([ccGet('u'+uid+'|cr/pros'),ccGet('u'+uid+'|cr/pc'),accountOwner?null:ccGet('u'+uid+'|cr/ps')]).then(function(v){ if(!prosRows&&v[0]){ prosTakeCalls(v[1],v[2]); prosRows=prosFrom(v[0],v[2]); prosPaint(); } }).catch(function(){});
   first.then(prosLoad).then(function(m){ prosRows=m; prosPaint(); shareSync(true); }).catch(function(){});
 }
+/* Prospects are added by themselves from every received Open Categories form: Referred By is the person who filled it, Added By the person it was sent through.
+   A line with only a name is joined to a line with only a number directly below it, in the same category.
+   Every number handled is remembered in "pa" of the owner's own log record, so a prospect the owner deletes is not added again. */
+function formPeople(f){ var out=[], left=0;
+  (f.data||[]).forEach(function(cat){ var l=(cat.c||[]).map(function(x){ var n=cleanName(String((x&&x.n)||'')), p=String((x&&x.p)||'').trim(); if(/^(no name|-+)$/i.test(n)) n=''; if(p.replace(/\D/g,'').length<7) p=''; return {n:n,p:p}; });
+    for(var i=0;i<l.length;i++){ var a=l[i], b=l[i+1];
+      if(a.n&&a.p) out.push({n:a.n,p:a.p,cat:cleanName(cat.n||'')});
+      else if(a.n&&b&&!b.n&&b.p){ out.push({n:a.n,p:b.p,cat:cleanName(cat.n||'')}); i++; }
+      else if(a.n||a.p) left++; } });
+  return {list:out,left:left}; }
+var apBusy=false, apAt=0;
+async function autoPros(force){
+  if(apBusy||!accountOwner||!isOwner||viewAs||window.crPreview||!window.crForms||!groupsLoaded||!settingsLoaded||!Object.keys(users).length||!navigator.onLine) return;
+  if(!force&&Date.now()-apAt<300000) return;
+  apBusy=true; apAt=Date.now();
+  try{
+    /* read from the server, never from the phone's saved copy, so nothing is added twice */
+    var forms=(await window.crForms.list()).slice().reverse(); if(!forms.length) return;
+    var pr=obOverlay('cr/log/',listToMap(await db.list('cr/log/','pr'),'cr/log/')), pa=obOverlay('cr/log/',listToMap(await db.list('cr/log/','pa'),'cr/log/')), have={};
+    Object.keys(pa).forEach(function(k){ Object.keys((pa[k]||{}).pa||{}).forEach(function(n){ have[n]=1; }); });
+    Object.keys(pr).forEach(function(k){ var m=(pr[k]||{}).pr||{}; Object.keys(m).forEach(function(id){ if(m[id]&&m[id].p) have[phone10(m[id].p)]=have[phone10(m[id].p)]||2; }); });
+    var cts=ctAll(true), by=shLogins(), low=function(t){ return String(t||'').replace(/\s+/g,' ').trim().toLowerCase(); };
+    var byName=function(n){ return n?cts.filter(function(c){ return low(c[1].n)===low(n); })[0]:null; };
+    var people=okUsers().filter(function(it){ return it[0]!==uid&&(it[1].pk||(it[1].src==='card'?'dc':''))!=='dc'; }), pd=(settings&&settings.pdef)||{};
+    var see=people.filter(function(it){ var u=it[1]; return (pd.u&&pd.u[it[0]])||(pd.su&&supU(u))||(pd.cp&&!supU(u)&&u.mn===true)||(pd.us&&!supU(u)&&u.mn!==true)||(pd.co&&rolesHeld(it[0]).some(function(r){ return /coordinator/i.test(r); })); }).map(function(it){ return it[0]; }).sort();
+    var add={}, mark={}, added=0, left=0, now=Date.now();
+    forms.forEach(function(f){ var r=formPeople(f), t=new Date(f.at).getTime()||now; left+=r.left;
+      var rc=byName(f.name), su=f.sender?users[f.sender]:null, sname=String(f.sender_name||(su&&su.n)||'');
+      var ac=(su&&su.ph?cts.filter(function(c){ return c[1].p&&phone10(c[1].p)===phone10(su.ph); })[0]:null)||byName(sname);
+      r.list.forEach(function(x,i){ var key=phone10(x.p); if(!key||have[key]===1||mark[key]) return; mark[key]=1; if(have[key]) return;
+        added++;
+        add['pf'+key]={n:x.n,p:x.p,cat:x.cat,rb:rc?rc[0]:'form:'+f.id,rbn:String(f.name||''),sp:'',spn:'',ab:ac?ac[0]:(f.sender?'u:'+f.sender:''),abn:ac?ac[1].n:sname,abp:(ac&&ac[1].p)||(su&&su.ph)||'',see:{u:see,c:[]},res:'Interested',pd:'',ra:now,fu:'',fa:now,by:'Owner',sid:uid,at:t+i,up:now}; }); });
+    if(!Object.keys(mark).length) return;
+    var w={pa:mark}; if(added) w.pr=add;
+    if(!await putDoc('cr/log/'+todayKey()+'/'+uid,w,w)) return;
+    if(!added) return;
+    prosRows=await prosLoad(); prosPaint(); shareSync(true);
+    toast(added+' prospect'+(added===1?'':'s')+' added from received forms.'+(left?' '+left+' line'+(left===1?'':'s')+' without a name or number left out.':''),6000);
+  }catch(e){ apAt=0; }
+  finally{ apBusy=false; }
+}
+setInterval(function(){ autoPros(); },15000);
+document.addEventListener('visibilitychange',function(){ if(!document.hidden) autoPros(true); });
 function prosCall(x){
   if(!subOk()){ toast('Your subscription has ended.'); return; }
   var n=telNum(x.e.p); if(!n){ toast('This prospect has no phone number.'); return; }
