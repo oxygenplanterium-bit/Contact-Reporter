@@ -123,7 +123,7 @@ window.Mes=function(H){
     if(!nplug()&&!webOk()){ c.append(line(native()?'Install the latest Android app to get notifications.':'On iPhone, open this app in Safari, tap Share, then Add To Home Screen, and open it from there.')); return c; }
     if(!PN.asked){ PN.asked=true; turnOn(false); } /* already allowed on this phone: keep it linked to this login */
     if(PN.state==='on') c.append(line('On for this phone.'),btn('Send Test Notification',function(){ H.fn({action:'test'}).then(function(r){ H.toast(r&&r.sent?'Test sent':'No phone is registered yet'); },function(){ H.toast('Could not send'); }); }));
-    else c.append(line('Get told when an appointment is fixed, even with the app closed.'),btn('Turn On Notifications',function(){ turnOn(true); },'primary'));
+    else c.append(line('Get your 9:00 AM call reminder and appointment news, even with the app closed.'),btn('Turn On Notifications',function(){ turnOn(true); },'primary'));
     return c; }
 
   /* asked once each time the app opens, until this phone has notifications on. The phone itself needs the Allow tap. */
@@ -132,7 +132,7 @@ window.Mes=function(H){
     css(); var o=el('div','ms'); o.id='msPush'; o.setAttribute('role','dialog'); o.setAttribute('aria-label','Turn On Notifications');
     o.style.cssText='position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.45);display:flex;flex-direction:column;justify-content:center;padding:22px';
     var go_=btn('Turn On',async function(){ go_.disabled=true; await turnOn(true); go_.disabled=false; if(PN.state==='on') o.remove(); },'primary');
-    o.append(card(el('b','','Turn On Notifications'),el('div','','Get your meeting requests and fixed appointments, even with the app closed.'),go_,line('Your phone will ask you to tap Allow.'),btn('Not Now',function(){ o.remove(); },'small'))); document.body.append(o); }
+    o.append(card(el('b','','Turn On Notifications'),el('div','','Get your 9:00 AM call reminder, meeting requests and fixed appointments, even with the app closed.'),go_,line('Your phone will ask you to tap Allow.'),btn('Not Now',function(){ o.remove(); },'small'))); document.body.append(o); }
 
   /* ---- screens ---- */
   function draw(){ var r=S.root; if(!r) return; var y=window.scrollY; r.textContent=''; var w=el('div','ms'); r.append(w);
