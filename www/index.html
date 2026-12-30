@@ -1796,7 +1796,7 @@ function render(){
   if(!groupsLoaded){ body.append(skel()); return; }
   if(!accountOwner&&subsOn()&&me&&me.ex){ var bn=mk('div'); bn.style.cssText='display:flex;align-items:center;justify-content:space-between;gap:8px'; var left=Math.ceil((Number(me.ex)-Date.now())/DAY); var bt=mk('span','pmeta','Subscription valid till '+fmtIso(dayKey(Number(me.ex)))+(left<=7?' ('+left+' day'+(left===1?'':'s')+' left)':'')); if(left<=7) bt.style.cssText='color:var(--warn);font-weight:600'; bn.append(bt,btn('Renew',payDlg,left<=7?'primary':'')); body.append(bn); }
   chBarSync(); if(appOf(sub)!=='cr'){ var cbx=$('#chBar'); if(cbx) cbx.hidden=true; }
-  if(sub==='pr'){ viewPr(body); } else if(sub==='hm'){ viewHm(body); } else if(sub==='home') viewHome(body); else if(sub==='ct') viewCt(body); else if(sub==='gr') viewGr(body); else if(sub==='cs') viewCs(body,isOwner?'':(isSuMode()?'su':'us')); else if(sub==='pay'&&isOwner) viewPay(body); else if(sub==='set'){ if(accountOwner||isOwner) body.append(btn('App Access',function(){ appGo('aa'); },'primary')); viewSet(body); } else if(sub==='soon') viewSoon(body); else if(sub==='at') viewAt(body); else if(sub==='mes') viewMes(body); else if(sub==='aa'&&(accountOwner||isOwner)) viewAa(body); else if(sub==='dc') viewDc(body); else if(sub==='dcs') viewDcs(body); else { viewLg(body); try{ lgWrap(body); }catch(e){} }
+  if(sub==='pr'){ viewPr(body); } else if(sub==='hm'){ viewHm(body); } else if(sub==='home') viewHome(body); else if(sub==='ct') viewCt(body); else if(sub==='gr') viewGr(body); else if(sub==='cs') viewCs(body,isOwner?'':(isSuMode()?'su':'us')); else if(sub==='pay'&&isOwner) viewPay(body); else if(sub==='set'){ if(accountOwner||isOwner) accessCard(body); viewSet(body); } else if(sub==='soon') viewSoon(body); else if(sub==='at') viewAt(body); else if(sub==='mes') viewMes(body); else if(sub==='aa'&&(accountOwner||isOwner)) viewAa(body); else if(sub==='dc') viewDc(body); else if(sub==='dcs') viewDcs(body); else { viewLg(body); try{ lgWrap(body); }catch(e){} }
   try{ infoAll(body); }catch(e){}
 }
 var usrShow=false, ctDetAll=false, ctHide=false, ctInit=false, ctViewSet=(function(){ try{ if(localStorage.getItem('crCtDet')==='full') ctDetAll=true; if(localStorage.getItem('crCtHide')==='1') ctHide=true; }catch(e){} return 1; })(), usOpen={}, selUn=false, usShow='', viewAs='', selUser='', ctOpen={}, selMode=false, selSet={}, selCnt=function(){};
@@ -2171,6 +2171,19 @@ function infoAll(body){
   });
 }
 function addInfo(c,title,help){ var hl0=c.firstChild; if(!hl0) return; var hr=mk('div'); hr.style.cssText='display:flex;align-items:center;gap:8px'; hl0.style.flex='1 1 auto'; var ib=mk('button',null,'i'); ib.type='button'; ib.className='infoBtn'; ib.setAttribute('aria-label','Help for '+title); ib.addEventListener('click',function(){ rcHelp(title,help); }); c.insertBefore(hr,hl0); hr.append(hl0,ib); }
+/* Settings: the App Access screen inside a card with the same title bar and switch as the others */
+var accHost=null;
+function accessCard(body){
+  var c=mk('div','card'); c.style.cssText='display:flex;flex-direction:column;gap:8px;margin-top:10px';
+  var slot=mk('div'); c.append(mk('b',null,'Access'),slot);
+  function fill(fresh){ if(!ATm) ATm=window.Attendance(atHost());
+    if(!fresh&&accHost&&ATm.isAt(accHost)){ slot.append(accHost); return; }
+    accHost=mk('div'); accHost.style.cssText='background:var(--card);color:var(--ink);border-radius:12px;padding:8px'; slot.textContent=''; slot.append(accHost); ATm.mount(accHost,{hub:true,inline:true}); }
+  colCard(c,'access',false);
+  addInfo(c,'Access',['Choose who can open which app and screen: by role, for one person, and chapter logins.']);
+  var sw=c.querySelector('input[role=switch]'); sw.addEventListener('change',function(){ if(sw.checked) fill(true); }); if(sw.checked) fill(false);
+  body.append(c);
+}
 function aplogCard(body,team){
   var l=Object.keys(aplog).map(function(k){ return aplog[k]; }).filter(function(e){ return e&&e.at; }).sort(function(a,b){ return b.at-a.at; });
   var c=mk('div','card'); c.style.cssText='display:flex;flex-direction:column;gap:6px;margin-top:10px'; if(team){ c.className+=' shcard'; c.style.marginTop='0'; c.style.padding='12px 14px'; } c.append(mk('b',null,'Approved Records ('+l.length+')'));
