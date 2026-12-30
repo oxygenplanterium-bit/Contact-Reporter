@@ -87,6 +87,12 @@ export function counts(docs: Record<string, any>, ids: string[], ownerId: string
       for (const [id, e] of Object.entries<any>(obj(data.pr))) if (e && e.n && (!pros[id] || (e.up || 0) > (pros[id].up || 0))) pros[id] = e;
       for (const q of Object.values<any>(obj(data.pc))) if (q && q.p) calls.push(q);
     }
+    // prospects the owner shared with me (Who Can See This Prospect)
+    if (!owner) for (const [path, sh] of Object.entries<any>(docs)) {
+      if (!path.startsWith('cr/g/_pros/') || (obj(sh).to || []).indexOf(uid) < 0) continue;
+      for (const [id, e] of Object.entries<any>(obj(sh.pr))) if (e && e.n && !pros[id]) pros[id] = e;
+      for (const q of Object.values<any>(obj(sh.pc))) if (q && q.p && q.sid !== uid && !seen.some(([, who]) => who === q.sid)) calls.push(q);
+    }
     calls.sort((a, b) => a.t - b.t);
     let prospects = 0;
     for (const [id, e] of Object.entries<any>(pros)) {
