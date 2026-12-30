@@ -3577,7 +3577,7 @@ function mySheetCard(body){
   if(isOwner||!window.ChapterSheets) return;
   var l=mySheets(); if(!l.length) return;
   var C=chapterSheets(), c=mk('div','card shcard'); c.style.cssText='display:flex;flex-direction:column;gap:8px;padding:12px 14px';
-  c.append(mk('b',null,'My Sheet'),C.mine); C.setMine(l); body.append(c);
+  var mt=mk('b',null,'My Sheet'); mt.style.setProperty('color','#F4EBD0','important'); c.style.setProperty('background','#1F4D36','important'); c.append(mt,C.mine); C.setMine(l); body.append(c);
 }
 function addSheetDlg(n,input){
   var r=dlg('dlgAddSheet'), d=r[0], b=r[1]; b.append(mk('h2',null,'Where should "'+n+'" be added?'));
