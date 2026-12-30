@@ -2177,7 +2177,9 @@ var ACS=null, accMore=false;
 function accessHost(){
   var H=atHost();
   var people=function(){ return okUsers().filter(function(it){ return it[0]!==uid&&(it[1].pk||(it[1].src==='card'?'dc':''))!=='dc'; }).map(function(it){ var u=it[1]; return {id:it[0],n:u.n,g:supU(u)?'su':u.mn===true?'cp':'us',co:rolesHeld(it[0]).filter(function(r){ return /coordinator/i.test(r); }),ac:u.ac||{},dc:u.dc}; }); };
-  return { people:people, accCfg:accCfg, effFor:function(id){ var u=users[id]; return effAcc(id,u&&u.ph); }, appOn:appOn, dcOn:dcOn, dcEff:function(id){ return dcOn()&&dcEff(users[id]||{},dcCfg()); }, toast:toast,
+  /* the same list as Referred By, each with the login that has the same phone number */
+  var contacts=function(){ var by=shLogins(), has={}; people().forEach(function(x){ has[x.id]=1; }); return ctAll(true).map(function(it){ var id=by[phone10(it[1].p)]; return {id:it[0],n:it[1].n,login:id&&has[id]?id:''}; }); };
+  return { people:people, contacts:contacts, accCfg:accCfg, effFor:function(id){ var u=users[id]; return effAcc(id,u&&u.ph); }, appOn:appOn, dcOn:dcOn, dcEff:function(id){ return dcOn()&&dcEff(users[id]||{},dcCfg()); }, toast:toast,
     /* side is 'to' for a tap and 'from' for Undo */
     write:async function(changes,side){
       var ppl={}; changes.forEach(function(c){ var o={}; Object.keys(c.ppl).forEach(function(k){ o[k]=c.ppl[k][side]; }); if(Object.keys(o).length) ppl[c.id]=(side==='from'&&!c.had)?null:o; });
