@@ -167,12 +167,12 @@ window.ChapterSheets=function(H){
   file.type='file'; file.accept='.xlsx,.xlsm,.csv'; file.hidden=true; msg.setAttribute('role','status'); list.style.padding='0';
   box.append(up,file,msg,list,note);
   var onCount=function(){};
-  function headTop(){ var h=document.querySelector('.hdrbox')||document.querySelector('header'), t=0; if(h){ var p=getComputedStyle(h).position; if(p==='sticky'||p==='fixed') t=Math.max(0,Math.round(h.getBoundingClientRect().bottom)); } box.style.setProperty('--chsTop',t+'px'); dist.style.setProperty('--chsTop',t+'px'); }
+  function headTop(){ var h=document.querySelector('.hdrbox')||document.querySelector('header'), t=0; if(h){ var p=getComputedStyle(h).position; if(p==='sticky'||p==='fixed') t=Math.max(0,Math.round(h.getBoundingClientRect().bottom)); } box.style.setProperty('--chsTop',t+'px'); dist.style.setProperty('--chsTop',t+'px'); io.style.setProperty('--chsTop',t+'px'); }
   window.addEventListener('scroll',headTop,{passive:true});
   function say(t,bad){ msg.textContent=t; msg.className='msg'+(bad?' bad':''); }
   function keys(){ return Object.keys(data).sort(function(a,b){ return data[a].n.localeCompare(data[b].n); }); }
   function cache(){ H.cacheSet('u'+H.me()+'|'+PRE,data); H.changed(); }
-  function reset(){ if(forUid===H.me()) return; forUid=H.me(); data={}; open={}; query={}; shut={}; dsOpen={}; dsSig=null; dsList=[]; ext={}; gone={}; plan=null; dsNote=''; loaded=false; say(''); }
+  function reset(){ if(forUid===H.me()) return; forUid=H.me(); data={}; open={}; query={}; shut={}; dsOpen={}; dsSig=null; dsList=[]; ext={}; gone={}; plan=null; dsNote=''; ioNote=''; loaded=false; say(''); }
   async function load(){
     reset(); if(!forUid) return; var mine=++seq, u=forUid;
     if(!loaded){ var c=await H.cacheGet('u'+u+'|'+PRE); var x=await H.cacheGet('u'+u+'|'+PRE+DIST); if(mine!==seq) return; if(c&&!loaded){ data=c; ext=(x&&x.add)||{}; gone=(x&&x.gone)||{}; draw(); } }
@@ -273,7 +273,7 @@ window.ChapterSheets=function(H){
     sync(); filter();
   }
   /* Distributed Sheets: every sheet that has been created, filled from the contacts tagged with its name */
-  var dist=el('div','chs'), dsOpen={}, dsList=[], dsSig=null, dsCount=function(){}, ext={}, gone={}, plan=null, rm=null, dsNote='', busy=false, undoArm=false;
+  var dist=el('div','chs'), io=el('div','chs'), ioNote='', dsOpen={}, dsList=[], dsSig=null, dsCount=function(){}, ext={}, gone={}, plan=null, rm=null, dsNote='', busy=false, undoArm=false;
   /* left out: in a chapter sheet but in no sheet from 1 to 24 (matched by phone number, else name) */
   function idOf(n,p){ return digits(p)||String(n).trim().toLowerCase(); }
   function sheetNo(n){ var m=/^(sheet\s*)?(no\.?\s*)?0*([1-9]|1\d|2[0-4])$/i.exec(String(n).trim()); return m?+m[3]:0; }
@@ -356,7 +356,7 @@ window.ChapterSheets=function(H){
       ok.addEventListener('click',async function(){
         var x=extras(), add={}; plan.forEach(function(s){ var l=x[s.id].concat(s.add); if(l.length) add[s.id]=l; });
         dsOpen.added=true;
-        dsNote=await saveDist(add,gone)?total+' left out members added.':'Not saved. Check the internet and try again.'; drawDist();
+        dsNote=await saveDist(add,gone)?total+' left out members added. See New Members under Inducted And Dropped.':'Not saved. Check the internet and try again.'; drawDist();
       });
       again.addEventListener('click',function(){ plan=makePlan(); drawDist(); });
       no.addEventListener('click',function(){ plan=null; drawDist(); });
@@ -388,7 +388,7 @@ window.ChapterSheets=function(H){
     var ok=button('b rd',busy?'Saving…':'Confirm Removal'), no=button('b','Cancel'); ok.disabled=no.disabled=busy;
     ok.addEventListener('click',async function(){
       var out=Object.assign({},gone), n=rm.length; rm.forEach(function(o){ out[o.key]={s:o.s,sn:o.sn,n:o.n,p:o.p,f:o.f}; });
-      dsOpen.removed=true; dsNote=await saveDist(ext,out)?n+' removed and saved in the Removed Contacts List. They are still in Contacts.':'Not saved. Check the internet and try again.'; drawDist();
+      dsOpen.removed=true; dsNote=await saveDist(ext,out)?n+' removed and saved in the Removed Contacts List under Inducted And Dropped. They are still in Contacts.':'Not saved. Check the internet and try again.'; drawDist();
     });
     no.addEventListener('click',function(){ rm=null; drawDist(); });
     dist.append(ok,no);
@@ -403,24 +403,25 @@ window.ChapterSheets=function(H){
       if(!count) b.append(el('div','msg',empty));
       else { if(extraTop) b.append(extraTop); memberList(b,'l:'+key,name,members,fieldsOf,actionOf); }
       wrap.append(b); }
-    dist.append(wrap);
+    io.append(wrap);
   }
   async function restore(list){
     var out=Object.assign({},gone); list.forEach(function(k){ delete out[k]; });
-    dsNote=await saveDist(ext,out)?list.length+' restored.':'Not saved. Check the internet and try again.'; drawDist();
+    dsNote=''; ioNote=await saveDist(ext,out)?list.length+' restored.':'Not saved. Check the internet and try again.'; drawDist();
   }
   function listCards(){
+    if(ioNote) io.append(el('div','msg',ioNote));
     var x=extras(), by=chapterMembers(), added=[];
     dsList.forEach(function(s){ (x[s.id]||[]).forEach(function(id){ var c=addedCard(s,id,by); c.f.push(['Added To',sheetTag(s.n)]); added.push(c); }); });
-    listCard('added','ADDED','New Members',added,'Member','No new members yet. Tap Distribute Left Out Members.',function(p){ return p.f; });
+    listCard('added','ADDED','New Members',added,'Member','No new members yet. Tap Distribute Left Out Members in Distributed Sheets.',function(p){ return p.f; });
     var out=Object.keys(gone).map(function(k){ var o=gone[k]; return {id:k,n:o.n,sn:o.sn,f:o.f.concat([['Removed From',sheetTag(o.sn)]])}; }).sort(function(a,b){ return a.n.localeCompare(b.n); });
     var all=button('b','Restore All'); all.disabled=busy; all.addEventListener('click',function(){ all.disabled=true; restore(Object.keys(gone)); });
     listCard('removed','REMOVED','Removed Contacts List',out,'Contact','No removed contacts yet.',function(p){ return p.f; },
       function(p){ var r=button('b','Restore To '+sheetTag(p.sn)); r.style.cssText='width:100%;margin-top:8px'; r.disabled=busy; r.addEventListener('click',function(){ r.disabled=true; restore([p.id]); }); return r; },all);
   }
   function drawDist(){
-    dist.textContent=''; dsCount(dsList.length);
-    if(!dsList.length){ dist.append(el('div','msg','No sheets yet. Use Add Sheet and choose Assigned Sheets.')); return; }
+    dist.textContent=''; io.textContent=''; dsCount(dsList.length);
+    if(!dsList.length){ dist.append(el('div','msg','No sheets yet. Use Add Sheet and choose Assigned Sheets.')); io.append(el('div','msg','No sheets yet.')); return; }
     distributeBox();
     removeBox();
     listCards();
@@ -455,6 +456,7 @@ window.ChapterSheets=function(H){
   return {
     node:box,
     dist:dist,
+    io:io,
     setSheets:setSheets,
     mine:mine,
     setMine:setMine,
