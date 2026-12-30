@@ -93,4 +93,5 @@ async function enter(user){
 window.crAuth.onChange(function(s){ if(s&&s.user){ if(!st.user||st.user.id!==s.user.id) enter(s.user); } else if(st.user){ st.user=null; loginUI(); } });
 window.crAuth.session().then(function(s){ if(s&&s.user) enter(s.user); else loginUI(); });
 })();
-</script></body></html>
+</script><script src="cream.js"></script>
+</body></html>

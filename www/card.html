@@ -80,4 +80,5 @@ function show(){
 if(!code){ msg('This Card Link Is Not Complete.'); return; }
 fetch(SB+'/rest/v1/rpc/get_card',{method:'POST',headers:{apikey:KEY,'Content-Type':'application/json'},body:JSON.stringify({p_code:code})}).then(function(r){ if(!r.ok) throw 0; return r.json(); }).then(function(j){ if(!j||typeof j!=='object'){ msg('This Card Is Not Available Right Now.'); return; } D=j; show(); },function(){ msg('Could Not Load The Card. Check Your Internet And Try Again.'); });
 })();
-</script></body></html>
+</script><script src="cream.js"></script>
+</body></html>
