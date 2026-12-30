@@ -922,7 +922,7 @@ function watchPrefixNet(prefix,cb){
   var dead=false, run=async function(){ try{ var l=await db.list(prefix); if(!dead) cb(l); }catch(e){} }; run(); var t=setInterval(run,6000);
   return function(){ dead=true; clearInterval(t); };
 }
-function listToMap(list,prefix){ var m={}; (list||[]).forEach(function(x){ m[x.path.slice(prefix.length)]=x.data||{}; }); return m; }
+function listToMap(list,prefix){ var m={}; (list||[]).forEach(function(x){ if(prefix==='cr/g/'&&String(x.path).indexOf('cr/g/_pros/')===0) return; /* shared prospects are not contact groups */ m[x.path.slice(prefix.length)]=x.data||{}; }); return m; }
 function pDate(k){ var q=String(k).split('-'); return new Date(+q[0],+q[1]-1,+q[2]); }
 function logRange(){
   var a=pDate(logKey), b=a;
@@ -3663,7 +3663,7 @@ function prosResult(x,cid,q0){
   openDlg(d);
 }
 async function prosSet(x,up){
-  var cx=(prosRows&&prosRows[x.id])||x, pm={}, pf={}; pm[x.id]=up; pf[x.id]=Object.assign({},cx.e,up);
+  var cx=(prosRows&&prosRows[x.id])||x, pm={}, pf={}; if(cx.shared) return true; pm[x.id]=up; pf[x.id]=Object.assign({},cx.e,up);
   if(!await putDoc(cx.path,{pr:pm},{pr:pf})) return false; cx.e=pf[x.id]; x.e=pf[x.id]; return true;
 }
 async function prosCallDel(x,cid){
@@ -3704,7 +3704,8 @@ function prosEdit(x,done){
   var cur=x?prosEff(x):{res:'Interested',pd:''}, rf=prosResFields(cur.res||'Interested',cur.pd), res=rf.sel;
   var er=mk('p','pmeta'); er.style.color='var(--warn)';
   var row=mk('div','two'), sv=mk('button','btn primary','Save Prospect'), cn=mk('button','btn','Cancel'); sv.type=cn.type='button'; row.append(sv,cn);
-  fu.className='prfu'; b.append(fld('Name',nm),fld('Phone Number',ph),fld('Category',cat),fld('Referred By',rb),fld('Sponsored By',sp)); if(ab) b.append(fld('Added By',ab)); b.append(rf.els[0],rf.els[1],fld('Follow-Up Date',fu),er,row);
+  var seeBox=ab?prosSeeBox(e,ab,who):null;
+  fu.className='prfu'; b.append(fld('Name',nm),fld('Phone Number',ph),fld('Category',cat),fld('Referred By',rb),fld('Sponsored By',sp)); if(ab) b.append(fld('Added By',ab)); b.append(rf.els[0],rf.els[1],fld('Follow-Up Date',fu)); if(seeBox) b.append(seeBox.el); b.append(er,row);
   cn.addEventListener('click',function(){ d.close(); });
   sv.addEventListener('click',once(async function(){
     var n=cleanName(nm.value), p=ph.value.trim();
@@ -3715,6 +3716,7 @@ function prosEdit(x,done){
     var id=x?x.id:callId(), now=Date.now(), was=x?prosEff(x):null, pdv=prosPays(res.value)?rf.date.value:'';
     var keepR=!!x&&res.value===(was.res||'Interested')&&pdv===(prosPays(was.res)?was.pd:''), keepF=!!x&&fu.value===shownFu;
     var ent={n:n,p:p,cat:cleanName(cat.value),rb:rb.value,rbn:nameOf(rb),sp:sp.value,spn:nameOf(sp),ab:ab?ab.value:(e.ab||''),abn:ab?nameOf(ab):(e.abn||''),res:keepR?e.res:res.value,pd:keepR?(e.pd||''):pdv,ra:keepR?(e.ra!==undefined?e.ra:e.up||0):now,fu:keepF?prosBaseFu(x):fu.value,fa:keepF?(e.fa!==undefined?e.fa:e.up||0):now,by:x?e.by:callerName(),sid:x?e.sid:uid,at:x?e.at:now,up:now};
+    if(seeBox){ ent.see=seeBox.value(); var abc=ab.value&&ctGet(ab.value); ent.abp=abc?abc.p||'':(ab.value===(e.ab||'')?e.abp||'':''); } else { if(e.see) ent.see=e.see; if(e.abp) ent.abp=e.abp; }
     var path=x?x.path:'cr/log/'+todayKey()+'/'+uid, m={}; m[id]=ent; sv.disabled=true;
     var ok=await putDoc(path,{pr:m},{pr:m}); sv.disabled=false;
     if(!ok) return;
@@ -3724,26 +3726,93 @@ function prosEdit(x,done){
   openDlg(d);
 }
 async function prosLoad(){
-  var ck='u'+uid+'|cr/pros', l=null;
-  try{ l=await db.list('cr/log/','pr'); ccSet(ck,l); }catch(e){ try{ l=await ccGet(ck); }catch(e2){} if(!l) throw e; }
+  var ck='u'+uid+'|cr/pros', l=null, net=true;
+  try{ l=await db.list('cr/log/','pr'); ccSet(ck,l); }catch(e){ net=false; try{ l=await ccGet(ck); }catch(e2){} if(!l) throw e; }
   var c=null, cck='u'+uid+'|cr/pc';
-  try{ c=await db.list('cr/log/','pc'); ccSet(cck,c); }catch(e){ try{ c=await ccGet(cck); }catch(e2){} }
-  prosTakeCalls(c);
-  return prosFrom(l);
+  try{ c=await db.list('cr/log/','pc'); ccSet(cck,c); }catch(e){ net=false; try{ c=await ccGet(cck); }catch(e2){} }
+  var sh=null, sck='u'+uid+'|cr/ps';
+  if(!accountOwner){ try{ sh=await db.list('cr/g/_pros/'); ccSet(sck,sh); }catch(e){ try{ sh=await ccGet(sck); }catch(e2){} } }
+  prosNet=net;
+  prosTakeCalls(c,sh);
+  return prosFrom(l,sh);
 }
-function prosTakeCalls(c){ var docs=obOverlay('cr/log/',listToMap(c,'cr/log/')), m={}; Object.keys(docs).forEach(function(k){ Object.assign(m,(docs[k]||{}).pc||{}); }); prosCalls=Object.assign(m,prosMine); }
-function prosFrom(l){
+function prosTakeCalls(c,sh){ var docs=obOverlay('cr/log/',listToMap(c,'cr/log/')), m={}; Object.keys(docs).forEach(function(k){ Object.assign(m,(docs[k]||{}).pc||{}); });
+  /* calls other people made on a prospect shared with me; my own come from my own record */
+  (sh||[]).forEach(function(x){ var pc=(x.data||{}).pc||{}; Object.keys(pc).forEach(function(k){ if(!m[k]&&pc[k]&&pc[k].sid!==uid) m[k]=pc[k]; }); });
+  prosCalls=Object.assign(m,prosMine); }
+function prosFrom(l,sh){
   var docs=obOverlay('cr/log/',listToMap(l,'cr/log/')), out={};
   Object.keys(docs).forEach(function(k){ var pr=(docs[k]||{}).pr||{}; Object.keys(pr).forEach(function(id){ var e=pr[id]; if(e&&e.n&&(!out[id]||(e.up||0)>(out[id].e.up||0))) out[id]={id:id,path:'cr/log/'+k,e:e}; }); });
+  (sh||[]).forEach(function(x){ var pr=(x.data||{}).pr||{}; Object.keys(pr).forEach(function(id){ var e=pr[id]; if(e&&e.n&&!out[id]) out[id]={id:id,path:x.path,e:e,shared:true}; }); });
   return out;
+}
+/* Who Can See This Prospect. The owner keeps a copy of the prospect and its calls in cr/g/_pros/<id>,
+   readable (by the database's existing group rule) only by the people listed in "to". */
+var prosNet=false, shBusy=false, shAgain=false, shSig='';
+function shStable(o){ if(o===null||typeof o!=='object') return JSON.stringify(o===undefined?null:o); if(Array.isArray(o)) return '['+o.map(shStable).join(',')+']'; return '{'+Object.keys(o).filter(function(k){ return o[k]!==undefined; }).sort().map(function(k){ return JSON.stringify(k)+':'+shStable(o[k]); }).join(',')+'}'; }
+function shLogins(){ var m={}; okUsers().forEach(function(it){ var p=phone10(it[1].ph); if(p&&it[0]!==uid) m[p]=it[0]; }); return m; }
+function shTo(e,by){
+  var to={}, add=function(p){ p=phone10(p); if(p&&by[p]) to[by[p]]=1; };
+  if(e.ab){ var c=ctGet(e.ab); add((c&&c.p)||e.abp||''); }
+  var see=e.see||{}; (see.u||[]).forEach(function(id){ var u=users[id]; if(u&&u.st==='ok'&&id!==uid) to[id]=1; });
+  (see.c||[]).forEach(function(c){ var n=ctGet(c.i); add((n&&n.p)||c.p||''); });
+  return Object.keys(to).sort();
+}
+async function shareSync(force){
+  if(!accountOwner||!isOwner||window.crPreview||!prosRows||!prosNet||!groupsLoaded||!Object.keys(users).length) return;
+  if(shBusy){ shAgain=true; return; }
+  var by=shLogins(), want={};
+  Object.keys(prosRows).forEach(function(id){ var x=prosRows[id], to=shTo(x.e,by); if(!to.length) return; var pc={}; prosCallsOf(id).forEach(function(q){ var o=Object.assign({},q); delete o.k; pc[q.k]=o; }); var pr={}; pr[id]=x.e; want['cr/g/_pros/'+id]={to:to,pr:pr,pc:pc}; });
+  var sig=shStable(want); if(!force&&sig===shSig) return;
+  shBusy=true;
+  try{
+    var have={}; (await db.list('cr/g/_pros/')).forEach(function(x){ have[x.path]=x.data; });
+    var ks=Object.keys(want); for(var i=0;i<ks.length;i++) if(shStable(have[ks[i]])!==shStable(want[ks[i]])) await db.doc(ks[i]).set(JSON.parse(JSON.stringify(want[ks[i]])));
+    var old=Object.keys(have); for(var j=0;j<old.length;j++) if(!want[old[j]]) await db.doc(old[j]).delete();
+    shSig=sig;
+  }catch(e){ shSig=''; }
+  shBusy=false; if(shAgain){ shAgain=false; setTimeout(shareSync,500); }
+}
+var shT=0; function shareSoon(){ clearTimeout(shT); shT=setTimeout(shareSync,1200); }
+/* the "Who Can See This Prospect" box in the owner's Add and Edit form */
+function prosSeeBox(e,abSel,who){
+  var sel={}, added=((e.see&&e.see.c)||[]).slice(); ((e.see&&e.see.u)||[]).forEach(function(id){ sel[id]=1; });
+  var box=mk('div'); box.id='prSee'; box.style.cssText='border:2px solid #1F4D36;border-radius:14px;padding:10px;margin:8px 0';
+  function row(name,sub,on,lock,change){ var l=document.createElement('label'); l.className='prsee'; l.style.cssText='display:flex;justify-content:space-between;align-items:center;gap:8px;padding:7px 4px;border-top:1px solid var(--line);margin:0;font-size:1rem;color:var(--ink)';
+    var t=mk('span'); t.append(mk('b',null,name)); if(sub){ var sm=mk('small',null,' \u00b7 '+sub); sm.style.opacity='.75'; t.append(sm); }
+    var r=mk('span'); r.style.whiteSpace='nowrap'; if(lock){ var a=mk('small',null,'Always '); a.style.opacity='.75'; r.append(a); }
+    var c=document.createElement('input'); c.type='checkbox'; c.checked=on; c.disabled=!!lock; c.style.cssText='width:22px;height:22px;min-height:0;vertical-align:middle;accent-color:#1F4D36'; if(change) c.addEventListener('change',function(){ change(c.checked); }); r.append(c); l.append(t,r); return l; }
+  var fixed=mk('div');
+  function paintFixed(){ fixed.textContent=''; fixed.append(row('Owner','',true,true)); var o=abSel.options[abSel.selectedIndex]; if(abSel.value&&o){ var c=ctGet(abSel.value); fixed.append(row(o.dataset.n||o.textContent,'Added By'+(c&&shLogins()[phone10(c.p)]?'':' \u00b7 No app login yet'),true,true)); } }
+  abSel.addEventListener('change',paintFixed); paintFixed();
+  box.append(mk('b',null,'Who Can See This Prospect'),fixed);
+  var lists=[['SuperUsers',function(u){ return supU(u); }],['Captains',function(u){ return !supU(u)&&u.mn===true; }],['Users',function(u){ return !supU(u)&&u.mn!==true; }]];
+  var people=okUsers().filter(function(it){ return it[0]!==uid&&(it[1].pk||(it[1].src==='card'?'dc':''))!=='dc'; });
+  lists.forEach(function(g){ var mem=people.filter(function(it){ return g[1](it[1]); }), open=false;
+    var h=mk('button'); h.type='button'; h.style.cssText='display:flex;justify-content:space-between;width:100%;background:#1F4D36;color:#F4EBD0;font:inherit;font-weight:800;border:0;border-radius:10px;padding:10px 12px;margin-top:8px';
+    var ar=mk('span',null,'\u25bc'), ttl=mk('span'), bd=mk('div'); h.append(ttl,ar); bd.hidden=true;
+    function count(){ var n=mem.filter(function(it){ return sel[it[0]]; }).length; ttl.textContent=g[0]+' ('+mem.length+')'+(n?' \u00b7 '+n+' selected':''); }
+    mem.forEach(function(it){ bd.append(row(it[1].n,chOf(it[1]).map(chName).join(' & '),!!sel[it[0]],false,function(on){ if(on) sel[it[0]]=1; else delete sel[it[0]]; count(); })); });
+    if(!mem.length) bd.append(mk('p','pmeta','Nobody here yet.'));
+    h.setAttribute('aria-expanded','false'); h.addEventListener('click',function(){ open=!open; bd.hidden=!open; ar.textContent=open?'\u25b2':'\u25bc'; h.setAttribute('aria-expanded',String(open)); });
+    count(); box.append(h,bd); });
+  var cs=who('',''), line=mk('div'), add=mk('button','btn primary','Add'), ad=mk('div'); add.type='button';
+  line.style.cssText='display:flex;gap:8px;align-items:center'; var wrap=mk('div'); wrap.style.cssText='flex:1;min-width:0'; cs.style.width='100%'; wrap.append(cs); add.style.cssText='flex:none;margin:0;min-height:48px;padding:0 18px'; line.append(wrap,add);
+  var t=mk('div',null,'All Contacts'); t.style.cssText='font-weight:800;margin:12px 0 4px';
+  function paintAdded(){ ad.textContent=''; var by=shLogins(); added.forEach(function(c,i){ var r=mk('div','prseec'); r.style.cssText='display:flex;justify-content:space-between;align-items:center;gap:8px;border:1px solid var(--line);border-radius:10px;padding:4px 4px 4px 10px;margin-top:8px';
+      var n=mk('span'); n.append(mk('b',null,c.n)); var cur=ctGet(c.i); if(!by[phone10((cur&&cur.p)||c.p)]){ var sm=mk('small',null,' \u00b7 No app login yet'); sm.style.color='var(--warn)'; n.append(sm); }
+      var x=mk('button',null,'\u2715'); x.type='button'; x.setAttribute('aria-label','Remove '+c.n); x.style.cssText='background:none;border:0;color:var(--warn);font-weight:800;font-size:1.1rem;min-width:44px;min-height:40px'; x.addEventListener('click',function(){ added.splice(i,1); paintAdded(); }); r.append(n,x); ad.append(r); }); }
+  add.addEventListener('click',function(){ var o=cs.options[cs.selectedIndex]; if(!cs.value||!o){ toast('Choose a contact first'); return; } if(!added.some(function(c){ return c.i===cs.value; })){ var c=ctGet(cs.value); added.push({i:cs.value,n:o.dataset.n||o.textContent,p:(c&&c.p)||''}); paintAdded(); } cs.value=''; cs.dispatchEvent(new Event('change',{bubbles:true})); });
+  paintAdded(); box.append(t,line,ad);
+  return {el:box,value:function(){ return {u:Object.keys(sel).sort(),c:added}; }};
 }
 var prosCalls={}, prosMine={}, prosAt=0, prosUid='';
 function prosPref(){ try{ return JSON.parse(localStorage.getItem('crPrCards'))||{}; }catch(e){ return {}; } }
 function prosPrefSet(o){ try{ localStorage.setItem('crPrCards',JSON.stringify(o)); }catch(e){} }
 function prosRefresh(){
   prosAt=Date.now();
-  var first=prosRows?Promise.resolve():Promise.all([ccGet('u'+uid+'|cr/pros'),ccGet('u'+uid+'|cr/pc')]).then(function(v){ if(!prosRows&&v[0]){ prosTakeCalls(v[1]); prosRows=prosFrom(v[0]); prosPaint(); } }).catch(function(){});
-  first.then(prosLoad).then(function(m){ prosRows=m; prosPaint(); }).catch(function(){});
+  var first=prosRows?Promise.resolve():Promise.all([ccGet('u'+uid+'|cr/pros'),ccGet('u'+uid+'|cr/pc'),accountOwner?null:ccGet('u'+uid+'|cr/ps')]).then(function(v){ if(!prosRows&&v[0]){ prosTakeCalls(v[1],v[2]); prosRows=prosFrom(v[0],v[2]); prosPaint(); } }).catch(function(){});
+  first.then(prosLoad).then(function(m){ prosRows=m; prosPaint(); shareSync(true); }).catch(function(){});
 }
 function prosCall(x){
   if(!subOk()){ toast('Your subscription has ended.'); return; }
@@ -3794,6 +3863,7 @@ function fuList(){
 }
 function prosPaint(){
   fuPaint();
+  shareSoon();
   var box=document.getElementById('prosCards'); if(!box) return; box.textContent='';
   var all=Object.keys(prosRows||{}).map(function(k){ return prosRows[k]; }).sort(function(a,c){ return (a.e.at||0)-(c.e.at||0); });
   var pf=prosPref(), shown=pf.box!==false;
@@ -3815,7 +3885,7 @@ function prosPaint(){
       wrap.append(cr);
       /* Edit and Delete for the whole prospect, above the saved results and sized like the buttons there */
       if(open){ var er=mk('div','prmain'); er.style.cssText='display:flex;gap:8px;margin-top:8px';
-        var eb=mk('button','btn small','Edit'); eb.type='button'; eb.style.cssText='min-height:34px;margin:0;flex:1'; eb.addEventListener('click',function(){ prosEdit(x,prosPaint); }); er.append(eb);
+        var eb=mk('button','btn small','Edit'); eb.type='button'; eb.style.cssText='min-height:34px;margin:0;flex:1'; eb.addEventListener('click',function(){ prosEdit(x,prosPaint); }); if(!x.shared) er.append(eb);
         if(isOwner&&!window.crPreview){ var dx=prosDelBtn(x); dx.style.flex='1'; er.append(dx); }
         wrap.append(er); }
       if(calls.length){ var rl=mk('div','prres'), rt=mk('div','prrtitle','Results Saved'); rt.style.cssText='background:#1F4D36;color:#F4EBD0;font-weight:800;border-radius:10px;padding:6px 12px;margin:2px 0 4px'; rl.append(rt); calls.forEach(function(q,i){ rl.append(prosCallRow(x,q,i,line('Call '+(i+1),q.r?prosResText(q.r,q.pd)+(q.nf?' \u00b7 Next Follow-Up '+fmtIso(q.nf):''):'Result Not Added'))); }); wrap.append(rl); }
