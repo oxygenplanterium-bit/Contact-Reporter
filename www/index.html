@@ -2205,7 +2205,7 @@ function accessHost(){
         var u=Object.assign({},users[c.id]); if(p.ac){ u.ac=Object.assign({},u.ac); Object.keys(p.ac).forEach(function(k){ if(p.ac[k]===null) delete u.ac[k]; else u.ac[k]=p.ac[k]; }); } if('dc' in p){ if(p.dc===null) delete u.dc; else u.dc=p.dc; } users[c.id]=u; }
       return true; },
     pdef:function(){ return (settings&&settings.pdef)||{}; },
-    savePdef:async function(patch){ var ok=await putDoc('cr/settings',{pdef:patch}); if(ok){ var d=Object.assign({},(settings&&settings.pdef)||{}); Object.keys(patch).forEach(function(k){ if(k==='u'){ d.u=Object.assign({},d.u); Object.keys(patch.u).forEach(function(i){ if(patch.u[i]===null) delete d.u[i]; else d.u[i]=true; }); } else if(patch[k]===null) delete d[k]; else d[k]=patch[k]; }); settings=Object.assign({},settings,{pdef:d}); } return ok; } };
+    savePdef:async function(patch){ var ok=await putDoc('cr/settings',{pdef:patch}); if(ok){ var d=Object.assign({},(settings&&settings.pdef)||{}); Object.keys(patch).forEach(function(k){ if(k==='u'||k==='x'){ d[k]=Object.assign({},d[k]); Object.keys(patch[k]).forEach(function(i){ if(patch[k][i]===null) delete d[k][i]; else d[k][i]=true; }); } else if(patch[k]===null) delete d[k]; else d[k]=patch[k]; }); settings=Object.assign({},settings,{pdef:d}); } return ok; } };
 }
 function accessCard(body){
   var c=mk('div','card'); c.style.cssText='display:flex;flex-direction:column;gap:8px;margin-top:10px';
@@ -3846,7 +3846,7 @@ function prosSeeBox(e,abSel,who,isNew){
   si.addEventListener('change',function(){ box.hidden=!si.checked; }); hd.append(ti,sw); card.append(hd,box); box.append(fixed);
   var lists=[['SuperUsers',function(u){ return supU(u); }],['Captains',function(u){ return !supU(u)&&u.mn===true; }],['Users',function(u){ return !supU(u)&&u.mn!==true; }],['Coordinators',function(u,id){ return rolesHeld(id).some(function(r){ return /coordinator/i.test(r); }); }]];
   var people=okUsers().filter(function(it){ return it[0]!==uid&&(it[1].pk||(it[1].src==='card'?'dc':''))!=='dc'; });
-  if(isNew&&!e.see){ var pd=(settings&&settings.pdef)||{}; people.forEach(function(it){ if((pd.u&&pd.u[it[0]])||lists.some(function(g,i){ return pd[['su','cp','us','co'][i]]&&g[1](it[1],it[0]); })) sel[it[0]]=1; }); }
+  if(isNew&&!e.see){ var pd=(settings&&settings.pdef)||{}; people.forEach(function(it){ if(!(pd.x&&pd.x[it[0]])&&((pd.u&&pd.u[it[0]])||lists.some(function(g,i){ return pd[['su','cp','us','co'][i]]&&g[1](it[1],it[0]); }))) sel[it[0]]=1; }); }
   lists.forEach(function(g){ var mem=people.filter(function(it){ return g[1](it[1],it[0]); }), open=false;
     var h=mk('button'); h.type='button'; h.style.cssText='display:flex;justify-content:space-between;width:100%;background:#1F4D36;color:#F4EBD0;font:inherit;font-weight:800;border:0;border-radius:10px;padding:10px 12px;margin-top:8px';
     var ar=mk('span',null,'\u25bc'), ttl=mk('span'), bd=mk('div'); h.append(ttl,ar); bd.hidden=true;
@@ -3919,7 +3919,7 @@ async function autoPros(force){
     var cts=ctAll(true), low=function(t){ return String(t||'').replace(/\s+/g,' ').trim().toLowerCase(); };
     var byName=function(n){ return n?cts.filter(function(c){ return low(c[1].n)===low(n); })[0]:null; };
     var people=okUsers().filter(function(it){ return it[0]!==uid&&(it[1].pk||(it[1].src==='card'?'dc':''))!=='dc'; }), pd=(settings&&settings.pdef)||{};
-    var see=people.filter(function(it){ var u=it[1]; return (pd.u&&pd.u[it[0]])||(pd.su&&supU(u))||(pd.cp&&!supU(u)&&u.mn===true)||(pd.us&&!supU(u)&&u.mn!==true)||(pd.co&&rolesHeld(it[0]).some(function(r){ return /coordinator/i.test(r); })); }).map(function(it){ return it[0]; }).sort();
+    var see=people.filter(function(it){ var u=it[1]; if(pd.x&&pd.x[it[0]]) return false; return (pd.u&&pd.u[it[0]])||(pd.su&&supU(u))||(pd.cp&&!supU(u)&&u.mn===true)||(pd.us&&!supU(u)&&u.mn!==true)||(pd.co&&rolesHeld(it[0]).some(function(r){ return /coordinator/i.test(r); })); }).map(function(it){ return it[0]; }).sort();
     var added=0, left=0, now=Date.now(), today='cr/log/'+todayKey()+'/'+uid, tk=today.slice(7);
     good.forEach(function(f){ var r=formPeople(f), t=new Date(f.at).getTime()||now, fresh=false;
       var rc=byName(f.name), su=f.sender?users[f.sender]:null, sname=String(f.sender_name||(su&&su.n)||'');

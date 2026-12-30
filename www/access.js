@@ -1,7 +1,7 @@
 /* Settings -> Access: choose who, then tap Hide / View / Edit. window.AccessScreen(H) returns {mount(root)}.
    It only writes the access settings the app already has, and only for what is tapped; nothing changes by opening it. */
 window.AccessScreen=function(H){
-  var S={who:'cp',person:'',sel:null,open:{},prOpen:false,undo:[],note:'',busy:false}, root=null;
+  var S={who:'cp',person:'',sel:null,open:{},undo:[],note:'',busy:false}, root=null;
   var APPS=[['cr','Contact Reporter'],['at','Attendance Tracker'],['mes','Meeting Enrollment System'],['dc','My Digital Card'],['gt','Growth Tracker'],['rt','Renewal Tracker'],['gg','Go Green'],['dn','Dance Card']];
   var LIVE_APPS=['cr','at','mes','dc'], ATS=[['tw','This Week'],['hi','History'],['su','Summary'],['me','Medical']];
   /* Contact Reporter permissions that are on or off: v = it is for seeing, e = it is for changing */
@@ -65,7 +65,7 @@ window.AccessScreen=function(H){
     if(ok){ S.undo.push(changes); S.note=WORD[v]+' set for '+whoName()+' in '+label+'.'; } else S.note='Not saved. Check your internet.';
     draw();
   }
-  async function undo(){ if(S.busy||!S.undo.length) return; S.busy=true; var c=S.undo[S.undo.length-1], ok=await H.write(c,'from'); S.busy=false; if(ok){ S.undo.pop(); S.note='Last change undone.'; } else S.note='Not saved. Check your internet.'; draw(); }
+  async function undo(){ if(S.busy||!S.undo.length) return; S.busy=true; var c=S.undo[S.undo.length-1], ok=c.pd?await H.savePdef(c.pd.from):await H.write(c,'from'); S.busy=false; if(ok){ S.undo.pop(); S.note='Last change undone.'; } else S.note='Not saved. Check your internet.'; draw(); }
 
   function seg(scope,label,keys,allow){
     var ps=chosen(), st=allow.length&&ps.length?stateOf(keys,ps):null, g=el('div','display:flex;gap:3px;flex:none'); g.setAttribute('role','group'); g.setAttribute('aria-label',label+' for '+whoName());
@@ -82,18 +82,33 @@ window.AccessScreen=function(H){
   function chip(text,on,fn){ var b=button(text,'min-height:36px;height:36px;margin:0;padding:0 11px;border-radius:18px;border:2px solid #1F4D36;font:800 13px system-ui,sans-serif;background:'+(on?'#1F4D36':'#ffffff')+';color:'+(on?'#F4EBD0':'#1F4D36'),fn); b.setAttribute('aria-pressed',on?'true':'false'); return b; }
   function picker(label,first,list,value,fn){ var s=el('select','width:100%;min-height:40px;margin:0'); s.setAttribute('aria-label',label); var o=el('option',null,first); o.value=''; s.append(o); list.forEach(function(p){ var x=el('option',null,p.n); x.value=p.id; s.append(x); }); s.value=value||''; s.addEventListener('change',function(){ fn(s.value); }); return s; }
 
-  function prospectBox(){
-    var box=el('div','border-top:2px solid #1F4D36'), h=button('','width:100%;min-height:44px;margin:0;display:flex;align-items:center;justify-content:space-between;gap:8px;text-align:left;border:0;border-radius:0;padding:8px 12px;background:#1F4D36;color:#F4EBD0;font:800 14px system-ui,sans-serif',function(){ S.prOpen=!S.prOpen; draw(); });
-    h.append(el('span','color:#F4EBD0','Add Prospect: Who Can See New Prospects'),el('span','color:#F4EBD0',S.prOpen?'\u25b2':'\u25bc')); h.setAttribute('aria-expanded',String(S.prOpen)); box.append(h);
-    if(!S.prOpen) return box;
-    var d=H.pdef(), b=el('div','padding:8px;display:flex;flex-direction:column;gap:6px'), c=el('div','display:flex;flex-wrap:wrap;gap:5px');
-    var allOn=['su','cp','us','co'].every(function(k){ return d[k]; });
-    var save=async function(patch){ if(!(await H.savePdef(patch))) H.toast('Not saved. Check your internet.'); draw(); };
-    GROUPS.filter(function(g){ return g[0]!=='ch'; }).forEach(function(g){ var on=g[0]==='all'?allOn:!!d[g[0]]; c.append(chip(g[1],on,function(){ var p={}; (g[0]==='all'?['su','cp','us','co']:[g[0]]).forEach(function(k){ p[k]=on?null:true; }); save(p); })); });
-    b.append(c,picker('Add one person','Add One Person',H.people(),'',function(id){ if(id){ var u={}; u[id]=true; save({u:u}); } }));
-    Object.keys(d.u||{}).forEach(function(id){ var p=H.people().filter(function(x){ return x.id===id; })[0]; if(!p) return; var r=el('div','display:flex;align-items:center;justify-content:space-between;border-top:1px solid var(--line,#ccc);color:var(--ink,#111)'), x=button('\u2715','min-width:44px;min-height:40px;margin:0;border:0;background:transparent;color:var(--warn,#8A2A1C);font-weight:800',function(){ var u={}; u[id]=null; save({u:u}); }); x.setAttribute('aria-label','Remove '+p.n); r.append(el('b',null,p.n),x); b.append(r); });
-    b.append(el('div','font-size:12px;opacity:.75;color:var(--ink,#111)','These are ticked for you when you add a new prospect. Saved prospects do not change.'));
-    box.append(b); return box;
+  /* Add Prospect row: View = sees new prospects, Hide = does not. Kept in the same setting the Add Prospect form reads (pdef) */
+  var PG=['su','cp','us','co'];
+  function covered(p,d){ return !!((d.su&&p.g==='su')||(d.cp&&p.g==='cp')||(d.us&&p.g==='us')||(d.co&&p.co.length)); }
+  function sees(p,d){ return !(d.x&&d.x[p.id])&&(!!(d.u&&d.u[p.id])||covered(p,d)); }
+  /* the group switches behind the chosen chip; none for one person or for chapters */
+  function flags(){ return S.person||S.who==='ch'?[]:S.who==='all'?PG:[S.who]; }
+  async function applyPros(v){
+    if(S.busy) return; var ps=chosen(), f=flags(), d=H.pdef(); if(!ps.length&&!f.length){ H.toast('Nobody in '+whoName()+' yet.'); return; }
+    if(ps.length>1&&!window.confirm(WORD[v]+' Add Prospect for '+ps.length+' people ('+whoName()+')?')) return;
+    var to={u:{},x:{}}, from={u:{},x:{}}, next=Object.assign({},d);
+    var set=function(m,id,val){ var cur=d[m]&&d[m][id]?true:null; if(cur!==val){ to[m][id]=val; from[m][id]=cur; } };
+    f.forEach(function(k){ var cur=d[k]?true:null, val=v?true:null; next[k]=val; if(cur!==val){ to[k]=val; from[k]=cur; } });
+    ps.forEach(function(p){ if(v){ if(!f.length) set('u',p.id,true); set('x',p.id,null); } else { set('u',p.id,null); set('x',p.id,covered(p,next)?true:null); } });
+    S.busy=true; var ok=await H.savePdef(to); S.busy=false;
+    if(ok){ S.undo.push({pd:{to:to,from:from}}); S.note=WORD[v]+' set for '+whoName()+' in Add Prospect.'; } else S.note='Not saved. Check your internet.';
+    draw();
+  }
+  function prosRow(){
+    var d=H.pdef(), ps=chosen(), f=flags(), seen=[];
+    (ps.length?ps.map(function(p){ return sees(p,d)?1:0; }):f.map(function(k){ return d[k]?1:0; })).forEach(function(v){ if(seen.indexOf(v)<0) seen.push(v); });
+    var st=seen.length===1?seen[0]:null, r=el('div','display:flex;align-items:center;gap:6px;border-top:1px solid var(--line,#ccc);padding:4px 8px 4px 12px'), t=el('span','flex:1;min-width:0;display:flex;flex-direction:column;color:var(--ink,#111)'), g=el('div','display:flex;gap:3px;flex:none');
+    g.setAttribute('role','group'); g.setAttribute('aria-label','Add Prospect for '+whoName());
+    [0,1,2].forEach(function(v){ var on=st===v, col=v===0?'#8A2A1C':'#1F4D36', can=v<2&&!(S.person&&!ps.length);
+      var b=button(WORD[v],'width:42px;min-height:36px;height:36px;padding:0;margin:0;border-radius:8px;font:800 12px system-ui,sans-serif;border:1px solid '+col+';background:'+(on?col:'#ffffff')+';color:'+(on?'#ffffff':col)+';opacity:'+(can?1:.3),can?function(){ applyPros(v); }:null);
+      b.disabled=!can; b.setAttribute('aria-pressed',on?'true':'false'); g.append(b); });
+    t.append(el('span','font-size:13px;font-weight:700','Add Prospect'),el('span','font-size:11px;opacity:.75',(seen.length>1?'Mixed \u00b7 ':'')+'View = sees new prospects'));
+    r.append(t,g); return r;
   }
 
   function draw(){
@@ -116,8 +131,8 @@ window.AccessScreen=function(H){
         if(k==='at') ATS.forEach(function(x){ sec.append(row(x[0],x[1],[x[0]],[0,1,2])); });
         if(k==='cr') PERMS.forEach(function(x){ var key='perm:'+x[0]; sec.append(row(key,x[1],[key],x[2]==='e'?[0,2]:[0,1])); });
         (LATER[k]||[]).forEach(function(n){ sec.append(row('',n,[],[],'Coming later')); });
+        if(k==='cr') sec.append(prosRow());
       }
-      if(k==='cr') sec.append(prospectBox());
       wrap.append(sec);
     });
     wrap.append(el('div','font-size:12px;opacity:.75;color:var(--ink,#111)','Owner always has full access. Nothing changes until you tap a button.'));
