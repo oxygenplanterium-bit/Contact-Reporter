@@ -4,6 +4,8 @@
 (function(){
 'use strict';
 var PRE='cr/chsheet/';
+/* members given to sheets by Distribute Left Out Members: {add:{sheetId:[phone or name]}}; it has no chapter name, so it is never listed as a chapter */
+var DIST='_dist';
 function el(t,c,x){ var e=document.createElement(t); if(c) e.className=c; if(x!=null) e.textContent=x; return e; }
 function button(c,x){ var b=el('button',c,x); b.type='button'; return b; }
 function placeOf(ch){ return /\bjosh\b/i.test(ch)?'Dharwad':'Hubli'; }
@@ -121,6 +123,9 @@ function css(){ if(document.getElementById('chsCss')) return; var s=document.cre
     R+'.b.dk{background:#1F4D36!important;color:#F4EBD0!important}',
     R+'.b.rd{background:#fff!important;border-color:#9b1c1c!important;color:#9b1c1c!important}',
     R+'input{width:100%;min-width:0;min-height:46px;box-sizing:border-box;margin:0;border:2px solid #1F4D36!important;border-radius:10px;padding:0 10px;font-size:16px;background:#fff!important;color:#13231A!important;-webkit-text-fill-color:#13231A;-webkit-appearance:none;appearance:none;text-transform:none}',
+    R+'table{display:table!important;width:100%!important;min-width:0!important;table-layout:fixed;border-collapse:collapse;font-size:14px;font-weight:800;text-align:center;margin:0}',
+    R+'th{background:#1F4D36!important;color:#F4EBD0!important;padding:6px;font-size:12px;text-align:center}',
+    R+'td{background:#fff!important;color:#13231A!important;border-bottom:1px solid #cfdcd2;padding:5px;text-align:center}',
     R+'.row{display:grid;grid-template-columns:minmax(0,1fr) 112px;gap:8px}',
     R+'.msg{font-size:13px;font-weight:700;color:#1F4D36!important;white-space:pre-line}',
     R+'.msg.bad{color:#9b1c1c!important}',
@@ -163,13 +168,13 @@ window.ChapterSheets=function(H){
   function say(t,bad){ msg.textContent=t; msg.className='msg'+(bad?' bad':''); }
   function keys(){ return Object.keys(data).sort(function(a,b){ return data[a].n.localeCompare(data[b].n); }); }
   function cache(){ H.cacheSet('u'+H.me()+'|'+PRE,data); }
-  function reset(){ if(forUid===H.me()) return; forUid=H.me(); data={}; open={}; query={}; shut={}; dsOpen={}; dsSig=null; loaded=false; say(''); }
+  function reset(){ if(forUid===H.me()) return; forUid=H.me(); data={}; open={}; query={}; shut={}; dsOpen={}; dsSig=null; dsList=[]; ext={}; plan=null; dsNote=''; loaded=false; say(''); }
   async function load(){
     reset(); if(!forUid) return; var mine=++seq, u=forUid;
-    if(!loaded){ var c=await H.cacheGet('u'+u+'|'+PRE); if(mine!==seq) return; if(c&&!loaded){ data=c; draw(); } }
-    try{ var l=await H.list(PRE); if(mine!==seq||u!==H.me()) return; var d={};
-      l.forEach(function(x){ if(x.data&&x.data.n) d[x.path.slice(PRE.length)]={n:x.data.n,m:x.data.m||[]}; });
-      data=d; loaded=true; cache(); note.textContent=''; draw();
+    if(!loaded){ var c=await H.cacheGet('u'+u+'|'+PRE); var x=await H.cacheGet('u'+u+'|'+PRE+DIST); if(mine!==seq) return; if(c&&!loaded){ data=c; ext=x||{}; draw(); } }
+    try{ var l=await H.list(PRE); if(mine!==seq||u!==H.me()) return; var d={}, e={};
+      l.forEach(function(x){ if(x.path===PRE+DIST) e=(x.data&&x.data.add)||{}; if(x.data&&x.data.n) d[x.path.slice(PRE.length)]={n:x.data.n,m:x.data.m||[]}; });
+      data=d; if(JSON.stringify(e)!==JSON.stringify(ext)) plan=null; ext=e; loaded=true; cache(); H.cacheSet('u'+u+'|'+PRE+DIST,ext); note.textContent=''; draw();
     }catch(e){ note.textContent='No internet. Showing the copy saved on this phone.'; draw(); }
   }
   function findKey(name){ var n=String(name).toLowerCase(), k=Object.keys(data).filter(function(x){ return data[x].n.toLowerCase()===n; })[0]; if(k) return k;
@@ -220,7 +225,7 @@ window.ChapterSheets=function(H){
     open[to]=true; say('Renamed to '+v.n); draw();
   }
   function draw(){
-    var names=keys(); list.textContent=''; onCount(names.length);
+    var names=keys(); list.textContent=''; onCount(names.length); drawDist();
     if(!names.length) list.append(el('div','msg',loaded?'No chapter sheets yet. Upload an Excel sheet or use Add Sheet.':'Loading…'));
     names.forEach(function(k){
       var c=data[k], count=c.m.length, wrap=el('div','chap'), h=button('ch'), who=el('span','who');
@@ -263,22 +268,100 @@ window.ChapterSheets=function(H){
     sync(); filter();
   }
   /* Distributed Sheets: every sheet that has been created, filled from the contacts tagged with its name */
-  var dist=el('div','chs'), dsOpen={}, dsList=[], dsSig=null, dsCount=function(){};
+  var dist=el('div','chs'), dsOpen={}, dsList=[], dsSig=null, dsCount=function(){}, ext={}, plan=null, dsNote='', busy=false, undoArm=false;
+  /* left out: in a chapter sheet but in no sheet from 1 to 24 (matched by phone number, else name) */
+  function idOf(n,p){ return digits(p)||String(n).trim().toLowerCase(); }
+  function sheetNo(n){ var m=/^(sheet\s*)?(no\.?\s*)?0*([1-9]|1\d|2[0-4])$/i.exec(String(n).trim()); return m?+m[3]:0; }
+  function targets(){ return dsList.filter(function(s){ return sheetNo(s.n); }); }
+  function chapterMembers(){
+    var by={}; keys().forEach(function(k){ data[k].m.forEach(function(p){ var id=idOf(p.n,p.p); if(!by[id]) by[id]={p:p,ch:data[k].n}; }); }); return by;
+  }
+  function tagged(){
+    var seen={}; targets().forEach(function(s){ s.m.forEach(function(p){ seen[idOf(p.n,p.f[1][1])]=1; seen['n:'+String(p.n).trim().toLowerCase()]=1; }); }); return seen;
+  }
+  function isTagged(seen,id,p){ return seen[id]||(!digits(p.p)&&seen['n:'+String(p.n).trim().toLowerCase()]); }
+  /* distributed members still shown: still in a chapter sheet and not since tagged to a sheet in Contacts */
+  function extras(){
+    var by=chapterMembers(), seen=tagged(), used={}, out={};
+    targets().forEach(function(s){ out[s.id]=(ext[s.id]||[]).filter(function(id){ if(!by[id]||used[id]||isTagged(seen,id,by[id].p)) return false; used[id]=1; return true; }); });
+    return out;
+  }
+  function leftOut(){
+    var by=chapterMembers(), seen=tagged(), x=extras();
+    Object.keys(x).forEach(function(s){ x[s].forEach(function(id){ seen[id]=1; }); });
+    return Object.keys(by).filter(function(id){ return !isTagged(seen,id,by[id].p); });
+  }
+  function shuffle(a){ for(var i=a.length-1;i>0;i--){ var j=Math.floor(Math.random()*(i+1)), v=a[i]; a[i]=a[j]; a[j]=v; } return a; }
+  /* each member goes to whichever sheet has the fewest so far; ties are picked at random */
+  function makePlan(){
+    var x=extras(), t=targets().map(function(s){ return {id:s.id,n:s.n,now:s.m.length+x[s.id].length,add:[]}; });
+    shuffle(leftOut()).forEach(function(id){
+      var low=Math.min.apply(null,t.map(function(s){ return s.now+s.add.length; })), pool=t.filter(function(s){ return s.now+s.add.length===low; });
+      pool[Math.floor(Math.random()*pool.length)].add.push(id);
+    });
+    return t;
+  }
+  async function saveDist(add){
+    busy=true; drawDist();
+    var ok=await H.set(PRE+DIST,{add:add});
+    busy=false; if(ok){ ext=add; seq++; H.cacheSet('u'+H.me()+'|'+PRE+DIST,ext); plan=null; } return ok;
+  }
+  async function start(){
+    dsNote=''; undoArm=false;
+    if(!loaded) await load();
+    if(!loaded) dsNote='Connect to the internet, then try again.';
+    else if(!keys().length) dsNote='Upload an Excel sheet to Chapter Sheets first.';
+    else if(!targets().length) dsNote='No sheet numbered 1 to 24 found. Add them in Assigned Sheets first.';
+    else if(!leftOut().length) dsNote='No one is left out. Every chapter member is already in a sheet.';
+    else plan=makePlan();
+    drawDist();
+  }
+  function distributeBox(){
+    var go=button('b dk','Distribute Left Out Members'); go.disabled=busy; go.addEventListener('click',function(){ go.disabled=true; start(); }); dist.append(go);
+    if(dsNote) dist.append(el('div','msg',dsNote));
+    if(plan){
+      var total=plan.reduce(function(n,s){ return n+s.add.length; },0), sizes=plan.map(function(s){ return s.now+s.add.length; }), lo=Math.min.apply(null,sizes), hi=Math.max.apply(null,sizes);
+      dist.append(el('div','msg',total+' left out member'+(total===1?'':'s')+' will be added to '+plan.length+' sheet'+(plan.length===1?'':'s')+'. Nothing is changed yet.\nEach sheet will have '+(lo===hi?lo:lo+' to '+hi)+' members.'));
+      var ok=button('b dk',busy?'Saving…':'Confirm Distribution'), again=button('b','Shuffle Again'), no=button('b','Cancel');
+      ok.disabled=again.disabled=no.disabled=busy;
+      ok.addEventListener('click',async function(){
+        var x=extras(), add={}; plan.forEach(function(s){ var l=x[s.id].concat(s.add); if(l.length) add[s.id]=l; });
+        dsNote=await saveDist(add)?total+' left out members added.':'Not saved. Check the internet and try again.'; drawDist();
+      });
+      again.addEventListener('click',function(){ plan=makePlan(); drawDist(); });
+      no.addEventListener('click',function(){ plan=null; drawDist(); });
+      dist.append(ok,again,no);
+      var tb=el('table'), h=el('tr'); ['Sheet','Now','Added','Total'].forEach(function(v){ h.append(el('th',null,v)); }); tb.append(h);
+      plan.forEach(function(s){ var r=el('tr'); [s.n,s.now,'+'+s.add.length,s.now+s.add.length].forEach(function(v){ r.append(el('td',null,v)); }); tb.append(r); });
+      dist.append(tb); return;
+    }
+    var x=extras(); if(!Object.keys(x).some(function(k){ return x[k].length; })) return;
+    var un=button('b rd',busy?'Saving…':undoArm?'Tap Again To Undo':'Undo Distribution'); un.disabled=busy;
+    un.addEventListener('click',async function(){
+      if(!undoArm){ undoArm=true; un.textContent='Tap Again To Undo'; setTimeout(function(){ if(undoArm){ undoArm=false; drawDist(); } },4000); return; }
+      undoArm=false; dsNote=await saveDist({})?'Distribution removed. Contacts were not changed.':'Not saved. Check the internet and try again.'; drawDist();
+    });
+    dist.append(un);
+  }
   function drawDist(){
     dist.textContent=''; dsCount(dsList.length);
-    if(!dsList.length) dist.append(el('div','msg','No sheets yet. Use Add Sheet and choose Assigned Sheets.'));
+    if(!dsList.length){ dist.append(el('div','msg','No sheets yet. Use Add Sheet and choose Assigned Sheets.')); return; }
+    distributeBox();
+    var x=extras(), by=chapterMembers();
     dsList.forEach(function(s){
-      var count=s.m.length, wrap=el('div','chap'), h=button('ch'), who=el('span','who');
+      var members=s.m.concat((x[s.id]||[]).map(function(id){ var p=by[id].p, ch=by[id].ch;
+        return {id:'x:'+id,n:p.n,f:[['Name',p.n],['Phone Number',p.p],['BNI Chapter',ch],['Category In BNI',p.cat],['Place',placeOf(ch)],['Tags',ch+', '+s.n],['Note',p.note]].concat(p.x||[],[['Added','Left Out Member']])}; }));
+      var count=members.length, wrap=el('div','chap'), h=button('ch'), who=el('span','who');
       who.append(el('small',null,'SHEET'),el('span',null,s.n)); h.setAttribute('aria-expanded',!!dsOpen[s.id]);
       h.append(who,el('span','pill',count+(count===1?' Member':' Members')),el('span',null,dsOpen[s.id]?'▲':'▼'));
       h.addEventListener('click',function(){ dsOpen[s.id]=!dsOpen[s.id]; drawDist(); }); wrap.append(h);
-      if(dsOpen[s.id]){ var b=el('div','tray'); memberList(b,'s:'+s.id,'Sheet '+s.n,s.m,function(p){ return p.f; }); wrap.append(b); }
+      if(dsOpen[s.id]){ var b=el('div','tray'); memberList(b,'s:'+s.id,'Sheet '+s.n,members,function(p){ return p.f; }); wrap.append(b); }
       dist.append(wrap);
     });
     headTop();
   }
   /* redraws only when a sheet or contact changed, so typing in a search box is not interrupted */
-  function setSheets(list){ var sg=JSON.stringify(list); if(sg===dsSig) return; dsSig=sg; dsList=list; drawDist(); }
+  function setSheets(list){ var sg=JSON.stringify(list); if(sg===dsSig) return; dsSig=sg; dsList=list; plan=null; drawDist(); }
   return {
     node:box,
     dist:dist,

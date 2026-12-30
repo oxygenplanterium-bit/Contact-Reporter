@@ -3571,7 +3571,7 @@ function ownerSheetsCard(body){
   var slot=mk('div'); slot.style.cssText='display:flex;flex-direction:column;gap:8px'; c.append(mk('b',null,'Sheets'),slot);
   slot.append(chsTop()); try{ CHS.setSheets(distSheets()); }catch(er){} try{ sheetsCard(slot,true,false,true); }catch(er){}
   colCard(c,'sheetsTop',false);
-  addInfo(c,'Sheets',['Chapter Sheets hold the members you upload from Excel. Only you can see them, and they are not added to Contacts.','Distributed Sheets show every sheet you have created, with a card for each contact tagged with its name.','Assigned Sheets show each sheet with its captain, Change Captain and PDF.','Add Sheet asks whether to add to Chapter Sheets or Assigned Sheets. An Assigned sheet also appears in Distributed Sheets.']);
+  addInfo(c,'Sheets',['Chapter Sheets hold the members you upload from Excel. Only you can see them, and they are not added to Contacts.','Distributed Sheets show every sheet you have created, with a card for each contact tagged with its name.','Distribute Left Out Members shares chapter members who are in no sheet from 1 to 24 among those sheets. It does not change Contacts or Assigned Sheets.','Assigned Sheets show each sheet with its captain, Change Captain and PDF.','Add Sheet asks whether to add to Chapter Sheets or Assigned Sheets. An Assigned sheet also appears in Distributed Sheets.']);
   var sw=c.querySelector('input[role=switch]'); sw.addEventListener('change',function(){ if(sw.checked) CHS.load(); }); if(sw.checked&&!CHS.node.childNodes[3].childNodes.length) CHS.load();
   body.append(c);
 }
