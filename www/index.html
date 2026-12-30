@@ -2187,10 +2187,10 @@ function accessHost(){
     Object.keys(attSheets||{}).forEach(function(k){ var t=attSheets[k]; if(!t) return;
       if(Array.isArray(t.rl)) t.rl.forEach(function(r){ if(/coordinator/i.test(r.n||'')) (r.m||[]).forEach(add); }); else if(t.co) add({u:t.co,n:t.cn}); });
     return out; };
-  /* every different value of the contacts' BNI Chapter field; spellings that differ only in case, spaces or the words BNI/Chapter are one */
+  /* a chapter is the first word of the contacts' BNI Chapter field; a leading "BNI" is skipped */
   var chapters=function(){ var by=shLogins(), has={}, map={}, list=[]; people().forEach(function(x){ has[x.id]=1; });
-    ctAll(true).forEach(function(it){ var raw=String(it[1].bc||'').replace(/\s+/g,' ').trim(), key=raw.toLowerCase().replace(/\bbni\b|\bchapter\b/g,'').replace(/[^\p{L}\p{N}]/gu,'')||raw.toLowerCase(); if(!raw) return;
-      var c=map[key]; if(!c){ c=map[key]={id:key,n:raw,m:{}}; list.push(c); }
+    ctAll(true).forEach(function(it){ var w=String(it[1].bc||'').match(/[\p{L}\p{M}\p{N}]+/gu)||[]; if(w.length>1&&w[0].toLowerCase()==='bni') w.shift(); if(!w.length) return;
+      var key=w[0].toLowerCase(), c=map[key]; if(!c){ c=map[key]={id:key,n:key.charAt(0).toUpperCase()+key.slice(1),m:{}}; list.push(c); }
       var u=by[phone10(it[1].p)]; if(u&&has[u]) c.m[u]=1; });
     list.forEach(function(c){ c.ids=Object.keys(c.m); });
     return list; };
