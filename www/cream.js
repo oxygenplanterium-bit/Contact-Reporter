@@ -21,3 +21,9 @@
   try{ matchMedia('(prefers-color-scheme: dark)').addEventListener('change',soon); }catch(e){}
   soon();
 })();
+/* Every text box, drop-down and date or time box carries a forest green border, on every screen. */
+(function(){
+  var s=document.createElement('style');
+  s.textContent='html body :is(input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=file]):not([type=button]):not([type=submit]):not([type=reset]):not([type=color]):not([type=hidden]),select,textarea):not(#_a):not(#_b):not(#_c):not(#_d):not(#_e):not(#_f){border:2px solid #1F4D36!important}';
+  (document.head||document.documentElement).appendChild(s);
+})();
