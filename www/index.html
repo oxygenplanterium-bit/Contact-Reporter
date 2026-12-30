@@ -2178,8 +2178,9 @@ var ACS=null, accMore=false, accBox=null;
 function accessHost(){
   var H=atHost();
   var people=function(){ return okUsers().filter(function(it){ return it[0]!==uid&&(it[1].pk||(it[1].src==='card'?'dc':''))!=='dc'; }).map(function(it){ var u=it[1]; return {id:it[0],n:u.n,g:supU(u)?'su':u.mn===true?'cp':'us',co:rolesHeld(it[0]).filter(function(r){ return /coordinator/i.test(r); }),ac:u.ac||{},dc:u.dc}; }); };
+  var chWord=function(bc){ var w=String(bc||'').match(/[\p{L}\p{M}\p{N}]+/gu)||[]; if(w.length>1&&w[0].toLowerCase()==='bni') w.shift(); return w[0]||''; };
   /* the same list as Referred By, each with the login that has the same phone number */
-  var contacts=function(){ var by=shLogins(), has={}; people().forEach(function(x){ has[x.id]=1; }); return ctAll(true).map(function(it){ var id=by[phone10(it[1].p)]; return {id:it[0],n:it[1].n,login:id&&has[id]?id:''}; }); };
+  var contacts=function(){ var by=shLogins(), has={}; people().forEach(function(x){ has[x.id]=1; }); return ctAll(true).map(function(it){ var id=by[phone10(it[1].p)]; return {id:it[0],n:it[1].n,login:id&&has[id]?id:'',ch:chWord(it[1].bc).toLowerCase()}; }); };
   /* everyone holding a role named Coordinator on any chapter's Attendance Tracker, with or without an app login */
   var coordinators=function(){ attWatch(); var list=contacts(), byCt={}, byU={}, out=[], seen={}, ok={};
     list.forEach(function(c){ byCt[c.id]=c; if(c.login&&!byU[c.login]) byU[c.login]=c; }); people().forEach(function(x){ ok[x.id]=x.n; });
@@ -2190,8 +2191,8 @@ function accessHost(){
     return out; };
   /* a chapter is the first word of the contacts' BNI Chapter field; a leading "BNI" is skipped */
   var chapters=function(){ var by=shLogins(), has={}, map={}, list=[]; people().forEach(function(x){ has[x.id]=1; });
-    ctAll(true).forEach(function(it){ var w=String(it[1].bc||'').match(/[\p{L}\p{M}\p{N}]+/gu)||[]; if(w.length>1&&w[0].toLowerCase()==='bni') w.shift(); if(!w.length) return;
-      var key=w[0].toLowerCase(), c=map[key]; if(!c){ c=map[key]={id:key,n:key.charAt(0).toUpperCase()+key.slice(1),m:{}}; list.push(c); }
+    ctAll(true).forEach(function(it){ var w=chWord(it[1].bc); if(!w) return;
+      var key=w.toLowerCase(), c=map[key]; if(!c){ c=map[key]={id:key,n:key.charAt(0).toUpperCase()+key.slice(1),m:{}}; list.push(c); }
       var u=by[phone10(it[1].p)]; if(u&&has[u]) c.m[u]=1; });
     list.forEach(function(c){ c.ids=Object.keys(c.m); });
     return list; };
@@ -2219,7 +2220,7 @@ function accessCard(body){
     if(!accHost||!ATm.isAt(accHost)){ accHost=mk('div'); accHost.style.cssText='background:var(--card);color:var(--ink);border-radius:12px;padding:8px'; ATm.mount(accHost,{hub:true,inline:true}); }
     slot.append(accHost); }
   colCard(c,'access',false);
-  addInfo(c,'Access',['Choose who, then tap Hide, View or Edit. Nothing changes until you tap a button.']);
+  addInfo(c,'Access',['Open an app, tick people, then tap Hide, View or Edit. Nothing changes until you tap a button.']);
   var sw=c.querySelector('input[role=switch]'); sw.addEventListener('change',function(){ if(sw.checked) fill(); }); if(sw.checked) fill();
   body.append(c);
 }
