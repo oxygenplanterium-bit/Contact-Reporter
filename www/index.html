@@ -2150,6 +2150,7 @@ function alertCheck(){
 var INFO_TXT=[
 ['send log','Every file and message sent through the app is listed here with who sent it and when. Download Send Log PDF saves a copy.'],
 ['app title','Change the name, logo and tag line shown at the top of the app for every user.'],
+['inducted and dropped','New Members holds the members added by Distribute Left Out Members. Removed Contacts List holds the contacts you removed, and you can restore them here.'],
 ['activity alerts','Shows activity that needs your attention, such as new users waiting for approval. Switch it on to see the alerts.'],
 ['committed chapter launch date','Pick the date this chapter is committed to launch and tap Save Launch Date.'],
 ['header style','Chooses who sees the forest green header: only you, everyone, or nobody.'],
@@ -3628,14 +3629,16 @@ function chsTop(){
   colCard(cc,'chsheets'); C.onCount(function(n){ t.textContent='Chapter Sheets ('+n+')'; });
   var dc=mk('div','card shcard'); dc.style.cssText='display:flex;flex-direction:column;gap:8px;padding:12px 14px;margin:0'; var dt=mk('b',null,'Distributed Sheets'); dc.append(dt,C.dist);
   colCard(dc,'distsheets'); C.onSheetCount(function(n){ dt.textContent='Distributed Sheets ('+n+')'; });
-  wrap.append(ar,cc,dc); chsCard=wrap; return wrap;
+  var ic=mk('div','card shcard'); ic.style.cssText='display:flex;flex-direction:column;gap:8px;padding:12px 14px;margin:0'; ic.append(mk('b',null,'Inducted And Dropped'),C.io);
+  colCard(ic,'inducted');
+  wrap.append(ar,cc,dc,ic); chsCard=wrap; return wrap;
 }
 function ownerSheetsCard(body){
   var c=mk('div','card'); c.style.cssText='display:flex;flex-direction:column;gap:8px;margin-top:10px';
   var slot=mk('div'); slot.style.cssText='display:flex;flex-direction:column;gap:8px'; c.append(mk('b',null,'Sheets'),slot);
   slot.append(chsTop()); try{ CHS.setSheets(distSheets()); }catch(er){} try{ sheetsCard(slot,true,false,true); }catch(er){}
   colCard(c,'sheetsTop',false);
-  addInfo(c,'Sheets',['Chapter Sheets hold the members you upload from Excel. Only you can see them, and they are not added to Contacts.','Distributed Sheets show every sheet you have created, with a card for each contact tagged with its name.','Distribute Left Out Members shares chapter members who are in no sheet from 1 to 24 among those sheets. They are saved in New Members.','Remove Contacts Not In Chapter Sheets takes them out of Distributed Sheets only, and saves them in the Removed Contacts List.','Captains see their sheet, with the added members, in My Sheet on Home. Contacts and Assigned Sheets are not changed.','Assigned Sheets show each sheet with its captain and the PDF buttons. Delete Sheet, the chapter choice and Change Captain are at the bottom of each Distributed Sheets card.','Add Sheet asks whether to add to Chapter Sheets or Assigned Sheets. An Assigned sheet also appears in Distributed Sheets.']);
+  addInfo(c,'Sheets',['Chapter Sheets hold the members you upload from Excel. Only you can see them, and they are not added to Contacts.','Distributed Sheets show every sheet you have created, with a card for each contact tagged with its name.','Distribute Left Out Members shares chapter members who are in no sheet from 1 to 24 among those sheets. They are saved in New Members, under Inducted And Dropped.','Remove Contacts Not In Chapter Sheets takes them out of Distributed Sheets only, and saves them in the Removed Contacts List, under Inducted And Dropped.','Captains see their sheet, with the added members, in My Sheet on Home. Contacts and Assigned Sheets are not changed.','Assigned Sheets show each sheet with its captain and the PDF buttons. Delete Sheet, the chapter choice and Change Captain are at the bottom of each Distributed Sheets card.','Add Sheet asks whether to add to Chapter Sheets or Assigned Sheets. An Assigned sheet also appears in Distributed Sheets.']);
   var sw=c.querySelector('input[role=switch]'); sw.addEventListener('change',function(){ if(sw.checked) CHS.load(); }); if(sw.checked&&!CHS.node.childNodes[3].childNodes.length) CHS.load();
   body.append(c);
 }
