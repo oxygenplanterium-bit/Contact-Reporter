@@ -193,12 +193,16 @@ Deno.serve(async (req) => {
       if (String(data?.user?.email || '').toLowerCase() === OWNER) { ownerId = id; break; }
     }
 
+    // Settings -> Access -> Daily Reminder: switched off, or unticked people
+    const rem = obj(obj(docs['cr/settings']).rem), off = obj(rem.off);
+    if (!test && rem.on === false) return reply({ skipped: 'Daily Reminder is off' });
+
     // once a day, even if the schedule is run twice
     if (!test) {
       const { error } = await db.from('daily_sent').insert({ day });
       if (error) return reply({ skipped: 'Already sent for ' + day });
     }
-    const n = counts(docs, test ? ids.filter((id) => id === ownerId) : ids, ownerId, now);
+    const n = counts(docs, test ? ids.filter((id) => id === ownerId) : ids.filter((id) => !off[id]), ownerId, now);
     let people = 0, phones = 0;
     for (const [id, c] of Object.entries(n)) {
       const sent = await deliver(subs.filter((s) => s.user_id === id), 'BNI - HDB', message(c));

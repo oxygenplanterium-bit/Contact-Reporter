@@ -1,7 +1,7 @@
 /* Settings -> Access: in each app tick people from the lists, then tap Hide / View / Edit. window.AccessScreen(H) returns {mount(root)}.
    It only writes the access settings the app already has, and only for what is tapped; nothing changes by opening it. */
 window.AccessScreen=function(H){
-  var S={open:{},sec:{},tick:{},whole:{},added:{},sort:{},chap:{},pick:{},undo:[],note:'',noteApp:'',busy:false}, root=null;
+  var S={open:{},sec:{},tick:{},whole:{},added:{},sort:{},chap:{},pick:{},undo:[],note:'',noteApp:'',busy:false,rem:null,remNote:''}, root=null;
   var APPS=[['cr','Contact Reporter'],['at','Attendance Tracker'],['mes','Meeting Enrollment System'],['dc','My Digital Card'],['gt','Growth Tracker'],['rt','Renewal Tracker'],['gg','Go Green Tracker'],['dn','Dance Card']];
   var LIVE_APPS=['cr','at','mes','dc'], ATS=[['tw','This Week'],['hi','History'],['su','Summary'],['me','Medical']];
   /* Contact Reporter permissions that are on or off: v = it is for seeing, e = it is for changing */
@@ -183,10 +183,54 @@ window.AccessScreen=function(H){
     nl.append(right); if(n.textContent||right.childNodes.length) b.append(nl); return b;
   }
 
+  /* Daily Reminder: who gets the 9:00 AM notification. Kept in settings.rem = { on, off:{login:true} } and read by the daily-reminder function */
+  function remDraft(){ if(S.rem) return S.rem; var r=H.rem(); return {on:r.on!==false,off:Object.assign({},r.off||{})}; }
+  function remChange(fn){ var r=S.rem||remDraft(); fn(r); S.rem=r; S.remNote='Not saved yet.'; draw(); }
+  async function remSave(){
+    if(S.busy) return; var r=remDraft(), old=H.rem().off||{}, off={};
+    Object.keys(old).forEach(function(i){ if(!r.off[i]) off[i]=null; }); Object.keys(r.off).forEach(function(i){ off[i]=true; });
+    S.busy=true; var ok=await H.saveRem({on:r.on,off:off}); S.busy=false;
+    if(ok){ S.rem=null; S.remNote='Saved.'; } else S.remNote='Not saved. Check your internet.';
+    draw();
+  }
+  function remCard(){
+    var r=remDraft(), open=!!S.open.rem, sec=el('section','border:2px solid #1F4D36;border-radius:14px;overflow:hidden'), bar=el('div','background:#F4EBD0');
+    var t=button('','width:100%;min-height:48px;margin:0;display:flex;align-items:center;justify-content:space-between;gap:8px;text-align:left;border:0;border-radius:0;background:transparent;color:#1F4D36;padding:6px 12px;font:800 14px system-ui,sans-serif',function(){ S.open.rem=!open; S.remNote=''; draw(); }); t.setAttribute('aria-expanded',String(open));
+    t.append(el('span','color:#1F4D36','Daily Reminder - 9:00 AM'+(r.on?'':' \u00b7 Off')),el('span','color:#1F4D36',open?'\u25b2':'\u25bc')); bar.append(t); sec.append(bar); sec.setAttribute('data-rem','1');
+    if(!open) return sec;
+    var body=el('div','padding:8px;display:flex;flex-direction:column;gap:8px'), top=el('div','display:flex;align-items:center;justify-content:space-between;gap:8px');
+    var sw=button(r.on?'On':'Off','flex:none;min-width:80px;min-height:42px;margin:0;border-radius:21px;border:2px solid #1F4D36;font:800 14px system-ui,sans-serif;background:'+(r.on?'#1F4D36':'#ffffff')+';color:'+(r.on?'#F4EBD0':'#1F4D36'),function(){ remChange(function(x){ x.on=!x.on; }); });
+    sw.setAttribute('aria-pressed',String(r.on)); sw.setAttribute('aria-label','Send the reminder'); top.append(el('b','font-size:13px;color:var(--ink,#111)','Send The Reminder'),sw); body.append(top);
+    if(!r.on) body.append(el('b','font-size:13px;color:var(--ink,#111)','The reminder is off. Nobody will get it.'));
+    else {
+      body.append(el('b','font-size:13px;color:var(--ink,#111)','Tick who should get it'));
+      var all={};
+      [['me','Me (Owner)',[{login:H.me(),n:'Owner (You)'}]],['su','SuperUsers',D.su],['cp','Captains',D.cp],['us','Users',D.us],['co','Coordinators',D.coords.filter(function(x){ return x.login; })]].forEach(function(g){
+        var list=g[2], on=list.filter(function(x){ return !r.off[x.login]; }).length, key='rem:'+g[0], o=!!S.sec[key]; list.forEach(function(x){ all[x.login]=1; });
+        var wrap=el('div','border:1px solid #1F4D36;border-radius:12px;overflow:hidden'), h=button('','width:100%;min-height:44px;margin:0;display:flex;align-items:center;justify-content:space-between;gap:8px;text-align:left;border:0;border-radius:0;padding:8px 12px;background:#1F4D36;color:#F4EBD0;font:800 14px system-ui,sans-serif',function(){ S.sec[key]=!o; draw(); });
+        h.append(el('span','flex:1;color:#F4EBD0',g[1]),el('span','font-size:12px;color:#F4EBD0',on+' of '+list.length),el('span','color:#F4EBD0',o?'\u25b2':'\u25bc')); h.setAttribute('aria-expanded',String(o)); wrap.append(h);
+        if(o){ var inner=el('div','padding:2px 10px 8px;display:flex;flex-direction:column');
+          var line=function(label,checked,fn){ var l=el('label','display:flex;align-items:center;gap:10px;min-height:44px;margin:0;border-top:1px solid var(--line,#ccc);color:var(--ink,#111);font-size:13px;font-weight:700'); l.append(box(checked,true,label,function(v){ fn(v); }),el('span','flex:1;min-width:0',label)); inner.append(l); };
+          var set=function(ids,v){ remChange(function(x){ ids.forEach(function(i){ if(v) delete x.off[i]; else x.off[i]=true; }); }); };
+          if(list.length>1) line('Select All',on===list.length,function(v){ set(list.map(function(x){ return x.login; }),v); });
+          list.forEach(function(x){ line(x.n,!r.off[x.login],function(v){ set([x.login],v); }); });
+          if(!list.length) inner.append(el('div','font-size:12px;padding:8px 0;color:var(--ink,#111)','No one here yet.'));
+          wrap.append(inner); }
+        body.append(wrap);
+      });
+      var n=Object.keys(all).filter(function(i){ return !r.off[i]; }).length;
+      body.append(el('b','font-size:13px;text-align:center;color:var(--ink,#111)',n+(n===1?' person is':' people are')+' ticked'),el('div','font-size:11px;opacity:.75;color:var(--ink,#111)','A phone gets it only if notifications are allowed on it.'));
+    }
+    body.append(button('Save','width:100%;min-height:46px;margin:0;border-radius:12px;border:2px solid #1F4D36;background:#1F4D36;color:#F4EBD0;font:800 15px system-ui,sans-serif',remSave));
+    var note=el('div','font-size:12px;font-weight:800;text-align:center;color:var(--ink,#111)',S.remNote||''); note.setAttribute('aria-live','polite'); body.append(note);
+    sec.append(body); return sec;
+  }
+
   function draw(){
     if(!root) return; D=data();
     var wrap=el('div','display:flex;flex-direction:column;gap:8px');
     wrap.append(el('b','font-size:13px;color:var(--ink,#111)','Open an app, tick people, then tap Hide, View or Edit.'));
+    wrap.append(remCard());
     [['all','All Apps']].concat(APPS).forEach(function(a){
       var k=a[0], open=!!S.open[k], n=ticked(k).length, sec=el('section','border:2px solid #1F4D36;border-radius:14px;overflow:hidden'), bar=el('div','background:#F4EBD0');
       var t=button('','width:100%;min-height:48px;margin:0;display:flex;align-items:center;justify-content:space-between;gap:8px;text-align:left;border:0;border-radius:0;background:transparent;color:#1F4D36;padding:6px 12px;font:800 14px system-ui,sans-serif',function(){ S.open[k]=!open; draw(); }); t.setAttribute('aria-expanded',String(open));
