@@ -549,7 +549,7 @@ html body #dlgRes input.prfu{width:190px;max-width:100%;height:40px;min-height:4
 <script src="syncfoot.js?v=__BUILD__"></script>
 <script src="card-engine.js?v=__BUILD__"></script>
 <script src="listwin.js?v=__BUILD__"></script><script src="viewdir.js?v=__BUILD__"></script><script src="card-editor.js?v=__BUILD__"></script>
-<script src="attendance.js?v=__BUILD__"></script>
+<script src="attendance.js?v=__BUILD__"></script><script src="access.js?v=__BUILD__"></script>
 <script src="meslist.js?v=__BUILD__"></script><script src="mes.js?v=__BUILD__"></script>
 <script src="trackers.js?v=__BUILD__"></script><script src="preview.js?v=__BUILD__"></script><script src="platform.js?v=__BUILD__"></script><script src="update.js?v=__BUILD__" defer></script>
 <script>
@@ -2173,15 +2173,35 @@ function infoAll(body){
 function addInfo(c,title,help){ var hl0=c.firstChild; if(!hl0) return; var hr=mk('div'); hr.style.cssText='display:flex;align-items:center;gap:8px'; hl0.style.flex='1 1 auto'; var ib=mk('button',null,'i'); ib.type='button'; ib.className='infoBtn'; ib.setAttribute('aria-label','Help for '+title); ib.addEventListener('click',function(){ rcHelp(title,help); }); c.insertBefore(hr,hl0); hr.append(hl0,ib); }
 /* Settings: the App Access screen inside a card with the same title bar and switch as the others */
 var accHost=null;
+var ACS=null, accMore=false;
+function accessHost(){
+  var H=atHost();
+  var people=function(){ return okUsers().filter(function(it){ return it[0]!==uid&&(it[1].pk||(it[1].src==='card'?'dc':''))!=='dc'; }).map(function(it){ var u=it[1]; return {id:it[0],n:u.n,g:supU(u)?'su':u.mn===true?'cp':'us',co:rolesHeld(it[0]).filter(function(r){ return /coordinator/i.test(r); }),ac:u.ac||{},dc:u.dc}; }); };
+  return { people:people, accCfg:accCfg, effFor:function(id){ var u=users[id]; return effAcc(id,u&&u.ph); }, appOn:appOn, dcOn:dcOn, dcEff:function(id){ return dcOn()&&dcEff(users[id]||{},dcCfg()); }, toast:toast,
+    /* side is 'to' for a tap and 'from' for Undo */
+    write:async function(changes,side){
+      var ppl={}; changes.forEach(function(c){ var o={}; Object.keys(c.ppl).forEach(function(k){ o[k]=c.ppl[k][side]; }); if(Object.keys(o).length) ppl[c.id]=(side==='from'&&!c.had)?null:o; });
+      if(Object.keys(ppl).length&&!(await H.accSave({ppl:ppl}))) return false;
+      for(var i=0;i<changes.length;i++){ var c=changes[i], p={}, ac={}; Object.keys(c.ac).forEach(function(k){ ac[k]=c.ac[k][side]; }); if(Object.keys(ac).length) p.ac=ac; if(c.dc) p.dc=c.dc[side];
+        if(!Object.keys(p).length) continue; if(!(await putDoc('cr/users/'+c.id,p))) return false;
+        var u=Object.assign({},users[c.id]); if(p.ac){ u.ac=Object.assign({},u.ac); Object.keys(p.ac).forEach(function(k){ if(p.ac[k]===null) delete u.ac[k]; else u.ac[k]=p.ac[k]; }); } if('dc' in p){ if(p.dc===null) delete u.dc; else u.dc=p.dc; } users[c.id]=u; }
+      return true; },
+    pdef:function(){ return (settings&&settings.pdef)||{}; },
+    savePdef:async function(patch){ var ok=await putDoc('cr/settings',{pdef:patch}); if(ok){ var d=Object.assign({},(settings&&settings.pdef)||{}); Object.keys(patch).forEach(function(k){ if(k==='u'){ d.u=Object.assign({},d.u); Object.keys(patch.u).forEach(function(i){ if(patch.u[i]===null) delete d.u[i]; else d.u[i]=true; }); } else if(patch[k]===null) delete d[k]; else d[k]=patch[k]; }); settings=Object.assign({},settings,{pdef:d}); } return ok; } };
+}
 function accessCard(body){
   var c=mk('div','card'); c.style.cssText='display:flex;flex-direction:column;gap:8px;margin-top:10px';
   var slot=mk('div'); c.append(mk('b',null,'Access'),slot);
-  function fill(fresh){ if(!ATm) ATm=window.Attendance(atHost());
-    if(!fresh&&accHost&&ATm.isAt(accHost)){ slot.append(accHost); return; }
-    accHost=mk('div'); accHost.style.cssText='background:var(--card);color:var(--ink);border-radius:12px;padding:8px'; slot.textContent=''; slot.append(accHost); ATm.mount(accHost,{hub:true,inline:true}); }
+  function fill(fresh){ if(!ATm) ATm=window.Attendance(atHost()); if(!ACS) ACS=window.AccessScreen(accessHost());
+    slot.textContent='';
+    var box=mk('div'); box.style.cssText='background:var(--card);color:var(--ink);border-radius:12px;padding:8px'; ACS.mount(box); slot.append(box);
+    var more=btn(accMore?'Hide More Options':'More Options: Role Access And Chapter Logins',function(){ accMore=!accMore; fill(); },''); more.style.cssText='width:100%;margin-top:8px'; slot.append(more);
+    if(!accMore) return;
+    if(!accHost||!ATm.isAt(accHost)){ accHost=mk('div'); accHost.style.cssText='background:var(--card);color:var(--ink);border-radius:12px;padding:8px'; ATm.mount(accHost,{hub:true,inline:true}); }
+    slot.append(accHost); }
   colCard(c,'access',false);
-  addInfo(c,'Access',['Choose who can open which app and screen: by role, for one person, and chapter logins.']);
-  var sw=c.querySelector('input[role=switch]'); sw.addEventListener('change',function(){ if(sw.checked) fill(true); }); if(sw.checked) fill(false);
+  addInfo(c,'Access',['Choose who, then tap Hide, View or Edit. Nothing changes until you tap a button.']);
+  var sw=c.querySelector('input[role=switch]'); sw.addEventListener('change',function(){ if(sw.checked) fill(); }); if(sw.checked) fill();
   body.append(c);
 }
 function aplogCard(body,team){
@@ -3717,7 +3737,7 @@ function prosEdit(x,done){
   var cur=x?prosEff(x):{res:'Interested',pd:''}, rf=prosResFields(cur.res||'Interested',cur.pd), res=rf.sel;
   var er=mk('p','pmeta'); er.style.color='var(--warn)';
   var row=mk('div','two'), sv=mk('button','btn primary','Save Prospect'), cn=mk('button','btn','Cancel'); sv.type=cn.type='button'; row.append(sv,cn);
-  var seeBox=ab?prosSeeBox(e,ab,who):null;
+  var seeBox=ab?prosSeeBox(e,ab,who,!x):null;
   fu.className='prfu'; b.append(fld('Name',nm),fld('Phone Number',ph),fld('Category',cat),fld('Referred By',rb),fld('Sponsored By',sp)); if(ab) b.append(fld('Added By',ab)); b.append(rf.els[0],rf.els[1],fld('Follow-Up Date',fu)); if(seeBox) b.append(seeBox.el); b.append(er,row);
   cn.addEventListener('click',function(){ d.close(); });
   sv.addEventListener('click',once(async function(){
@@ -3788,7 +3808,7 @@ async function shareSync(force){
 }
 var shT=0; function shareSoon(){ clearTimeout(shT); shT=setTimeout(shareSync,1200); }
 /* the "Who Can See This Prospect" box in the owner's Add and Edit form */
-function prosSeeBox(e,abSel,who){
+function prosSeeBox(e,abSel,who,isNew){
   var marks=[], abId='';
   var sel={}, added=((e.see&&e.see.c)||[]).slice(); ((e.see&&e.see.u)||[]).forEach(function(id){ sel[id]=1; });
   var card=mk('div'); card.id='prSee'; card.style.cssText='border:2px solid #1F4D36;border-radius:14px;overflow:hidden;margin:8px 0;flex:none';
@@ -3804,13 +3824,14 @@ function prosSeeBox(e,abSel,who){
   hd.style.cssText='display:flex;justify-content:space-between;align-items:center;gap:8px;background:#1F4D36;color:#F4EBD0;padding:10px 12px'; ti.style.cssText='font-weight:800;font-size:1.05rem';
   si.type='checkbox'; si.checked=true; si.setAttribute('role','switch'); si.setAttribute('aria-label','Show who can see this prospect'); sw.style.cssText='margin:0;flex:none'; sw.append(si,document.createElement('i'));
   si.addEventListener('change',function(){ box.hidden=!si.checked; }); hd.append(ti,sw); card.append(hd,box); box.append(fixed);
-  var lists=[['SuperUsers',function(u){ return supU(u); }],['Captains',function(u){ return !supU(u)&&u.mn===true; }],['Users',function(u){ return !supU(u)&&u.mn!==true; }]];
+  var lists=[['SuperUsers',function(u){ return supU(u); }],['Captains',function(u){ return !supU(u)&&u.mn===true; }],['Users',function(u){ return !supU(u)&&u.mn!==true; }],['Coordinators',function(u,id){ return rolesHeld(id).some(function(r){ return /coordinator/i.test(r); }); }]];
   var people=okUsers().filter(function(it){ return it[0]!==uid&&(it[1].pk||(it[1].src==='card'?'dc':''))!=='dc'; });
-  lists.forEach(function(g){ var mem=people.filter(function(it){ return g[1](it[1]); }), open=false;
+  if(isNew&&!e.see){ var pd=(settings&&settings.pdef)||{}; people.forEach(function(it){ if((pd.u&&pd.u[it[0]])||lists.some(function(g,i){ return pd[['su','cp','us','co'][i]]&&g[1](it[1],it[0]); })) sel[it[0]]=1; }); }
+  lists.forEach(function(g){ var mem=people.filter(function(it){ return g[1](it[1],it[0]); }), open=false;
     var h=mk('button'); h.type='button'; h.style.cssText='display:flex;justify-content:space-between;width:100%;background:#1F4D36;color:#F4EBD0;font:inherit;font-weight:800;border:0;border-radius:10px;padding:10px 12px;margin-top:8px';
     var ar=mk('span',null,'\u25bc'), ttl=mk('span'), bd=mk('div'); h.append(ttl,ar); bd.hidden=true;
     function count(){ var n=mem.filter(function(it){ return sel[it[0]]||it[0]===abId; }).length; ttl.textContent=g[0]+' ('+mem.length+')'+(n?' \u00b7 '+n+' selected':''); }
-    mem.forEach(function(it){ var id=it[0], l=row(it[1].n,chOf(it[1]).map(chName).join(' & '),!!sel[id],false,function(on){ if(on) sel[id]=1; else delete sel[id]; count(); }); bd.append(l);
+    mem.forEach(function(it){ var id=it[0], l=row(it[1].n,chOf(it[1]).map(chName).join(' & '),!!sel[id],false,function(on){ if(on) sel[id]=1; else delete sel[id]; marks.forEach(function(m){ m(); }); }); bd.append(l);
       /* the Added By person is ticked and locked in his own list */
       var tag=mk('small',null,' \u00b7 Added By'); tag.style.fontWeight='800'; tag.hidden=true; l.firstChild.append(tag);
       marks.push(function(){ var c=l.querySelector('input'), me=id===abId, was=c.disabled; c.checked=me||!!sel[id]; c.disabled=me; tag.hidden=!me; if(me&&!was&&!open) h.click(); count(); }); });
