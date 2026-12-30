@@ -137,6 +137,8 @@ function css(){ if(document.getElementById('chsCss')) return; var s=document.cre
     R+'.ch span{color:inherit!important}',
     R+'.who{flex:1;min-width:0;display:flex;flex-direction:column;font-size:20px;font-weight:900;overflow-wrap:anywhere}',
     R+'.who small{display:block!important;font-size:10px;letter-spacing:2px;font-weight:800;color:#1F4D36!important}',
+    R+'.who .cn{font-size:13px;font-weight:800;line-height:1.3;margin-top:2px}',
+    R+'.acts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;align-items:stretch}',
     R+'.ch .pill{flex:none;border-radius:99px;background:#1F4D36;color:#F4EBD0!important;font-size:12px;font-weight:800;padding:5px 10px}',
     R+'.tray{display:flex;flex-direction:column;gap:8px;background:#DCE8DF;border-radius:0 0 11px 11px;padding:10px 8px 12px 14px}',
     R+'.all{min-height:46px;border:0!important;background:transparent!important;color:#1F4D36!important;display:flex;justify-content:space-between;align-items:center;padding:0 2px;font-weight:800;font-size:14px}',
@@ -157,7 +159,7 @@ function css(){ if(document.getElementById('chsCss')) return; var s=document.cre
   ].join('');
   document.head.append(s); }
 
-/* H: me(), list(prefix), set(path,data), del(path), cacheGet(key), cacheSet(key,value), changed() */
+/* H: me(), list(prefix), set(path,data), del(path), cacheGet(key), cacheSet(key,value), changed(), sheetActions(sheetId) */
 window.ChapterSheets=function(H){
   css();
   var data={}, open={}, query={}, shut={}, armed='', loaded=false, seq=0, forUid='';
@@ -426,10 +428,10 @@ window.ChapterSheets=function(H){
     dsList.forEach(function(s){
       var members=shown(s).concat((x[s.id]||[]).map(function(id){ return addedCard(s,id,by); }));
       var count=members.length, wrap=el('div','chap'), h=button('ch'), who=el('span','who');
-      who.append(el('small',null,'SHEET'),el('span',null,s.n)); h.setAttribute('aria-expanded',!!dsOpen[s.id]);
+      who.append(el('small',null,'SHEET'),el('span',null,s.n),el('span','cn',s.cap||'Nobody Yet')); h.setAttribute('aria-expanded',!!dsOpen[s.id]);
       h.append(who,el('span','pill',count+(count===1?' Member':' Members')),el('span',null,dsOpen[s.id]?'▲':'▼'));
       h.addEventListener('click',function(){ dsOpen[s.id]=!dsOpen[s.id]; drawDist(); }); wrap.append(h);
-      if(dsOpen[s.id]){ var b=el('div','tray'); memberList(b,'s:'+s.id,'Sheet '+s.n,members,function(p){ return p.f; }); wrap.append(b); }
+      if(dsOpen[s.id]){ var b=el('div','tray'); memberList(b,'s:'+s.id,'Sheet '+s.n,members,function(p){ return p.f; }); b.append(H.sheetActions(s.id)); wrap.append(b); }
       dist.append(wrap);
     });
     headTop();
