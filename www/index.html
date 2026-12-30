@@ -2173,7 +2173,7 @@ function infoAll(body){
 function addInfo(c,title,help){ var hl0=c.firstChild; if(!hl0) return; var hr=mk('div'); hr.style.cssText='display:flex;align-items:center;gap:8px'; hl0.style.flex='1 1 auto'; var ib=mk('button',null,'i'); ib.type='button'; ib.className='infoBtn'; ib.setAttribute('aria-label','Help for '+title); ib.addEventListener('click',function(){ rcHelp(title,help); }); c.insertBefore(hr,hl0); hr.append(hl0,ib); }
 /* Settings: the App Access screen inside a card with the same title bar and switch as the others */
 var accHost=null;
-var ACS=null, accMore=false;
+var ACS=null, accMore=false, accBox=null;
 function accessHost(){
   var H=atHost();
   var people=function(){ return okUsers().filter(function(it){ return it[0]!==uid&&(it[1].pk||(it[1].src==='card'?'dc':''))!=='dc'; }).map(function(it){ var u=it[1]; return {id:it[0],n:u.n,g:supU(u)?'su':u.mn===true?'cp':'us',co:rolesHeld(it[0]).filter(function(r){ return /coordinator/i.test(r); }),ac:u.ac||{},dc:u.dc}; }); };
@@ -2204,7 +2204,8 @@ function accessCard(body){
   var slot=mk('div'); c.append(mk('b',null,'Access'),slot);
   function fill(fresh){ if(!ATm) ATm=window.Attendance(atHost()); if(!ACS) ACS=window.AccessScreen(accessHost());
     slot.textContent='';
-    var box=mk('div'); box.style.cssText='background:var(--card);color:var(--ink);border-radius:12px;padding:8px'; ACS.mount(box); slot.append(box);
+    /* keep the same box when Settings is drawn again after a sync: rebuilding it here threw the scroll back to the top */
+    if(!accBox){ accBox=mk('div'); accBox.style.cssText='background:var(--card);color:var(--ink);border-radius:12px;padding:8px'; ACS.mount(accBox); slot.append(accBox); } else { slot.append(accBox); setTimeout(ACS.refresh,0); }
     var more=btn(accMore?'Hide More Options':'More Options: Role Access And Chapter Logins',function(){ accMore=!accMore; fill(); },''); more.style.cssText='width:100%;margin-top:8px'; slot.append(more);
     if(!accMore) return;
     if(!accHost||!ATm.isAt(accHost)){ accHost=mk('div'); accHost.style.cssText='background:var(--card);color:var(--ink);border-radius:12px;padding:8px'; ATm.mount(accHost,{hub:true,inline:true}); }

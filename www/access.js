@@ -94,7 +94,7 @@ window.AccessScreen=function(H){
   }
 
   function draw(){
-    if(!root) return; var y=window.scrollY; root.textContent='';
+    if(!root) return;
     var wrap=el('div','display:flex;flex-direction:column;gap:8px'), top=el('div','display:flex;flex-direction:column;gap:6px;padding-bottom:8px;border-bottom:2px solid #1F4D36');
     top.append(el('b','font-size:16px;color:var(--ink,#111)','1. Choose Who'));
     var chips=el('div','display:flex;flex-wrap:wrap;gap:5px'); GROUPS.forEach(function(g){ chips.append(chip(g[1],!S.person&&S.who===g[0],function(){ S.who=g[0]; S.person=''; S.note=''; draw(); })); }); top.append(chips);
@@ -118,7 +118,8 @@ window.AccessScreen=function(H){
       wrap.append(sec);
     });
     wrap.append(el('div','font-size:12px;opacity:.75;color:var(--ink,#111)','Owner always has full access. Nothing changes until you tap a button.'));
-    root.append(wrap); try{ window.scrollTo(0,y); }catch(e){}
+    /* swap in one step and only when something differs, so the page never shrinks and the scroll stays put */
+    var old=root.firstChild; if(old&&old.outerHTML===wrap.outerHTML) return; root.replaceChildren(wrap);
   }
-  return { mount:function(r){ root=r; draw(); } };
+  return { mount:function(r){ root=r; draw(); }, refresh:draw };
 };
