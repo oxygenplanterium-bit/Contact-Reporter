@@ -386,7 +386,7 @@ window.Attendance=function(H){
       ids.forEach(function(i){ var o=el('option','',S.sheets[i].n); o.value=i; if(i===mine[0]) o.selected=true; vs.append(o); }); vs.onchange=async function(){ var to=vs.value; if(await drop()) make(to); }; vr.append(el('span','','MES Coordinator of'),vs); host.append(vr); }
     var note=el('div','at-lb',cur===0?'Hidden: they do not see the app.':cur===1?'View: they see only meetings they are part of.':cur===2?'Edit: they create and fix meetings for this chapter.':'Automatic: shown only when they have a meeting.'); host.append(note); }
   function accView(r){ S.at=S.at||'r'; var redo=function(){ var y=window.scrollY; draw(); try{ window.scrollTo(0,y); }catch(e){} };
-    var bk=btn(S.hub?'Back':'Back To Manage',function(){ if(S.hub){ H.exitHub(); return; } S.view='mng'; draw(); }); bk.style.width='100%'; r.append(bk);
+    var bk=btn(S.hub?'Back':'Back To Manage',function(){ if(S.hub){ H.exitHub(); return; } S.view='mng'; draw(); }); bk.style.width='100%'; if(!S.inline) r.append(bk);
     var tb=el('div','at-t'); tb.style.gridTemplateColumns='repeat(3,minmax(0,1fr))'; [['r','Role Access'],['p','One Person'],['c','Chapter Logins']].forEach(function(x){ var b=el('button','btn small',x[1]); b.type='button'; b.setAttribute('aria-pressed',S.at===x[0]); b.onclick=function(){ S.at=x[0]; draw(); }; tb.append(b); }); r.append(tb);
     var save=async function(patch){ if(!(await H.accSave(patch))) H.toast('Not saved. Check your internet.'); redo(); };
     if(S.at==='r'){ var sw=el('div','at-c'); sw.append(el('b','','App switches')); sw.append(el('div','at-lb','Switch an app off and nobody except you can open it.'));
@@ -463,7 +463,8 @@ window.Attendance=function(H){
   window.__atBarUp=function(){ try{ barUp(); }catch(e){} };
   window.__atRel=function(){ try{ if(S.root&&S.root.isConnected&&!document.querySelector('dialog[open]')){ S.loadedSid=''; draw(); } }catch(e){} };
   if(!window.__atBarOn){ window.__atBarOn=1; ['online','offline','atbar'].forEach(function(ev){ window.addEventListener(ev,function(){ if(window.__atBarUp) window.__atBarUp(); }); }); window.addEventListener('atsync',function(){ if(window.__atRel) window.__atRel(); }); }
-  async function draw(){ var r=S.root; if(!r) return; r.textContent=''; S.statEl=null; S.sumEl=null; var w=el('div','at-w'); r.append(w); S.barEl=el('div','at-bar'); S.barEl.setAttribute('aria-live','polite'); S.barEl.style.cssText+=';font-size:.85rem;border-radius:10px;padding:8px 12px'; w.append(S.barEl); barUp();
+  async function draw(){ var r=S.root; if(!r) return; r.textContent=''; S.statEl=null; S.sumEl=null; var w=el('div','at-w'); r.append(w); if(S.inline){ S.view='acc'; accView(w); return; }
+    S.barEl=el('div','at-bar'); S.barEl.setAttribute('aria-live','polite'); S.barEl.style.cssText+=';font-size:.85rem;border-radius:10px;padding:8px 12px'; w.append(S.barEl); barUp();
     if(S.view!=='mng'&&S.view!=='roles'&&S.view!=='acc'){ var mine=el('div'); w.append(mine); mineCard(mine,null,true); }
     if(S.hub&&H.isOwner()){ S.view='acc'; accView(w); return; }
     if(!sheet()&&S.view!=='mng'){ if(H.isOwner()) S.view='mng'; }
@@ -516,7 +517,7 @@ window.Attendance=function(H){
       var x=btn('Close',function(){ close(); },'primary'); x.style.cssText+=';width:100%;min-height:42px;margin-top:10px'; b.append(x); });
     d.addEventListener('close',function(){ seenAdd(keys); },{once:true}); }
   function alerts(){ if(AL.on) return; AL.on=true; setTimeout(checkAsks,1500); setInterval(checkAsks,15000); document.addEventListener('visibilitychange',function(){ if(document.visibilityState==='visible') checkAsks(); }); }
-  return { pick:function(title,list,onPick){ css(); searchPick(title,function(){ return false; },onPick,1e6,list); }, alerts:alerts, mineCard:mineCard, mount:async function(root,opt){ css(); S.root=root; S.hub=!!(opt&&opt.hub); S.view='sheet'; S.date=today(); S.loadedSid=''; S.weeks={}; root.append(el('div','at-c','Loading...')); await loadSheets(); draw(); } };
+  return { pick:function(title,list,onPick){ css(); searchPick(title,function(){ return false; },onPick,1e6,list); }, alerts:alerts, mineCard:mineCard, isAt:function(root){ return S.root===root&&!!S.inline; }, mount:async function(root,opt){ css(); S.root=root; S.hub=!!(opt&&opt.hub); S.inline=!!(opt&&opt.inline); S.view='sheet'; S.date=today(); S.loadedSid=''; S.weeks={}; root.append(el('div','at-c','Loading...')); await loadSheets(); draw(); } };
 };
 window.AttendanceTest={namesFromRows:namesFromRows,xlsxRows:xlsxRows,findMember:findMember,readList:readList};
 })();
