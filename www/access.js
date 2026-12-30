@@ -1,7 +1,7 @@
 /* Settings -> Access: in each app tick people from the lists, then tap Hide / View / Edit. window.AccessScreen(H) returns {mount(root)}.
    It only writes the access settings the app already has, and only for what is tapped; nothing changes by opening it. */
 window.AccessScreen=function(H){
-  var S={open:{},sec:{},tick:{},whole:{},added:{},sort:{},chap:{},pick:{},undo:[],note:'',noteApp:'',busy:false,rem:null,remNote:''}, root=null;
+  var S={open:{},sec:{},tick:{},whole:{},sort:{},chap:{},pick:null,undo:[],note:'',noteApp:'',busy:false,rem:null,remNote:''}, root=null;
   var APPS=[['cr','Contact Reporter'],['at','Attendance Tracker'],['mes','Meeting Enrollment System'],['dc','My Digital Card'],['gt','Growth Tracker'],['rt','Renewal Tracker'],['gg','Go Green Tracker'],['dn','Dance Card']];
   var LIVE_APPS=['cr','at','mes','dc'], ATS=[['tw','This Week'],['hi','History'],['su','Summary'],['me','Medical']];
   /* Contact Reporter permissions that are on or off: v = it is for seeing, e = it is for changing */
@@ -46,15 +46,14 @@ window.AccessScreen=function(H){
     contacts.forEach(function(c){ d.byId[c.id]=c; });
     return d;
   }
-  function ticked(app){ var t=S.tick[app]||{}; return D.people.filter(function(p){ return t[p.id]; }); }
-  function addedList(app){ return (S.added[app]||[]).map(function(id){ return D.byId[id]; }).filter(Boolean); }
-  /* tick or untick some people; contacts among them join or leave the app's Contacts list */
-  function setTick(app,list,on,fromContacts){
-    var t=map(S.tick,app), a=S.added[app]||[];
-    list.forEach(function(x){ if(x.login){ if(on) t[x.login]=1; else delete t[x.login]; } });
-    if(fromContacts){ var ids=list.filter(function(x){ return x.login; }).map(function(x){ return x.id; }); S.added[app]=on?a.concat(ids.filter(function(i){ return a.indexOf(i)<0; })):a.filter(function(i){ return ids.indexOf(i)<0; }); }
-    S.note=''; draw();
-  }
+  /* every list keeps its own ticks: S.tick[app][list]. Contacts are ticked by contact, the other lists by login */
+  function tickMap(app,sec){ return map(map(S.tick,app),sec); }
+  function keyOf(sec,x){ return sec==='ct'?x.id:x.login; }
+  function ticked(app){ var t=S.tick[app]||{}, has={}; ['su','cp','us','co'].forEach(function(k){ Object.keys(t[k]||{}).forEach(function(i){ has[i]=1; }); });
+    Object.keys(t.ct||{}).forEach(function(i){ var c=D.byId[i]; if(c&&c.login) has[c.login]=1; }); return D.people.filter(function(p){ return has[p.id]; }); }
+  /* ticked contacts who have no app login: they are counted but nothing can be set for them */
+  function noLogin(app){ return Object.keys((S.tick[app]||{}).ct||{}).filter(function(i){ var c=D.byId[i]; return c&&!c.login; }).length; }
+  function setTick(app,sec,list,on){ var t=tickMap(app,sec); list.forEach(function(x){ var k=keyOf(sec,x); if(!k) return; if(on) t[k]=1; else delete t[k]; }); S.note=''; draw(); }
   function levelName(app,login){
     if(LIVE_APPS.indexOf(app)<0&&app!=='all') return 'Owner only';
     var p=D.people.filter(function(x){ return x.id===login; })[0]; if(!p) return 'No app login';
@@ -78,7 +77,7 @@ window.AccessScreen=function(H){
         else { c.ppl[k]={to:p[k],from:o[k]===undefined?null:o[k]}; if(k==='dc') c.dc={to:p[k]>0,from:x.dc===undefined?null:x.dc}; } });
       return c; });
     S.busy=true; var ok=await H.write(changes,'to'); S.busy=false;
-    if(ok){ S.undo.push(changes); say(app,WORD[v]+' set for '+ps.length+' in '+label+'.'); } else say(app,'Not saved. Check your internet.');
+    var none=noLogin(app); if(ok){ S.undo.push(changes); say(app,WORD[v]+' set for '+ps.length+' in '+label+'.'+(none?' '+none+' have no app login yet.':'')); } else say(app,'Not saved. Check your internet.');
     draw();
   }
   async function undo(){ if(S.busy||!S.undo.length) return; S.busy=true; var c=S.undo[S.undo.length-1], ok=c.pd?await H.savePdef(c.pd.from):await H.write(c,'from'); S.busy=false; if(ok){ S.undo.pop(); S.note='Last change undone.'; } else S.note='Not saved. Check your internet.'; draw(); }
@@ -97,46 +96,66 @@ window.AccessScreen=function(H){
   }
   function picker(label,list,value,fn){ var s=el('select','width:100%;min-width:0;min-height:40px;margin:0'); s.setAttribute('aria-label',label); list.forEach(function(p){ var x=el('option',null,p[1]); x.value=p[0]; if(p[0]===(value||'')) x.setAttribute('selected',''); s.append(x); }); s.value=value||''; s.addEventListener('change',function(){ fn(s.value); }); return s; }
   function box(on,can,label,fn){ var c=document.createElement('input'); c.type='checkbox'; paint(c,'width:22px;height:22px;min-height:0;margin:0;flex:none;accent-color:#1F4D36'); c.checked=on; if(on) c.setAttribute('checked',''); c.disabled=!can; c.setAttribute('aria-label',label); c.addEventListener('change',function(){ fn(c.checked); }); return c; }
-  function personRow(app,x,onTick,onRemove){
-    var on=!!(x.login&&(S.tick[app]||{})[x.login]), r=el('div','display:flex;align-items:center;gap:8px;border-top:1px solid var(--line,#ccc)'), l=el('label','flex:1;min-width:0;display:flex;align-items:center;gap:10px;min-height:44px;margin:0;color:var(--ink,#111)');
-    l.append(box(on,!!x.login,x.n,onTick),el('span','flex:1;min-width:0;font-size:13px;font-weight:700',x.n)); r.setAttribute('data-k',x.k);
+  function personRow(app,sec,x){
+    var on=!!((S.tick[app]||{})[sec]||{})[keyOf(sec,x)], can=sec==='ct'||!!x.login, r=el('div','display:flex;align-items:center;gap:8px;border-top:1px solid var(--line,#ccc)'), l=el('label','flex:1;min-width:0;display:flex;align-items:center;gap:10px;min-height:44px;margin:0;color:var(--ink,#111)');
+    l.append(box(on,can,x.n,function(v){ setTick(app,sec,[x],v); }),el('span','flex:1;min-width:0;font-size:13px;font-weight:700',x.n)); r.setAttribute('data-k',x.k);
     r.append(l,el('span','flex:none;font-size:11px;font-weight:800;border:1px solid var(--line,#999);border-radius:8px;padding:2px 7px;color:var(--ink,#111)',x.login?levelName(app,x.login):'No app login'));
-    if(onRemove){ var b=button('\u2715','flex:none;width:40px;min-height:40px;margin:0;padding:0;border:0;background:transparent;color:var(--warn,#8A2A1C);font-weight:800;font-size:16px',onRemove); b.setAttribute('aria-label','Remove '+x.n); r.append(b); }
     return r;
   }
+  /* the contacts offered in the drop-down: all chapters, or the one chosen under Sort By Chapter */
+  function pool(app){
+    var sort=S.sort[app]||'az';
+    if(sort==='ch'){ var ch=S.chap[app]||''; return D.contacts.filter(function(c){ return ch&&c.ch===ch; }); }
+    var rank=function(c){ return sort==='co'?(c.co?0:1):sort==='az'?0:(c.g===sort?0:1); };
+    return D.contacts.slice().sort(function(a,b){ return rank(a)-rank(b)||byName(a,b); });
+  }
+  function countText(app,list){ var t=(S.tick[app]||{}).ct||{}; return list.filter(function(c){ return t[c.id]; }).length+' Selected Out Of '+list.length+' Contacts Available'; }
   function contactsTop(app,body){
     var sort=S.sort[app]||'az';
-    body.append(el('b','font-size:12px;color:var(--ink,#111);margin-top:4px','Sort Contacts'),picker('Sort contacts',SORTS,sort,function(v){ S.sort[app]=v; S.chap[app]=''; S.pick[app]=''; draw(); }));
+    body.append(el('b','font-size:12px;color:var(--ink,#111);margin-top:4px','Sort Contacts'),picker('Sort contacts',SORTS,sort,function(v){ S.sort[app]=v; S.chap[app]=''; draw(); }));
     if(sort==='ch'){ var chs=H.chapters().map(function(c){ return [c.id,c.n]; }).sort(function(a,b){ return a[1].localeCompare(b[1]); });
-      body.append(el('b','font-size:12px;color:var(--ink,#111);margin-top:4px','Choose Chapter'),picker('Choose chapter',[['','Choose A Chapter']].concat(chs),S.chap[app],function(v){ S.chap[app]=v; draw(); })); return; }
-    var have=S.added[app]||[], rank=function(c){ return sort==='co'?(c.co?0:1):sort==='az'?0:(c.g===sort?0:1); };
-    var list=D.contacts.filter(function(c){ return have.indexOf(c.id)<0; }).sort(function(a,b){ return rank(a)-rank(b)||byName(a,b); });
-    var line=el('div','display:flex;gap:6px;margin-top:6px'), sel=picker('All contacts',[['','Choose A Contact']].concat(list.map(function(c){ return [c.id,c.n+(sort==='co'&&c.co?' \u00b7 Coordinator':sort!=='az'&&sort!=='co'&&ROLE[c.g]?' \u00b7 '+ROLE[c.g]:'')]; })),S.pick[app],function(v){ S.pick[app]=v; });
-    line.append(sel,button('Add','flex:none;min-width:60px;min-height:40px;margin:0;border-radius:10px;border:2px solid #1F4D36;background:#F4EBD0;color:#1F4D36;font:800 13px system-ui,sans-serif',function(){
-      var c=D.byId[sel.value]; if(!c){ H.toast('Choose a contact first.'); return; }
-      var a=S.added[app]||(S.added[app]=[]); if(a.indexOf(c.id)<0) a.push(c.id); S.pick[app]=''; if(c.login) map(S.tick,app)[c.login]=1; else H.toast(c.n+' has no app login yet, so access cannot be set.'); draw(); }));
-    body.append(line);
+      body.append(el('b','font-size:12px;color:var(--ink,#111);margin-top:4px','Choose Chapter'),picker('Choose chapter',[['','Choose A Chapter']].concat(chs),S.chap[app],function(v){ S.chap[app]=v; draw(); }));
+      if(!S.chap[app]) return; }
+    var b=button('','width:100%;min-height:46px;margin:6px 0 0;display:flex;align-items:center;justify-content:space-between;gap:8px;text-align:left;border-radius:10px;border:2px solid #1F4D36;background:#F2F7F2;color:#13231A;padding:6px 12px;font:700 13px system-ui,sans-serif',function(){ S.pick=app; draw(); });
+    b.setAttribute('aria-haspopup','dialog'); b.append(el('span','color:#13231A',countText(app,pool(app))),el('span','color:#13231A','\u25bc')); body.append(b);
+  }
+  /* the drop-down window: a tick list that stays open while ticking */
+  function drawPick(){
+    var old=document.getElementById('accPick'), top=old?old.querySelector('[data-list]').scrollTop:0; if(old) old.remove();
+    var app=S.pick; if(!app||!root||!root.isConnected) return;
+    var list=pool(app), t=(S.tick[app]||{}).ct||{}, close=function(){ S.pick=null; draw(); };
+    var back=el('div','position:fixed;left:0;top:0;right:0;bottom:0;z-index:2147483000;background:rgba(10,30,20,.6);display:flex;align-items:flex-end;justify-content:center'); back.id='accPick'; back.addEventListener('click',function(e){ if(e.target===back) close(); });
+    var win=el('div','width:100%;max-width:520px;max-height:80%;background:#ffffff;border:3px solid #1F4D36;border-radius:20px 20px 0 0;display:flex;flex-direction:column;overflow:hidden'); win.setAttribute('role','dialog'); win.setAttribute('aria-modal','true'); win.setAttribute('aria-label','Choose contacts');
+    var head=el('div','display:flex;justify-content:space-between;align-items:center;gap:8px;background:#1F4D36;color:#F4EBD0;padding:10px 14px'), name=app==='all'?'All Apps':APPS.filter(function(a){ return a[0]===app; })[0][1];
+    head.append(el('b','font-size:14px;color:#F4EBD0',name+' \u00b7 '+countText(app,list)),button('Done','flex:none;min-width:70px;min-height:44px;margin:0;border:0;border-radius:10px;background:#F4EBD0;color:#1F4D36;font:800 14px system-ui,sans-serif',close));
+    var rows=el('div','overflow-y:auto;padding:0 14px calc(14px + env(safe-area-inset-bottom));-webkit-overflow-scrolling:touch'); rows.setAttribute('data-list','1');
+    var chName={}; H.chapters().forEach(function(c){ chName[c.id]=c.n; });
+    list.forEach(function(c){
+      var l=el('label','display:flex;align-items:center;gap:12px;min-height:52px;margin:0;border-bottom:1px solid #cbd8ce;color:#13231A');
+      l.append(box(!!t[c.id],true,c.n,function(v){ setTick(app,'ct',[c],v); }),el('span','flex:1;min-width:0;font-size:14px;font-weight:700;color:#13231A',c.n),el('span','flex:none;font-size:11px;font-weight:700;color:#31463a;text-align:right',[chName[c.ch]||'',c.login?'':'No App Login'].filter(Boolean).join(' \u00b7 ')));
+      rows.append(l);
+    });
+    if(!list.length) rows.append(el('div','font-size:13px;padding:14px 0;color:#13231A','No contacts here.'));
+    win.append(head,rows); back.append(win); document.body.append(back); rows.scrollTop=top;
   }
   function section(app,sec){
-    var k=sec[0], key=app+':'+k, open=!!S.sec[key], sort=S.sort[app]||'az', chap=S.chap[app]||'', inChap=k==='ct'&&sort==='ch';
-    var list=k==='co'?D.coords:k!=='ct'?D[k]:inChap?D.contacts.filter(function(c){ return chap&&c.ch===chap; }):addedList(app);
-    var t=S.tick[app]||{}, can=list.filter(function(x){ return x.login; }), n=can.filter(function(x){ return t[x.login]; }).length;
+    var k=sec[0], key=app+':'+k, open=!!S.sec[key], isC=k==='ct', t=(S.tick[app]||{})[k]||{};
+    var list=k==='co'?D.coords:isC?D.contacts:D[k];
+    var n=list.filter(function(x){ return t[keyOf(k,x)]; }).length;
     var wrap=el('div','border:1px solid #1F4D36;border-radius:12px;overflow:hidden'), h=button('','width:100%;min-height:44px;margin:0;display:flex;align-items:center;justify-content:space-between;gap:8px;text-align:left;border:0;border-radius:0;padding:8px 12px;background:#1F4D36;color:#F4EBD0;font:800 14px system-ui,sans-serif',function(){ S.sec[key]=!open; draw(); });
-    h.append(el('span','color:#F4EBD0',sec[1]+(k==='ct'&&!inChap?(list.length?' ('+list.length+')':''):inChap&&!chap?'':' ('+list.length+')')+(n?' \u00b7 '+n+' ticked':'')),el('span','color:#F4EBD0',open?'\u25b2':'\u25bc')); h.setAttribute('aria-expanded',String(open)); wrap.append(h);
+    h.append(el('span','color:#F4EBD0',sec[1]+' ('+list.length+')'+(n?' \u00b7 '+n+' ticked':'')),el('span','color:#F4EBD0',open?'\u25b2':'\u25bc')); h.setAttribute('aria-expanded',String(open)); wrap.append(h);
     if(!open) return wrap;
     var body=el('div','padding:4px 10px 8px;display:flex;flex-direction:column');
-    if(k==='ct') contactsTop(app,body);
-    /* Select All in Contacts takes every contact, or every contact of the chosen chapter */
-    var pool=k!=='ct'?can:(inChap?can:D.contacts.filter(function(c){ return c.login; }));
-    if(!(inChap&&!chap)){
-      var every=pool.length>0&&pool.every(function(x){ return t[x.login]&&(k!=='ct'||inChap||(S.added[app]||[]).indexOf(x.id)>=0); });
+    if(isC) contactsTop(app,body);
+    /* Select All takes this list only; in Contacts it takes everyone offered in the drop-down */
+    var all=isC?pool(app):list.filter(function(x){ return x.login; }), every=all.length>0&&all.every(function(x){ return t[keyOf(k,x)]; });
+    if(all.length||!isC){
       var al=el('label','display:flex;align-items:center;gap:10px;min-height:44px;margin:0;color:var(--ink,#111);font-size:13px;font-weight:800');
-      al.append(box(every,pool.length>0,'Select all in '+sec[1],function(on){ if(k!=='ct') map(S.whole,app)[k]=on; setTick(app,pool,on,k==='ct'); }),el('span',null,'Select All')); body.append(al);
+      al.append(box(every,all.length>0,'Select all in '+sec[1],function(on){ if(!isC) map(S.whole,app)[k]=on; setTick(app,k,all,on); }),el('span',null,'Select All')); body.append(al);
     }
-    list.forEach(function(x){ body.append(personRow(app,x,function(on){ setTick(app,[x],on,k==='ct'); },
-      k==='ct'&&!inChap?function(){ S.added[app]=(S.added[app]||[]).filter(function(i){ return i!==x.id; }); if(x.login) delete map(S.tick,app)[x.login]; S.whole[app]={}; draw(); }:null)); });
-    if(!list.length&&k!=='ct') body.append(el('div','font-size:12px;padding:6px 0;color:var(--ink,#111)','No one here yet.'));
-    if(k==='ct'&&list.length&&list.some(function(x){ return !x.login; })) body.append(el('div','font-size:11px;opacity:.75;color:var(--ink,#111)','People without an app login cannot be given access yet.'));
+    if(isC&&every) body.append(el('div','font-size:12px;font-weight:700;background:#F4EBD0;color:#1F4D36;border-radius:10px;padding:8px 10px',all.length+' contacts selected. Open the drop-down to see them.'));
+    else (isC?list.filter(function(x){ return t[x.id]; }):list).forEach(function(x){ body.append(personRow(app,k,x)); });
+    if(!list.length&&!isC) body.append(el('div','font-size:12px;padding:6px 0;color:var(--ink,#111)','No one here yet.'));
     wrap.append(body); return wrap;
   }
 
@@ -144,7 +163,7 @@ window.AccessScreen=function(H){
   function covered(p,d){ return !!((d.su&&p.g==='su')||(d.cp&&p.g==='cp')||(d.us&&p.g==='us')||(d.co&&p.co.length)); }
   function sees(p,d){ return !(d.x&&d.x[p.id])&&(!!(d.u&&d.u[p.id])||covered(p,d)); }
   /* a whole group ticked with its Select All also switches that group, so people who join it later are included */
-  function flags(app){ var w=S.whole[app]||{}; var t=S.tick[app]||{}; return ['su','cp','us','co'].filter(function(k){ return w[k]&&D.people.every(function(p){ return !(k==='co'?p.co.length:p.g===k)||t[p.id]; }); }); }
+  function flags(app){ var w=S.whole[app]||{}; return ['su','cp','us','co'].filter(function(k){ var t=(S.tick[app]||{})[k]||{}; return w[k]&&D.people.every(function(p){ return !(k==='co'?p.co.length:p.g===k)||t[p.id]; }); }); }
   async function applyPros(v){
     if(S.busy) return; D=data(); var ps=ticked('cr'), f=flags('cr'), d=H.pdef(); if(!ps.length){ H.toast('Tick at least one person first.'); return; }
     if(ps.length>1&&!window.confirm(WORD[v]+' Add Prospect for '+ps.length+' ticked people?')) return;
@@ -172,13 +191,13 @@ window.AccessScreen=function(H){
     var k=app, live=app==='all'||LIVE_APPS.indexOf(app)>=0, off=app==='dc'&&!H.dcOn(), ps=ticked(app);
     var b=el('div','border:2px solid #1F4D36;border-radius:12px;padding:8px;display:flex;flex-direction:column;gap:6px;background:#F4EBD0;color:#1F4D36'), top=el('div','display:flex;align-items:center;justify-content:space-between;gap:6px');
     var s=seg(app,app,label,app==='all'?allKeys():[app],live&&!off?[0,1,2]:[]), tx=el('span','display:flex;flex-direction:column;min-width:0');
-    tx.append(el('b','font-size:13px;color:#1F4D36',!live?'Owner only for now':off?'Switched off':ps.length?ps.length+' ticked':'Tick people above first'));
+    tx.append(el('b','font-size:13px;color:#1F4D36',!live?'Owner only for now':off?'Switched off':ps.length?ps.length+' ticked':noLogin(app)?'Ticked contacts have no app login':'Tick people above first'));
     if(s.mixed) tx.append(el('span','font-size:11px;color:#1F4D36','Mixed'));
     var w=el('div','background:#ffffff;border-radius:10px;padding:3px;flex:none'); w.append(s.el); top.append(tx,w); b.append(top);
     var nl=el('div','display:flex;align-items:center;justify-content:space-between;gap:8px'), n=el('span','font-size:12px;color:#1F4D36',S.noteApp===app?S.note:''); n.setAttribute('aria-live','polite'); nl.append(n);
     var right=el('span','display:flex;gap:6px;flex:none');
     var small='min-height:32px;margin:0;padding:0 10px;border-radius:9px;border:2px solid #1F4D36;background:#ffffff;color:#1F4D36;font:800 12px system-ui,sans-serif';
-    if(ps.length) right.append(button('Clear Ticks',small,function(){ S.tick[app]={}; S.whole[app]={}; S.added[app]=[]; say(app,''); draw(); }));
+    if(ps.length||noLogin(app)) right.append(button('Clear Ticks',small,function(){ S.tick[app]={}; S.whole[app]={}; say(app,''); draw(); }));
     if(S.undo.length&&S.noteApp===app) right.append(button('Undo',small,undo));
     nl.append(right); if(n.textContent||right.childNodes.length) b.append(nl); return b;
   }
@@ -232,7 +251,7 @@ window.AccessScreen=function(H){
     wrap.append(el('b','font-size:13px;color:var(--ink,#111)','Open an app, tick people, then tap Hide, View or Edit.'));
     wrap.append(remCard());
     [['all','All Apps']].concat(APPS).forEach(function(a){
-      var k=a[0], open=!!S.open[k], n=ticked(k).length, sec=el('section','border:2px solid #1F4D36;border-radius:14px;overflow:hidden'), bar=el('div','background:#F4EBD0');
+      var k=a[0], open=!!S.open[k], n=ticked(k).length+noLogin(k), sec=el('section','border:2px solid #1F4D36;border-radius:14px;overflow:hidden'), bar=el('div','background:#F4EBD0');
       var t=button('','width:100%;min-height:48px;margin:0;display:flex;align-items:center;justify-content:space-between;gap:8px;text-align:left;border:0;border-radius:0;background:transparent;color:#1F4D36;padding:6px 12px;font:800 14px system-ui,sans-serif',function(){ S.open[k]=!open; draw(); }); t.setAttribute('aria-expanded',String(open));
       t.append(el('span','color:#1F4D36',(k==='all'?a[1]:a[1]+' - App')+(n?' \u00b7 '+n+' ticked':'')),el('span','color:#1F4D36',open?'\u25b2':'\u25bc')); bar.append(t); sec.append(bar);
       if(open){
@@ -248,7 +267,8 @@ window.AccessScreen=function(H){
     });
     wrap.append(el('div','font-size:12px;opacity:.75;color:var(--ink,#111)','Owner always has full access. Nothing changes until you tap a button.'));
     /* swap in one step and only when something differs, so the page never shrinks and the scroll stays put */
-    var old=root.firstChild; if(old&&old.outerHTML===wrap.outerHTML) return; root.replaceChildren(wrap);
+    var old=root.firstChild; if(!old||old.outerHTML!==wrap.outerHTML) root.replaceChildren(wrap);
+    drawPick();
   }
   return { mount:function(r){ root=r; draw(); }, refresh:draw };
 };
