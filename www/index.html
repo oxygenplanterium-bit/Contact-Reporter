@@ -3537,10 +3537,20 @@ function addSheetDlg(n,input){
   var r=dlg('dlgAddSheet'), d=r[0], b=r[1]; b.append(mk('h2',null,'Where should "'+n+'" be added?'));
   var done=function(){ input.value=''; d.close(); };
   var cb=btn('Chapter Sheets',async function(){ cb.disabled=true; if(await chapterSheets().add(n)){ done(); cardOpen.chsheets=true; toast('Added to Chapter Sheets'); sig=''; render(); } else cb.disabled=false; },'primary');
-  var db2=btn('Distributed Sheets',async function(){ db2.disabled=true; var o={}; o['s'+Date.now().toString(36)]={n:n}; if(await putDoc('cr/settings',{sheets:o})){ done(); cardOpen.dist=true; toast('Added to Distributed Sheets'); sig=''; render(); } else db2.disabled=false; },'primary');
+  var db2=btn('Assigned Sheets',async function(){ db2.disabled=true; var o={}; o['s'+Date.now().toString(36)]={n:n}; if(await putDoc('cr/settings',{sheets:o})){ done(); cardOpen.dist=true; toast('Added to Assigned Sheets'); sig=''; render(); } else db2.disabled=false; },'primary');
   var cn=btn('Cancel',function(){ d.close(); },'');
   [cb,db2,cn].forEach(function(x){ x.className+=' shpdf'; x.style.cssText+=';width:100%;margin-top:8px'; b.append(x); });
   openDlg(d);
+}
+function distSheets(){
+  var sh=(settings&&settings.sheets)||{}, by={};
+  ctAll(true).forEach(function(it){ var seen={}; String(it[1].tg||'').split(/[,;\n]+/).forEach(function(x){ var t=x.trim().toLowerCase(); if(t&&!seen[t]){ seen[t]=1; (by[t]=by[t]||[]).push(it); } }); });
+  return Object.keys(sh).filter(function(k){ return sh[k]&&sh[k].n; }).sort(function(a,b){ return String(sh[a].n).localeCompare(String(sh[b].n),undefined,{numeric:true}); }).map(function(k){
+    var n=String(sh[k].n), l=(by[n.trim().toLowerCase()]||[]).slice().sort(byName);
+    return {id:k,n:n,m:l.map(function(it){ var c=it[1], g=c.g&&groups[c.g], f=[['Name',c.n],['Phone Number',phone10(c.p)||c.p||''],['BNI Chapter',c.bc||''],['Category In BNI',c.bk||''],['Place',c.pl||''],['Tags',c.tg||''],['Note',c.nt||''],['Group',(g&&g.n)||''],['Assigned To',whoNames(g).join(', ')]];
+      Object.keys(c.cf||{}).forEach(function(x){ if(c.cf[x]&&c.cf[x].l) f.push([c.cf[x].l,c.cf[x].v||'']); });
+      return {id:it[0],n:c.n||'',f:f}; })};
+  });
 }
 /* built once and put back on every redraw, so typing, search and open chapters stay as they are */
 function chsTop(){
@@ -3552,21 +3562,23 @@ function chsTop(){
   ab.className+=' creamBtn'; ab.style.cssText+=';width:100%;height:44px;min-height:44px;font-size:.95rem;margin:0;padding:0 4px'; ar.append(ni,ab);
   var cc=mk('div','card shcard'); cc.style.cssText='display:flex;flex-direction:column;gap:8px;padding:12px 14px;margin:0'; var t=mk('b',null,'Chapter Sheets'); cc.append(t,C.node);
   colCard(cc,'chsheets'); C.onCount(function(n){ t.textContent='Chapter Sheets ('+n+')'; });
-  wrap.append(ar,cc); chsCard=wrap; return wrap;
+  var dc=mk('div','card shcard'); dc.style.cssText='display:flex;flex-direction:column;gap:8px;padding:12px 14px;margin:0'; var dt=mk('b',null,'Distributed Sheets'); dc.append(dt,C.dist);
+  colCard(dc,'distsheets'); C.onSheetCount(function(n){ dt.textContent='Distributed Sheets ('+n+')'; });
+  wrap.append(ar,cc,dc); chsCard=wrap; return wrap;
 }
 function ownerSheetsCard(body){
   var c=mk('div','card'); c.style.cssText='display:flex;flex-direction:column;gap:8px;margin-top:10px';
   var slot=mk('div'); slot.style.cssText='display:flex;flex-direction:column;gap:8px'; c.append(mk('b',null,'Sheets'),slot);
-  slot.append(chsTop()); try{ sheetsCard(slot,true,false,true); }catch(er){}
+  slot.append(chsTop()); try{ CHS.setSheets(distSheets()); }catch(er){} try{ sheetsCard(slot,true,false,true); }catch(er){}
   colCard(c,'sheetsTop',false);
-  addInfo(c,'Sheets',['Chapter Sheets hold the members you upload from Excel. Only you can see them, and they are not added to Contacts.','Distributed Sheets are named like a tag. Every contact with that tag is shown under its sheet, with its captain.','Add Sheet asks which of the two to add to.']);
+  addInfo(c,'Sheets',['Chapter Sheets hold the members you upload from Excel. Only you can see them, and they are not added to Contacts.','Distributed Sheets show every sheet you have created, with a card for each contact tagged with its name.','Assigned Sheets show each sheet with its captain, Change Captain and PDF.','Add Sheet asks whether to add to Chapter Sheets or Assigned Sheets. An Assigned sheet also appears in Distributed Sheets.']);
   var sw=c.querySelector('input[role=switch]'); sw.addEventListener('change',function(){ if(sw.checked) CHS.load(); }); if(sw.checked&&!CHS.node.childNodes[3].childNodes.length) CHS.load();
   body.append(c);
 }
 function sheetsCard(body,inner,ro,dist){
   var sh=(settings&&settings.sheets)||{}, c=mk('div','card'); c.style.cssText='display:flex;flex-direction:column;gap:8px;padding:10px 12px;margin-top:10px';
   if(inner){ c.className=''; c.style.cssText='display:flex;flex-direction:column;gap:8px;padding:2px 0;margin-top:2px'; }
-  c.className+=' shcard'; if(dist) c.style.cssText='display:flex;flex-direction:column;gap:8px;padding:12px 14px;margin:0'; if(dist) c.className+=' card'; c.append(mk('b',null,dist?'Distributed Sheets':'Sheets'));
+  c.className+=' shcard'; if(dist) c.style.cssText='display:flex;flex-direction:column;gap:8px;padding:12px 14px;margin:0'; if(dist) c.className+=' card'; c.append(mk('b',null,dist?'Assigned Sheets':'Sheets'));
   var ar=mk('div','sline'), ni=document.createElement('input'); ni.type='text'; ni.maxLength=40; ni.placeholder='Sheet Name (Same As The Tag)'; ni.autocomplete='off'; ni.style.flex='1';
   var ab=btn('Add Sheet',async function(){ var n=cleanName(ni.value).slice(0,40); if(!n){ toast('Type the sheet name'); return; } if(Object.keys(sh).some(function(k){ return String(sh[k].n).toLowerCase()===n.toLowerCase(); })){ toast('This sheet already exists'); return; } var o={}; o['s'+Date.now().toString(36)]={n:n}; try{ ni.blur(); }catch(e){} if(await putDoc('cr/settings',{sheets:o})){ ni.value=''; toast('Sheet added'); sig=''; render(); } },'primary');
   ab.className+=' creamBtn'; ar.style.cssText='display:grid;grid-template-columns:minmax(0,1fr) 7.5rem;align-items:center;gap:8px'; ni.style.cssText+=';min-width:0;width:100%;height:44px;box-sizing:border-box'; ab.style.cssText+=';width:100%;height:44px;min-height:44px;font-size:.95rem;margin:0;padding:0 4px'; ar.append(ni,ab); if(!ro&&!dist) c.append(ar);
@@ -3591,7 +3603,7 @@ function sheetsCard(body,inner,ro,dist){
   var pb=btn('Share '+chName(curCh)+' Sheets As PDF',async function(){ try{ pb.disabled=true; await savePdf(sheetsPdf(),'Sheets-'+todayKey()+'.pdf',true); }catch(e){ toast('Could not make the PDF'); } pb.disabled=false; },'primary'); pb.className+=' shpdf'; var pr=mk('div','pdfrow'); pr.style.cssText='display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:6px'; pr.append(pb); c.append(pr);
   if(isOwner||myChs().length>1){ var pb2=btn('Share Both Chapters As One PDF',async function(){ try{ pb2.disabled=true; await savePdf(sheetsPdf(true),'Sheets-Both-Chapters-'+todayKey()+'.pdf',true); }catch(e){ toast('Could not make the PDF'); } pb2.disabled=false; },'primary'); pb2.className+=' shpdf'; pr.append(pb2); } else pr.style.gridTemplateColumns='1fr';
   var both3=isOwner||myChs().length>1, pb3=btn('Share PDF Of Sheets Allotted To Captains',async function(){ try{ pb3.disabled=true; await savePdf(sheetsCapPdf(both3),'Sheets-Captains-'+todayKey()+'.pdf',true); }catch(e){ toast('Could not make the PDF'); } pb3.disabled=false; },'primary'); pb3.className+=' shpdf'; pb3.style.gridColumn='1 / -1'; pr.append(pb3);
-  colCard(c,dist?'dist':'sheets'); addInfo(c,dist?'Distributed Sheets':'Sheets',[ro?'Every contact with the tag is shown under its sheet, with its captain. Change Captain moves all of them in one tap.':'Add a sheet named like a tag. Every contact with that tag is shown under it, with its captain. Change Captain moves all of them in one tap.']); body.append(c);
+  colCard(c,dist?'dist':'sheets'); addInfo(c,dist?'Assigned Sheets':'Sheets',[ro?'Every contact with the tag is shown under its sheet, with its captain. Change Captain moves all of them in one tap.':'Add a sheet named like a tag. Every contact with that tag is shown under it, with its captain. Change Captain moves all of them in one tap.']); body.append(c);
 }
 function spDlg(id){
   var u=users[id]; if(!u) return; var r=dlg('dlgSp'), d=r[0], b=r[1];
