@@ -2,6 +2,14 @@
 (function(){
   if(window.listWin) return;
   var st=document.createElement('style'); st.textContent='select:not([multiple]){pointer-events:none}'; document.head.append(st);
+  /* The phone's own drop-down must never open (on iPhone it showed as a grey pop-up over our window). "inert" keeps the
+     select looking and working the same, but it cannot be touched or focused; a label around it is pointed away from it,
+     so tapping the label cannot open it either. */
+  function guard(s){ if(s.multiple) return; if(!s.inert) s.inert=true; var l=s.closest('label'); if(l&&l.htmlFor!=='nopick') l.htmlFor='nopick';
+    if(s.id) Array.prototype.forEach.call(document.querySelectorAll('label[for="'+s.id+'"]'),function(x){ x.htmlFor='nopick'; }); }
+  function guardAll(n){ if(n.nodeType!==1) return; if(n.tagName==='SELECT') guard(n); Array.prototype.forEach.call(n.querySelectorAll('select'),guard); }
+  new MutationObserver(function(list){ list.forEach(function(m){ Array.prototype.forEach.call(m.addedNodes,guardAll); }); }).observe(document.documentElement,{childList:true,subtree:true});
+  guardAll(document.documentElement);
   function el(t,css,text){ var e=document.createElement(t); if(css) e.style.cssText=css; if(text!==undefined&&text!==null) e.textContent=text; return e; }
   var LINE='var(--line,#d9dee5)';
   /* items: {label, sub, on, off, pick(), side (an extra button at the end of the line)} or {head:true, label}
