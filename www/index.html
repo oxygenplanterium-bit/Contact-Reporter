@@ -549,7 +549,7 @@ html body #dlgRes input.prfu{width:190px;max-width:100%;height:40px;min-height:4
 <script src="syncfoot.js?v=__BUILD__"></script>
 <script src="card-engine.js?v=__BUILD__"></script>
 <script src="listwin.js?v=__BUILD__"></script><script src="viewdir.js?v=__BUILD__"></script><script src="card-editor.js?v=__BUILD__"></script>
-<script src="attendance.js?v=__BUILD__"></script><script src="access.js?v=__BUILD__"></script>
+<script src="chsheet.js?v=__BUILD__"></script><script src="attendance.js?v=__BUILD__"></script><script src="access.js?v=__BUILD__"></script>
 <script src="meslist.js?v=__BUILD__"></script><script src="mes.js?v=__BUILD__"></script>
 <script src="trackers.js?v=__BUILD__"></script><script src="preview.js?v=__BUILD__"></script><script src="platform.js?v=__BUILD__"></script><script src="cream.js?v=__BUILD__"></script>
 <script src="update.js?v=__BUILD__" defer></script>
@@ -2602,7 +2602,7 @@ function setGroup(root,title,key,defOpen){
   var open=(('g_'+key) in cardOpen)?!!cardOpen['g_'+key]:!!defOpen;
   var w=mk('div','setgrp'); w.style.cssText='margin:14px 0 0;border:1px solid var(--line);border-radius:16px;overflow:hidden;background:var(--card)';
   var h=mk('div'); h.setAttribute('role','button'); h.tabIndex=0; h.style.cssText='width:100%;box-sizing:border-box;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:14px 16px;border:0;background:var(--accent);color:#fff;font-weight:800;font-size:1.02rem;cursor:pointer;min-height:48px;text-align:left';
-  var t=mk('span',null,title), ch=mk('span',null,'\u25bc'); ch.style.cssText='font-size:1.7rem;line-height:1;font-weight:900;transition:transform .15s;padding-right:4px'; var GH={team:'Everything about who uses the app: Users and Super Users, Sheets, Captains Login and Captains Online, Approved Records and Removed Users.',rep:'Reports on how the captains are doing: Daily And Weekly Summary, Dashboard, Daily Call Goal and the Send Log.',files:'Launching Chapters and launch dates, Closed and Open Categories, Launch Ambassadors and the PDF files you share with contacts.',app:'Settings for the whole app: app title and logo, header style, subscription, Download All Contacts and Auto Backup.'};
+  var t=mk('span',null,title), ch=mk('span',null,'\u25bc'); ch.style.cssText='font-size:1.7rem;line-height:1;font-weight:900;transition:transform .15s;padding-right:4px'; var GH={team:'Everything about who uses the app: Users and Super Users, Captains Login and Captains Online, Approved Records and Removed Users.',rep:'Reports on how the captains are doing: Daily And Weekly Summary, Dashboard, Daily Call Goal and the Send Log.',files:'Launching Chapters and launch dates, Closed and Open Categories, Launch Ambassadors and the PDF files you share with contacts.',app:'Settings for the whole app: app title and logo, header style, subscription, Download All Contacts and Auto Backup.'};
   var ib=mk('button',null,'i'); ib.type='button'; ib.className='infoBtn'; ib.setAttribute('aria-label','Help for '+title); ib.style.flex='0 0 auto'; ib.addEventListener('click',function(ev){ ev.stopPropagation(); rcHelp(title,[GH[key]||'Tap the title to open or close this section.']); });
   t.style.flex='1 1 auto'; h.append(t,ch,ib);
   var c=mk('div'); c.style.cssText='padding:4px 10px 12px;display:flex;flex-direction:column'; c.hidden=!open;
@@ -2696,9 +2696,10 @@ function abCard(body){
 }
 function viewSetOwner(body){
   var root=body; function G(t,k,o){ body=setGroup(root,t,k,o); }
+  try{ ownerSheetsCard(body); }catch(er){}
   try{ alertCard(body); }catch(er){}
   G('Team And Access','team',true);
-  var uw=mk('div','card'); uw.style.cssText='display:flex;flex-direction:column;gap:8px;margin-top:10px'; usersCard(uw); try{ sheetsCard(uw,true); }catch(er){} rcTeam=true; try{ loginCard(uw); }catch(er){} try{ onlineCard(uw); }catch(er){} rcTeam=false; try{ aplogCard(uw,true); }catch(er){} try{ removedCard(uw,true); }catch(er){} body.append(uw);
+  var uw=mk('div','card'); uw.style.cssText='display:flex;flex-direction:column;gap:8px;margin-top:10px'; usersCard(uw); rcTeam=true; try{ loginCard(uw); }catch(er){} try{ onlineCard(uw); }catch(er){} rcTeam=false; try{ aplogCard(uw,true); }catch(er){} try{ removedCard(uw,true); }catch(er){} body.append(uw);
   
   G('Reports And Targets','rep',false);
   sumCard(body); dashCard(body); try{ goalCard(body); body.lastChild.style.marginBottom='14px'; }catch(er){} try{ convOptCard(body); }catch(er){} try{ topConvCard(body); }catch(er){} sentLogCard(body);
@@ -3524,13 +3525,51 @@ function chaptersCard(body){
 }
 function shSortGet(){ try{ var v=localStorage.getItem('crShSort'); return (v==='cap'||v==='none')?v:'no'; }catch(e){ return 'no'; } }
 function shSortSet(v){ try{ localStorage.setItem('crShSort',v); }catch(e){} }
-function sheetsCard(body,inner,ro){
+/* ---------- Sheets card (Settings, Owner): Chapter Sheets and Distributed Sheets ---------- */
+var CHS=null, chsCard=null;
+function chapterSheets(){
+  if(!CHS) CHS=window.ChapterSheets({ me:function(){ return uid; }, list:function(p){ return db.list(p); },
+    set:async function(p,v){ try{ await db.doc(p).set(v); return true; }catch(e){ return writeErr(e); } },
+    del:delDoc, cacheGet:ccGet, cacheSet:ccSet });
+  return CHS;
+}
+function addSheetDlg(n,input){
+  var r=dlg('dlgAddSheet'), d=r[0], b=r[1]; b.append(mk('h2',null,'Where should "'+n+'" be added?'));
+  var done=function(){ input.value=''; d.close(); };
+  var cb=btn('Chapter Sheets',async function(){ cb.disabled=true; if(await chapterSheets().add(n)){ done(); cardOpen.chsheets=true; toast('Added to Chapter Sheets'); sig=''; render(); } else cb.disabled=false; },'primary');
+  var db2=btn('Distributed Sheets',async function(){ db2.disabled=true; var o={}; o['s'+Date.now().toString(36)]={n:n}; if(await putDoc('cr/settings',{sheets:o})){ done(); cardOpen.dist=true; toast('Added to Distributed Sheets'); sig=''; render(); } else db2.disabled=false; },'primary');
+  var cn=btn('Cancel',function(){ d.close(); },'');
+  [cb,db2,cn].forEach(function(x){ x.className+=' shpdf'; x.style.cssText+=';width:100%;margin-top:8px'; b.append(x); });
+  openDlg(d);
+}
+/* built once and put back on every redraw, so typing, search and open chapters stay as they are */
+function chsTop(){
+  if(chsCard) return chsCard;
+  var C=chapterSheets(), wrap=mk('div'); wrap.style.cssText='display:flex;flex-direction:column;gap:8px';
+  var ar=mk('div'); ar.style.cssText='display:grid;grid-template-columns:minmax(0,1fr) 7.5rem;align-items:center;gap:8px';
+  var ni=document.createElement('input'); ni.type='text'; ni.maxLength=40; ni.placeholder='Sheet Name'; ni.autocomplete='off'; ni.setAttribute('aria-label','Sheet name'); ni.style.cssText='min-width:0;width:100%;height:44px;box-sizing:border-box';
+  var ab=btn('Add Sheet',function(){ var n=cleanName(ni.value).slice(0,40); if(!n){ toast('Type the sheet name'); return; } var sh=(settings&&settings.sheets)||{}; if(C.has(n)||Object.keys(sh).some(function(k){ return sh[k]&&String(sh[k].n).toLowerCase()===n.toLowerCase(); })){ toast('This sheet already exists'); return; } try{ ni.blur(); }catch(e){} addSheetDlg(n,ni); },'primary');
+  ab.className+=' creamBtn'; ab.style.cssText+=';width:100%;height:44px;min-height:44px;font-size:.95rem;margin:0;padding:0 4px'; ar.append(ni,ab);
+  var cc=mk('div','card shcard'); cc.style.cssText='display:flex;flex-direction:column;gap:8px;padding:12px 14px;margin:0'; var t=mk('b',null,'Chapter Sheets'); cc.append(t,C.node);
+  colCard(cc,'chsheets'); C.onCount(function(n){ t.textContent='Chapter Sheets ('+n+')'; });
+  wrap.append(ar,cc); chsCard=wrap; return wrap;
+}
+function ownerSheetsCard(body){
+  var c=mk('div','card'); c.style.cssText='display:flex;flex-direction:column;gap:8px;margin-top:10px';
+  var slot=mk('div'); slot.style.cssText='display:flex;flex-direction:column;gap:8px'; c.append(mk('b',null,'Sheets'),slot);
+  slot.append(chsTop()); try{ sheetsCard(slot,true,false,true); }catch(er){}
+  colCard(c,'sheetsTop',false);
+  addInfo(c,'Sheets',['Chapter Sheets hold the members you upload from Excel. Only you can see them, and they are not added to Contacts.','Distributed Sheets are named like a tag. Every contact with that tag is shown under its sheet, with its captain.','Add Sheet asks which of the two to add to.']);
+  var sw=c.querySelector('input[role=switch]'); sw.addEventListener('change',function(){ if(sw.checked) CHS.load(); }); if(sw.checked&&!CHS.node.childNodes[3].childNodes.length) CHS.load();
+  body.append(c);
+}
+function sheetsCard(body,inner,ro,dist){
   var sh=(settings&&settings.sheets)||{}, c=mk('div','card'); c.style.cssText='display:flex;flex-direction:column;gap:8px;padding:10px 12px;margin-top:10px';
   if(inner){ c.className=''; c.style.cssText='display:flex;flex-direction:column;gap:8px;padding:2px 0;margin-top:2px'; }
-  c.className+=' shcard'; c.append(mk('b',null,'Sheets'));
+  c.className+=' shcard'; if(dist) c.style.cssText='display:flex;flex-direction:column;gap:8px;padding:12px 14px;margin:0'; if(dist) c.className+=' card'; c.append(mk('b',null,dist?'Distributed Sheets':'Sheets'));
   var ar=mk('div','sline'), ni=document.createElement('input'); ni.type='text'; ni.maxLength=40; ni.placeholder='Sheet Name (Same As The Tag)'; ni.autocomplete='off'; ni.style.flex='1';
   var ab=btn('Add Sheet',async function(){ var n=cleanName(ni.value).slice(0,40); if(!n){ toast('Type the sheet name'); return; } if(Object.keys(sh).some(function(k){ return String(sh[k].n).toLowerCase()===n.toLowerCase(); })){ toast('This sheet already exists'); return; } var o={}; o['s'+Date.now().toString(36)]={n:n}; try{ ni.blur(); }catch(e){} if(await putDoc('cr/settings',{sheets:o})){ ni.value=''; toast('Sheet added'); sig=''; render(); } },'primary');
-  ab.className+=' creamBtn'; ar.style.cssText='display:grid;grid-template-columns:minmax(0,1fr) 7.5rem;align-items:center;gap:8px'; ni.style.cssText+=';min-width:0;width:100%;height:44px;box-sizing:border-box'; ab.style.cssText+=';width:100%;height:44px;min-height:44px;font-size:.95rem;margin:0;padding:0 4px'; ar.append(ni,ab); if(!ro) c.append(ar);
+  ab.className+=' creamBtn'; ar.style.cssText='display:grid;grid-template-columns:minmax(0,1fr) 7.5rem;align-items:center;gap:8px'; ni.style.cssText+=';min-width:0;width:100%;height:44px;box-sizing:border-box'; ab.style.cssText+=';width:100%;height:44px;min-height:44px;font-size:.95rem;margin:0;padding:0 4px'; ar.append(ni,ab); if(!ro&&!dist) c.append(ar);
   var ids=Object.keys(sh).filter(function(k){ return sh[k]&&sh[k].n&&(sh[k].ch?sh[k].ch===curCh:(shContacts(sh[k].n).length>0||!shAny(sh[k].n))); }).sort(function(a,b2){ return String(sh[a].n).localeCompare(String(sh[b2].n),undefined,{numeric:true}); });
   var srt=shSortGet(), nk=function(t){ return String(t||'').toLowerCase().replace(/\d+/g,function(m){ return ('000000'+m).slice(-6); }); };
   var rowsS=ids.map(function(k){ var cs=shContacts(sh[k].n).sort(byName), cp0=shCaptain(cs); return [k,sh[k],cp0,cp0.toLowerCase()==='nobody yet']; });
@@ -3552,7 +3591,7 @@ function sheetsCard(body,inner,ro){
   var pb=btn('Share '+chName(curCh)+' Sheets As PDF',async function(){ try{ pb.disabled=true; await savePdf(sheetsPdf(),'Sheets-'+todayKey()+'.pdf',true); }catch(e){ toast('Could not make the PDF'); } pb.disabled=false; },'primary'); pb.className+=' shpdf'; var pr=mk('div','pdfrow'); pr.style.cssText='display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:6px'; pr.append(pb); c.append(pr);
   if(isOwner||myChs().length>1){ var pb2=btn('Share Both Chapters As One PDF',async function(){ try{ pb2.disabled=true; await savePdf(sheetsPdf(true),'Sheets-Both-Chapters-'+todayKey()+'.pdf',true); }catch(e){ toast('Could not make the PDF'); } pb2.disabled=false; },'primary'); pb2.className+=' shpdf'; pr.append(pb2); } else pr.style.gridTemplateColumns='1fr';
   var both3=isOwner||myChs().length>1, pb3=btn('Share PDF Of Sheets Allotted To Captains',async function(){ try{ pb3.disabled=true; await savePdf(sheetsCapPdf(both3),'Sheets-Captains-'+todayKey()+'.pdf',true); }catch(e){ toast('Could not make the PDF'); } pb3.disabled=false; },'primary'); pb3.className+=' shpdf'; pb3.style.gridColumn='1 / -1'; pr.append(pb3);
-  colCard(c,'sheets'); addInfo(c,'Sheets',[ro?'Every contact with the tag is shown under its sheet, with its captain. Change Captain moves all of them in one tap.':'Add a sheet named like a tag. Every contact with that tag is shown under it, with its captain. Change Captain moves all of them in one tap.']); body.append(c);
+  colCard(c,dist?'dist':'sheets'); addInfo(c,dist?'Distributed Sheets':'Sheets',[ro?'Every contact with the tag is shown under its sheet, with its captain. Change Captain moves all of them in one tap.':'Add a sheet named like a tag. Every contact with that tag is shown under it, with its captain. Change Captain moves all of them in one tap.']); body.append(c);
 }
 function spDlg(id){
   var u=users[id]; if(!u) return; var r=dlg('dlgSp'), d=r[0], b=r[1];
