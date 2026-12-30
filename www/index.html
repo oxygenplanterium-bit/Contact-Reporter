@@ -2206,6 +2206,9 @@ function accessHost(){
         var u=Object.assign({},users[c.id]); if(p.ac){ u.ac=Object.assign({},u.ac); Object.keys(p.ac).forEach(function(k){ if(p.ac[k]===null) delete u.ac[k]; else u.ac[k]=p.ac[k]; }); } if('dc' in p){ if(p.dc===null) delete u.dc; else u.dc=p.dc; } users[c.id]=u; }
       return true; },
     pdef:function(){ return (settings&&settings.pdef)||{}; },
+    me:function(){ return uid; },
+    rem:function(){ return (settings&&settings.rem)||{}; },
+    saveRem:async function(patch){ var ok=await putDoc('cr/settings',{rem:patch}); if(ok) settings=Object.assign({},settings,{rem:dmerge((settings&&settings.rem)||{},patch)}); return ok; },
     savePdef:async function(patch){ var ok=await putDoc('cr/settings',{pdef:patch}); if(ok){ var d=Object.assign({},(settings&&settings.pdef)||{}); Object.keys(patch).forEach(function(k){ if(k==='u'||k==='x'){ d[k]=Object.assign({},d[k]); Object.keys(patch[k]).forEach(function(i){ if(patch[k][i]===null) delete d[k][i]; else d[k][i]=true; }); } else if(patch[k]===null) delete d[k]; else d[k]=patch[k]; }); settings=Object.assign({},settings,{pdef:d}); } return ok; } };
 }
 function accessCard(body){
