@@ -11,7 +11,7 @@ window.AccessScreen=function(H){
     mes:['Meeting Requests','Interview Forms','Regional List','MES Coordinators'],dc:['My Card','Cards And NFC'],
     gt:['Growth Tracker','Power Teams','Visitor Tracker','Summary And Targets'],rt:['Renewal Tracker','Due List','Follow-Ups','Summary'],
     gg:['Go Green','Scorecard','Action Plan','Summary And Targets'],dn:['Dance Card','Schedule','GAINS Profile','Summary']};
-  var GROUPS=[['all','Everyone'],['su','SuperUsers'],['cp','Captains'],['us','Users'],['co','Coordinators']];
+  var GROUPS=[['all','Everyone'],['su','SuperUsers'],['cp','Captains'],['us','Users'],['co','Coordinators'],['ch','Chapters']];
   var WORD=['Hide','View','Edit'];
   /* !important: the app's own card and button colours must not paint over these */
   function paint(x,css){ x.style.cssText=css.split(';').filter(Boolean).map(function(d){ return d+' !important'; }).join(';'); }
@@ -19,12 +19,15 @@ window.AccessScreen=function(H){
   function button(text,css,fn){ var b=el('button',css,text); b.type='button'; if(fn) b.addEventListener('click',fn); return b; }
   function inGroup(p,g){ return g==='all'||(g==='co'?p.co.length>0:p.g===g); }
   /* S.person is the value picked in the drop-down; S.sel is its {n, login}. login is '' when that person has no app login */
-  function chosen(){ var all=H.people(); if(!S.person) return all.filter(function(p){ return inGroup(p,S.who); }); return all.filter(function(p){ return p.id===S.sel.login; }); }
+  function chosen(){ var all=H.people();
+    if(S.who==='ch'){ var ids={}; H.chapters().forEach(function(c){ if(!S.person||'ch:'+c.id===S.person) c.ids.forEach(function(i){ ids[i]=1; }); }); return all.filter(function(p){ return ids[p.id]; }); }
+    if(!S.person) return all.filter(function(p){ return inGroup(p,S.who); }); return all.filter(function(p){ return p.id===S.sel.login; }); }
   /* the drop-down follows the chip above it, names only, like Referred By */
   function oneList(){
     var all=H.people(), cts=H.contacts(), name={}, out;
     cts.forEach(function(c){ if(c.login&&!name[c.login]) name[c.login]=c.n; });
     var asLogin=function(p){ return {id:p.id,n:name[p.id]||p.n,login:p.id}; };
+    if(S.who==='ch') return H.chapters().map(function(c){ return {id:'ch:'+c.id,n:c.n}; });
     if(S.who==='all'){ out=cts.map(function(c){ return {id:'ct:'+c.id,n:c.n,login:c.login}; }).concat(all.filter(function(p){ return !name[p.id]; }).map(asLogin)); }
     else if(S.who==='co'){ out=H.coordinators(); }
     else out=all.filter(function(p){ return inGroup(p,S.who); }).map(asLogin);
@@ -86,7 +89,7 @@ window.AccessScreen=function(H){
     var d=H.pdef(), b=el('div','padding:8px;display:flex;flex-direction:column;gap:6px'), c=el('div','display:flex;flex-wrap:wrap;gap:5px');
     var allOn=['su','cp','us','co'].every(function(k){ return d[k]; });
     var save=async function(patch){ if(!(await H.savePdef(patch))) H.toast('Not saved. Check your internet.'); draw(); };
-    GROUPS.forEach(function(g){ var on=g[0]==='all'?allOn:!!d[g[0]]; c.append(chip(g[1],on,function(){ var p={}; (g[0]==='all'?['su','cp','us','co']:[g[0]]).forEach(function(k){ p[k]=on?null:true; }); save(p); })); });
+    GROUPS.filter(function(g){ return g[0]!=='ch'; }).forEach(function(g){ var on=g[0]==='all'?allOn:!!d[g[0]]; c.append(chip(g[1],on,function(){ var p={}; (g[0]==='all'?['su','cp','us','co']:[g[0]]).forEach(function(k){ p[k]=on?null:true; }); save(p); })); });
     b.append(c,picker('Add one person','Add One Person',H.people(),'',function(id){ if(id){ var u={}; u[id]=true; save({u:u}); } }));
     Object.keys(d.u||{}).forEach(function(id){ var p=H.people().filter(function(x){ return x.id===id; })[0]; if(!p) return; var r=el('div','display:flex;align-items:center;justify-content:space-between;border-top:1px solid var(--line,#ccc);color:var(--ink,#111)'), x=button('\u2715','min-width:44px;min-height:40px;margin:0;border:0;background:transparent;color:var(--warn,#8A2A1C);font-weight:800',function(){ var u={}; u[id]=null; save({u:u}); }); x.setAttribute('aria-label','Remove '+p.n); r.append(el('b',null,p.n),x); b.append(r); });
     b.append(el('div','font-size:12px;opacity:.75;color:var(--ink,#111)','These are ticked for you when you add a new prospect. Saved prospects do not change.'));
@@ -98,8 +101,8 @@ window.AccessScreen=function(H){
     var wrap=el('div','display:flex;flex-direction:column;gap:8px'), top=el('div','display:flex;flex-direction:column;gap:6px;padding-bottom:8px;border-bottom:2px solid #1F4D36');
     top.append(el('b','font-size:16px;color:var(--ink,#111)','1. Choose Who'));
     var chips=el('div','display:flex;flex-wrap:wrap;gap:5px'); GROUPS.forEach(function(g){ chips.append(chip(g[1],!S.person&&S.who===g[0],function(){ S.who=g[0]; S.person=''; S.note=''; draw(); })); }); top.append(chips);
-    var ol=oneList(); top.append(picker('Or choose one person','Or One Person',ol,S.person,function(id){ S.person=id; S.sel=ol.filter(function(x){ return x.id===id; })[0]||null; S.note=''; draw(); }));
-    var nl=el('div','display:flex;align-items:center;justify-content:space-between;gap:8px'), n=el('span','font-size:12px;color:var(--ink,#111)',S.note||(S.person&&!chosen().length?whoName()+' has no app login yet, so access cannot be set.':'Buttons below apply to '+whoName()+' ('+chosen().length+').')); n.setAttribute('aria-live','polite'); nl.append(n);
+    var ol=oneList(); top.append(picker(S.who==='ch'?'Or choose one chapter':'Or choose one person',S.who==='ch'?'Or One Chapter':'Or One Person',ol,S.person,function(id){ S.person=id; S.sel=ol.filter(function(x){ return x.id===id; })[0]||null; S.note=''; draw(); }));
+    var nl=el('div','display:flex;align-items:center;justify-content:space-between;gap:8px'), n=el('span','font-size:12px;color:var(--ink,#111)',S.note||(S.person&&!chosen().length?(S.who==='ch'?'Nobody in '+whoName()+' has an app login yet.':whoName()+' has no app login yet, so access cannot be set.'):'Buttons below apply to '+whoName()+' ('+chosen().length+').')); n.setAttribute('aria-live','polite'); nl.append(n);
     if(S.undo.length) nl.append(button('Undo','flex:none;min-height:34px;margin:0;padding:0 12px;border-radius:9px;border:2px solid #1F4D36;background:#ffffff;color:#1F4D36;font:800 13px system-ui,sans-serif',undo)); top.append(nl); wrap.append(top);
     wrap.append(el('b','font-size:15px;color:var(--ink,#111)','2. Tap Hide, View Or Edit'));
     var allKeys=['cr','at','mes'].concat(H.dcOn()?['dc']:[]), ab=el('div','display:flex;align-items:center;justify-content:space-between;gap:6px;background:#1F4D36;color:#F4EBD0;border-radius:12px;padding:8px 8px 8px 12px'), at=el('span','display:flex;flex-direction:column'), as=seg('all','All Apps',allKeys,[0,1,2]), w=el('div','background:#ffffff;border-radius:10px;padding:3px'); w.append(as.el); at.append(el('b','font-size:15px;color:#F4EBD0','All Apps'),el('span','font-size:11px;color:#F4EBD0',as.mixed?'Mixed':'One tap for all apps')); ab.append(at,w); wrap.append(ab);

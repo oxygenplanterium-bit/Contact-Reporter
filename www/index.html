@@ -2187,7 +2187,17 @@ function accessHost(){
     Object.keys(attSheets||{}).forEach(function(k){ var t=attSheets[k]; if(!t) return;
       if(Array.isArray(t.rl)) t.rl.forEach(function(r){ if(/coordinator/i.test(r.n||'')) (r.m||[]).forEach(add); }); else if(t.co) add({u:t.co,n:t.cn}); });
     return out; };
-  return { people:people, contacts:contacts, coordinators:coordinators, accCfg:accCfg, effFor:function(id){ var u=users[id]; return effAcc(id,u&&u.ph); }, appOn:appOn, dcOn:dcOn, dcEff:function(id){ return dcOn()&&dcEff(users[id]||{},dcCfg()); }, toast:toast,
+  /* the app's two chapters, then every other launching chapter; members by their login's chapter or the contact's BNI Chapter */
+  var chapters=function(){ var norm=function(t){ return String(t||'').toLowerCase().replace(/\bbni\b|\bchapter\b/g,'').replace(/krown/g,'crown').replace(/[^a-z0-9]/g,''); };
+    var list=[{id:'r',n:chName('r')},{id:'k',n:chName('k')}], used=[chEnt('r'),chEnt('k')], have={}, all=people(), by=shLogins(), cts=ctAll(true), chs=(settings&&settings.chapters)||{};
+    list.forEach(function(c){ have[norm(c.n)]=1; });
+    Object.keys(chs).forEach(function(k){ var h=chs[k]; if(!h||!h.n||used.indexOf(h)>=0||have[norm(h.n)]) return; have[norm(h.n)]=1; list.push({id:k,n:String(h.n).replace(/\s+chapter\s*$/i,'').trim()}); });
+    list.forEach(function(c){ var ids={}, key=norm(c.n);
+      if(c.id==='r'||c.id==='k') all.forEach(function(p){ if(chOf(users[p.id]).indexOf(c.id)>=0) ids[p.id]=1; });
+      cts.forEach(function(it){ if(key&&norm(it[1].bc)===key){ var u=by[phone10(it[1].p)]; if(u) ids[u]=1; } });
+      c.ids=Object.keys(ids); c.n=c.n+' Chapter'; });
+    return list; };
+  return { people:people, chapters:chapters, contacts:contacts, coordinators:coordinators, accCfg:accCfg, effFor:function(id){ var u=users[id]; return effAcc(id,u&&u.ph); }, appOn:appOn, dcOn:dcOn, dcEff:function(id){ return dcOn()&&dcEff(users[id]||{},dcCfg()); }, toast:toast,
     /* side is 'to' for a tap and 'from' for Undo */
     write:async function(changes,side){
       var ppl={}; changes.forEach(function(c){ var o={}; Object.keys(c.ppl).forEach(function(k){ o[k]=c.ppl[k][side]; }); if(Object.keys(o).length) ppl[c.id]=(side==='from'&&!c.had)?null:o; });
