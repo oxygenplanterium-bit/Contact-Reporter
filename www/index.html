@@ -3700,11 +3700,11 @@ function prosEdit(x,done){
     all.forEach(function(it){ var o=mk('option',null,it[1].n); o.value=it[0]; o.dataset.n=it[1].n; sl.append(o); });
     if(id&&!all.some(function(it){ return it[0]===id; })){ var k=mk('option',null,name||'Contact'); k.value=id; k.dataset.n=name||''; sl.append(k); }
     sl.value=id||''; return sl; }
-  var rb=who(e.rb,e.rbn), sp=who(e.sp,e.spn);
+  var rb=who(e.rb,e.rbn), sp=who(e.sp,e.spn), ab=isOwner?who(e.ab,e.abn):null;
   var cur=x?prosEff(x):{res:'Interested',pd:''}, rf=prosResFields(cur.res||'Interested',cur.pd), res=rf.sel;
   var er=mk('p','pmeta'); er.style.color='var(--warn)';
   var row=mk('div','two'), sv=mk('button','btn primary','Save Prospect'), cn=mk('button','btn','Cancel'); sv.type=cn.type='button'; row.append(sv,cn);
-  fu.className='prfu'; b.append(fld('Name',nm),fld('Phone Number',ph),fld('Category',cat),fld('Referred By',rb),fld('Sponsored By',sp),rf.els[0],rf.els[1],fld('Follow-Up Date',fu),er,row);
+  fu.className='prfu'; b.append(fld('Name',nm),fld('Phone Number',ph),fld('Category',cat),fld('Referred By',rb),fld('Sponsored By',sp)); if(ab) b.append(fld('Added By',ab)); b.append(rf.els[0],rf.els[1],fld('Follow-Up Date',fu),er,row);
   cn.addEventListener('click',function(){ d.close(); });
   sv.addEventListener('click',once(async function(){
     var n=cleanName(nm.value), p=ph.value.trim();
@@ -3714,7 +3714,7 @@ function prosEdit(x,done){
     function nameOf(sl){ var o=sl.options[sl.selectedIndex]; return sl.value&&o?o.dataset.n||'':''; }
     var id=x?x.id:callId(), now=Date.now(), was=x?prosEff(x):null, pdv=prosPays(res.value)?rf.date.value:'';
     var keepR=!!x&&res.value===(was.res||'Interested')&&pdv===(prosPays(was.res)?was.pd:''), keepF=!!x&&fu.value===shownFu;
-    var ent={n:n,p:p,cat:cleanName(cat.value),rb:rb.value,rbn:nameOf(rb),sp:sp.value,spn:nameOf(sp),res:keepR?e.res:res.value,pd:keepR?(e.pd||''):pdv,ra:keepR?(e.ra!==undefined?e.ra:e.up||0):now,fu:keepF?prosBaseFu(x):fu.value,fa:keepF?(e.fa!==undefined?e.fa:e.up||0):now,by:x?e.by:callerName(),sid:x?e.sid:uid,at:x?e.at:now,up:now};
+    var ent={n:n,p:p,cat:cleanName(cat.value),rb:rb.value,rbn:nameOf(rb),sp:sp.value,spn:nameOf(sp),ab:ab?ab.value:(e.ab||''),abn:ab?nameOf(ab):(e.abn||''),res:keepR?e.res:res.value,pd:keepR?(e.pd||''):pdv,ra:keepR?(e.ra!==undefined?e.ra:e.up||0):now,fu:keepF?prosBaseFu(x):fu.value,fa:keepF?(e.fa!==undefined?e.fa:e.up||0):now,by:x?e.by:callerName(),sid:x?e.sid:uid,at:x?e.at:now,up:now};
     var path=x?x.path:'cr/log/'+todayKey()+'/'+uid, m={}; m[id]=ent; sv.disabled=true;
     var ok=await putDoc(path,{pr:m},{pr:m}); sv.disabled=false;
     if(!ok) return;
@@ -3821,7 +3821,7 @@ function prosPaint(){
       if(calls.length){ var rl=mk('div','prres'), rt=mk('div','prrtitle','Results Saved'); rt.style.cssText='background:#1F4D36;color:#F4EBD0;font-weight:800;border-radius:10px;padding:6px 12px;margin:2px 0 4px'; rl.append(rt); calls.forEach(function(q,i){ rl.append(prosCallRow(x,q,i,line('Call '+(i+1),q.r?prosResText(q.r,q.pd)+(q.nf?' \u00b7 Next Follow-Up '+fmtIso(q.nf):''):'Result Not Added'))); }); wrap.append(rl); }
       return wrap; }
     if(open){ var bd=mk('div'); bd.style.cssText='line-height:1.6;overflow-wrap:anywhere';
-      bd.append(line('Name',e.n),line('Phone Number',e.p),line('Category',e.cat),line('Referred By',e.rbn),line('Sponsored By',e.spn),line('Result',(function(v){ return prosResText(v.res,v.pd); })(prosEff(x))),line('Follow-Up Date',prosFu(x)?fmtIso(prosFu(x)):''),line('Added By',e.by||'Unknown'));
+      bd.append(line('Name',e.n),line('Phone Number',e.p),line('Category',e.cat),line('Referred By',e.rbn),line('Sponsored By',e.spn),line('Result',(function(v){ return prosResText(v.res,v.pd); })(prosEff(x))),line('Follow-Up Date',prosFu(x)?fmtIso(prosFu(x)):''),line('Added By',e.abn||e.by||'Unknown'));
       bd.append(callRow()); c.append(bd); }
     var ac=mk('div','two'); ac.style.marginTop='8px';
     var cb=mk('button','prpick prcall'); cb.type='button'; cb.innerHTML=PROS_PH; hit(cb,'c'+x.id); cb.addEventListener('click',function(){ prosCall(x); });
