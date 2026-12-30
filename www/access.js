@@ -188,9 +188,9 @@ window.AccessScreen=function(H){
     var wrap=el('div','display:flex;flex-direction:column;gap:8px');
     wrap.append(el('b','font-size:13px;color:var(--ink,#111)','Open an app, tick people, then tap Hide, View or Edit.'));
     [['all','All Apps']].concat(APPS).forEach(function(a){
-      var k=a[0], open=!!S.open[k], n=ticked(k).length, sec=el('section','border:1px solid #1F4D36;border-radius:12px;overflow:hidden');
-      var t=button('','width:100%;min-height:48px;margin:0;display:flex;align-items:center;justify-content:space-between;gap:8px;text-align:left;border:0;border-radius:0;background:#F4EBD0;color:#1F4D36;padding:6px 12px;font:800 14px system-ui,sans-serif',function(){ S.open[k]=!open; draw(); }); t.setAttribute('aria-expanded',String(open));
-      t.append(el('span','color:#1F4D36',(k==='all'?a[1]:a[1]+' - App')+(n?' \u00b7 '+n+' ticked':'')),el('span','color:#1F4D36',open?'\u25b2':'\u25bc')); sec.append(t);
+      var k=a[0], open=!!S.open[k], n=ticked(k).length, sec=el('section','border:2px solid #1F4D36;border-radius:14px;overflow:hidden'), bar=el('div','background:#F4EBD0');
+      var t=button('','width:100%;min-height:48px;margin:0;display:flex;align-items:center;justify-content:space-between;gap:8px;text-align:left;border:0;border-radius:0;background:transparent;color:#1F4D36;padding:6px 12px;font:800 14px system-ui,sans-serif',function(){ S.open[k]=!open; draw(); }); t.setAttribute('aria-expanded',String(open));
+      t.append(el('span','color:#1F4D36',(k==='all'?a[1]:a[1]+' - App')+(n?' \u00b7 '+n+' ticked':'')),el('span','color:#1F4D36',open?'\u25b2':'\u25bc')); bar.append(t); sec.append(bar);
       if(open){
         var body=el('div','padding:8px;display:flex;flex-direction:column;gap:8px');
         SECTIONS.forEach(function(x){ body.append(section(k,x)); });
