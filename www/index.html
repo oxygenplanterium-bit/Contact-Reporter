@@ -2179,7 +2179,15 @@ function accessHost(){
   var people=function(){ return okUsers().filter(function(it){ return it[0]!==uid&&(it[1].pk||(it[1].src==='card'?'dc':''))!=='dc'; }).map(function(it){ var u=it[1]; return {id:it[0],n:u.n,g:supU(u)?'su':u.mn===true?'cp':'us',co:rolesHeld(it[0]).filter(function(r){ return /coordinator/i.test(r); }),ac:u.ac||{},dc:u.dc}; }); };
   /* the same list as Referred By, each with the login that has the same phone number */
   var contacts=function(){ var by=shLogins(), has={}; people().forEach(function(x){ has[x.id]=1; }); return ctAll(true).map(function(it){ var id=by[phone10(it[1].p)]; return {id:it[0],n:it[1].n,login:id&&has[id]?id:''}; }); };
-  return { people:people, contacts:contacts, accCfg:accCfg, effFor:function(id){ var u=users[id]; return effAcc(id,u&&u.ph); }, appOn:appOn, dcOn:dcOn, dcEff:function(id){ return dcOn()&&dcEff(users[id]||{},dcCfg()); }, toast:toast,
+  /* everyone holding a role named Coordinator on any chapter's Attendance Tracker, with or without an app login */
+  var coordinators=function(){ attWatch(); var list=contacts(), byCt={}, byU={}, out=[], seen={}, ok={};
+    list.forEach(function(c){ byCt[c.id]=c; if(c.login&&!byU[c.login]) byU[c.login]=c; }); people().forEach(function(x){ ok[x.id]=x.n; });
+    var add=function(m){ var u=m.u&&ok[m.u]?m.u:'', c=(m.id&&byCt[m.id])||(u&&byU[u])||null, login=u||(c&&c.login)||'', n=(c&&c.n)||(u&&ok[u])||m.n; if(!n) return;
+      var key=login||(c&&c.id)||String(n).toLowerCase(); if(seen[key]) return; seen[key]=1; out.push({id:'co:'+key,n:n,login:login}); };
+    Object.keys(attSheets||{}).forEach(function(k){ var t=attSheets[k]; if(!t) return;
+      if(Array.isArray(t.rl)) t.rl.forEach(function(r){ if(/coordinator/i.test(r.n||'')) (r.m||[]).forEach(add); }); else if(t.co) add({u:t.co,n:t.cn}); });
+    return out; };
+  return { people:people, contacts:contacts, coordinators:coordinators, accCfg:accCfg, effFor:function(id){ var u=users[id]; return effAcc(id,u&&u.ph); }, appOn:appOn, dcOn:dcOn, dcEff:function(id){ return dcOn()&&dcEff(users[id]||{},dcCfg()); }, toast:toast,
     /* side is 'to' for a tap and 'from' for Undo */
     write:async function(changes,side){
       var ppl={}; changes.forEach(function(c){ var o={}; Object.keys(c.ppl).forEach(function(k){ o[k]=c.ppl[k][side]; }); if(Object.keys(o).length) ppl[c.id]=(side==='from'&&!c.had)?null:o; });
