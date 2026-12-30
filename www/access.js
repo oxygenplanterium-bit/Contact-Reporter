@@ -27,7 +27,7 @@ window.AccessScreen=function(H){
     var all=H.people(), cts=H.contacts(), name={}, out;
     cts.forEach(function(c){ if(c.login&&!name[c.login]) name[c.login]=c.n; });
     var asLogin=function(p){ return {id:p.id,n:name[p.id]||p.n,login:p.id}; };
-    if(S.who==='ch') return H.chapters().map(function(c){ return {id:'ch:'+c.id,n:c.n}; });
+    if(S.who==='ch') return H.chapters().map(function(c){ return {id:'ch:'+c.id,n:c.n}; }).sort(function(a,b){ return a.n.localeCompare(b.n); });
     if(S.who==='all'){ out=cts.map(function(c){ return {id:'ct:'+c.id,n:c.n,login:c.login}; }).concat(all.filter(function(p){ return !name[p.id]; }).map(asLogin)); }
     else if(S.who==='co'){ out=H.coordinators(); }
     else out=all.filter(function(p){ return inGroup(p,S.who); }).map(asLogin);
