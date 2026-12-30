@@ -3776,23 +3776,31 @@ async function shareSync(force){
 var shT=0; function shareSoon(){ clearTimeout(shT); shT=setTimeout(shareSync,1200); }
 /* the "Who Can See This Prospect" box in the owner's Add and Edit form */
 function prosSeeBox(e,abSel,who){
+  var marks=[], abId='';
   var sel={}, added=((e.see&&e.see.c)||[]).slice(); ((e.see&&e.see.u)||[]).forEach(function(id){ sel[id]=1; });
-  var box=mk('div'); box.id='prSee'; box.style.cssText='border:2px solid #1F4D36;border-radius:14px;padding:10px;margin:8px 0';
+  var card=mk('div'); card.id='prSee'; card.style.cssText='border:2px solid #1F4D36;border-radius:14px;overflow:hidden;margin:8px 0;flex:none';
+  var box=mk('div'); box.style.cssText='padding:6px 10px 10px';
   function row(name,sub,on,lock,change){ var l=document.createElement('label'); l.className='prsee'; l.style.cssText='display:flex;justify-content:space-between;align-items:center;gap:8px;padding:7px 4px;border-top:1px solid var(--line);margin:0;font-size:1rem;color:var(--ink)';
     var t=mk('span'); t.append(mk('b',null,name)); if(sub){ var sm=mk('small',null,' \u00b7 '+sub); sm.style.opacity='.75'; t.append(sm); }
     var r=mk('span'); r.style.whiteSpace='nowrap'; if(lock){ var a=mk('small',null,'Always '); a.style.opacity='.75'; r.append(a); }
     var c=document.createElement('input'); c.type='checkbox'; c.checked=on; c.disabled=!!lock; c.style.cssText='width:22px;height:22px;min-height:0;vertical-align:middle;accent-color:#1F4D36'; if(change) c.addEventListener('change',function(){ change(c.checked); }); r.append(c); l.append(t,r); return l; }
   var fixed=mk('div');
-  function paintFixed(){ fixed.textContent=''; fixed.append(row('Owner','',true,true)); var o=abSel.options[abSel.selectedIndex]; if(abSel.value&&o){ var c=ctGet(abSel.value); fixed.append(row(o.dataset.n||o.textContent,'Added By'+(c&&shLogins()[phone10(c.p)]?'':' \u00b7 No app login yet'),true,true)); } }
+  function paintFixed(){ fixed.textContent=''; fixed.append(row('Owner','',true,true)); fixed.firstChild.style.borderTop='0'; var o=abSel.options[abSel.selectedIndex]; if(abSel.value&&o){ var c=ctGet(abSel.value); fixed.append(row(o.dataset.n||o.textContent,'Added By'+(c&&shLogins()[phone10(c.p)]?'':' \u00b7 No app login yet'),true,true)); } }
   abSel.addEventListener('change',paintFixed); paintFixed();
-  box.append(mk('b',null,'Who Can See This Prospect'),fixed);
+  var hd=mk('div'), sw=mk('label','sw'), si=document.createElement('input'), ti=mk('span',null,'Who Can See This Prospect');
+  hd.style.cssText='display:flex;justify-content:space-between;align-items:center;gap:8px;background:#1F4D36;color:#F4EBD0;padding:10px 12px'; ti.style.cssText='font-weight:800;font-size:1.05rem';
+  si.type='checkbox'; si.checked=true; si.setAttribute('role','switch'); si.setAttribute('aria-label','Show who can see this prospect'); sw.style.cssText='margin:0;flex:none'; sw.append(si,document.createElement('i'));
+  si.addEventListener('change',function(){ box.hidden=!si.checked; }); hd.append(ti,sw); card.append(hd,box); box.append(fixed);
   var lists=[['SuperUsers',function(u){ return supU(u); }],['Captains',function(u){ return !supU(u)&&u.mn===true; }],['Users',function(u){ return !supU(u)&&u.mn!==true; }]];
   var people=okUsers().filter(function(it){ return it[0]!==uid&&(it[1].pk||(it[1].src==='card'?'dc':''))!=='dc'; });
   lists.forEach(function(g){ var mem=people.filter(function(it){ return g[1](it[1]); }), open=false;
     var h=mk('button'); h.type='button'; h.style.cssText='display:flex;justify-content:space-between;width:100%;background:#1F4D36;color:#F4EBD0;font:inherit;font-weight:800;border:0;border-radius:10px;padding:10px 12px;margin-top:8px';
     var ar=mk('span',null,'\u25bc'), ttl=mk('span'), bd=mk('div'); h.append(ttl,ar); bd.hidden=true;
-    function count(){ var n=mem.filter(function(it){ return sel[it[0]]; }).length; ttl.textContent=g[0]+' ('+mem.length+')'+(n?' \u00b7 '+n+' selected':''); }
-    mem.forEach(function(it){ bd.append(row(it[1].n,chOf(it[1]).map(chName).join(' & '),!!sel[it[0]],false,function(on){ if(on) sel[it[0]]=1; else delete sel[it[0]]; count(); })); });
+    function count(){ var n=mem.filter(function(it){ return sel[it[0]]||it[0]===abId; }).length; ttl.textContent=g[0]+' ('+mem.length+')'+(n?' \u00b7 '+n+' selected':''); }
+    mem.forEach(function(it){ var id=it[0], l=row(it[1].n,chOf(it[1]).map(chName).join(' & '),!!sel[id],false,function(on){ if(on) sel[id]=1; else delete sel[id]; count(); }); bd.append(l);
+      /* the Added By person is ticked and locked in his own list */
+      var tag=mk('small',null,' \u00b7 Added By'); tag.style.fontWeight='800'; tag.hidden=true; l.firstChild.append(tag);
+      marks.push(function(){ var c=l.querySelector('input'), me=id===abId, was=c.disabled; c.checked=me||!!sel[id]; c.disabled=me; tag.hidden=!me; if(me&&!was&&!open) h.click(); count(); }); });
     if(!mem.length) bd.append(mk('p','pmeta','Nobody here yet.'));
     h.setAttribute('aria-expanded','false'); h.addEventListener('click',function(){ open=!open; bd.hidden=!open; ar.textContent=open?'\u25b2':'\u25bc'; h.setAttribute('aria-expanded',String(open)); });
     count(); box.append(h,bd); });
@@ -3804,7 +3812,9 @@ function prosSeeBox(e,abSel,who){
       var x=mk('button',null,'\u2715'); x.type='button'; x.setAttribute('aria-label','Remove '+c.n); x.style.cssText='background:none;border:0;color:var(--warn);font-weight:800;font-size:1.1rem;min-width:44px;min-height:40px'; x.addEventListener('click',function(){ added.splice(i,1); paintAdded(); }); r.append(n,x); ad.append(r); }); }
   add.addEventListener('click',function(){ var o=cs.options[cs.selectedIndex]; if(!cs.value||!o){ toast('Choose a contact first'); return; } if(!added.some(function(c){ return c.i===cs.value; })){ var c=ctGet(cs.value); added.push({i:cs.value,n:o.dataset.n||o.textContent,p:(c&&c.p)||''}); paintAdded(); } cs.value=''; cs.dispatchEvent(new Event('change',{bubbles:true})); });
   paintAdded(); box.append(t,line,ad);
-  return {el:box,value:function(){ return {u:Object.keys(sel).sort(),c:added}; }};
+  function markAb(){ var c=abSel.value&&ctGet(abSel.value); abId=(c&&shLogins()[phone10(c.p)])||''; marks.forEach(function(f){ f(); }); }
+  abSel.addEventListener('change',markAb); markAb();
+  return {el:card,value:function(){ return {u:Object.keys(sel).sort(),c:added}; }};
 }
 var prosCalls={}, prosMine={}, prosAt=0, prosUid='';
 function prosPref(){ try{ return JSON.parse(localStorage.getItem('crPrCards'))||{}; }catch(e){ return {}; } }
