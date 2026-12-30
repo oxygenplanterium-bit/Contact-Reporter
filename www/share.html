@@ -44,4 +44,5 @@ $('send').addEventListener('click',async function(){ if(!sel().length){ alert('T
   try{ await navigator.clipboard.writeText(t); alert('Copied. Paste it in a message and send.'); }catch(e){ prompt('Copy this and send it:',t); } });
 $('pdf').addEventListener('click',function(){ if(!sel().length){ alert('Tick at least one contact.'); return; } var h='<h2>Contacts shared by '+clean($('me').value).replace(/&/g,'&amp;')+'</h2><table><tr><th>#</th><th>Name</th><th>Phone</th></tr>'; sel().forEach(function(x,i){ h+='<tr><td>'+(i+1)+'</td><td>'+x.n.replace(/&/g,'&amp;')+'</td><td>'+x.p+'</td></tr>'; }); $('pr').innerHTML=h+'</table>'; window.print(); });
 })();
-</script></body></html>
+</script><script src="cream.js"></script>
+</body></html>
