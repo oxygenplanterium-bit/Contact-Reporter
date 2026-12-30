@@ -923,7 +923,7 @@ function watchPrefixNet(prefix,cb){
   var dead=false, run=async function(){ try{ var l=await db.list(prefix); if(!dead) cb(l); }catch(e){} }; run(); var t=setInterval(run,6000);
   return function(){ dead=true; clearInterval(t); };
 }
-function listToMap(list,prefix){ var m={}; (list||[]).forEach(function(x){ if(prefix==='cr/g/'&&String(x.path).indexOf('cr/g/_pros/')===0) return; /* shared prospects are not contact groups */ m[x.path.slice(prefix.length)]=x.data||{}; }); return m; }
+function listToMap(list,prefix){ var m={}; (list||[]).forEach(function(x){ if(prefix==='cr/g/'&&/^cr\/g\/_(pros|sheet)\//.test(String(x.path))) return; /* shared prospects and sheet copies are not contact groups */ m[x.path.slice(prefix.length)]=x.data||{}; }); return m; }
 function pDate(k){ var q=String(k).split('-'); return new Date(+q[0],+q[1]-1,+q[2]); }
 function logRange(){
   var a=pDate(logKey), b=a;
@@ -3349,6 +3349,7 @@ function todayCard(body){
 }
 function viewHm(body){
   try{ todayCard(body); }catch(er){}
+  try{ mySheetCard(body); }catch(er){}
   try{ if(attOk()){ if(!ATm) ATm=window.Attendance(atHost()); var mh=mk('div'); body.append(mh); ATm.mineCard(mh,function(){ appGo('at'); }); } }catch(er){}
   if(aprOk()){
     var pl=userList().filter(function(it){ return it[1].st!=='ok'; });
@@ -3530,8 +3531,53 @@ var CHS=null, chsCard=null;
 function chapterSheets(){
   if(!CHS) CHS=window.ChapterSheets({ me:function(){ return uid; }, list:function(p){ return db.list(p); },
     set:async function(p,v){ try{ await db.doc(p).set(v); return true; }catch(e){ return writeErr(e); } },
-    del:delDoc, cacheGet:ccGet, cacheSet:ccSet });
+    del:delDoc, cacheGet:ccGet, cacheSet:ccSet, changed:sheetShareSoon });
   return CHS;
+}
+/* Captains see their sheet on Home. The owner keeps a copy of each sheet's added and removed members in cr/g/_sheet/<id>,
+   readable (by the database's existing group rule) only by the people the sheet's contacts are assigned to. */
+var sheetViews={}, shsT=0, shsBusy=false, shsAgain=false;
+function sheetShareSoon(){ if(!accountOwner) return; clearTimeout(shsT); shsT=setTimeout(sheetShare,2500); }
+async function sheetShare(){
+  if(!accountOwner||!isOwner||window.crPreview||!groupsLoaded||!settings||!window.ChapterSheets) return;
+  if(shsBusy){ shsAgain=true; return; }
+  shsBusy=true;
+  try{
+    var C=chapterSheets(); if(!C.ready()) await C.load();
+    if(C.ready()){
+      var ds=distSheets(); C.setSheets(ds);
+      var v=C.shares(), want={};
+      Object.keys(v||{}).forEach(function(id){ var s=ds.filter(function(x){ return x.id===id; })[0]; if(!s) return; var to={}, every=false;
+        s.m.forEach(function(p){ var g=groups[(ctGet(p.id)||{}).g]; if(!g) return; if(g.all) every=true; (g.to||[]).forEach(function(u){ to[u]=1; }); });
+        var ids=Object.keys(to).sort(); if(ids.length||every) want['cr/g/_sheet/'+id]={to:ids,all:every,n:v[id].n,add:v[id].add,hide:v[id].hide}; });
+      var have={}; (await db.list('cr/g/_sheet/')).forEach(function(x){ have[x.path]=x.data; });
+      var ks=Object.keys(want); for(var i=0;i<ks.length;i++) if(shStable(have[ks[i]])!==shStable(want[ks[i]])) await db.doc(ks[i]).set(JSON.parse(JSON.stringify(want[ks[i]])));
+      var old=Object.keys(have); for(var j=0;j<old.length;j++) if(!want[old[j]]) await db.doc(old[j]).delete();
+    }
+  }catch(e){}
+  shsBusy=false; if(shsAgain){ shsAgain=false; sheetShareSoon(); }
+}
+/* the sheets this person is a captain of: their own contacts tagged with the sheet, less those removed, plus the members added to it */
+function mySheets(){
+  var me=accountOwner?(viewAs||uid):uid, sh=(settings&&settings.sheets)||{}, mine=[];
+  Object.keys(groups).forEach(function(gid){ var g=groups[gid]||{}; if(gid==='none'||!(g.all||(g.to||[]).indexOf(me)>=0)) return; var c=g.ct||{}; Object.keys(c).forEach(function(id){ if(c[id]&&c[id].n) mine.push([id,c[id]]); }); });
+  mine=ctUniq(mine).sort(byName);
+  return Object.keys(sh).filter(function(k){ return sh[k]&&sh[k].n; }).sort(function(a,b){ return String(sh[a].n).localeCompare(String(sh[b].n),undefined,{numeric:true}); }).map(function(k){
+    var n=String(sh[k].n), tag=n.trim().toLowerCase(), view=sheetViews[k]||{}, forMe=view.all||(view.to||[]).indexOf(me)>=0, hide={};
+    if(forMe) (view.hide||[]).forEach(function(x){ hide[x]=1; });
+    var own=mine.filter(function(it){ return String(it[1].tg||'').split(/[,;\n]+/).some(function(x){ return x.trim().toLowerCase()===tag; }); });
+    var m=own.filter(function(it){ var c=it[1]; return !hide[String(c.p||'').replace(/\D/g,'').slice(-10)||String(c.n).trim().toLowerCase()]; }).map(function(it){ var c=it[1], f=[['Name',c.n],['Phone Number',phone10(c.p)||c.p||''],['BNI Chapter',c.bc||''],['Category In BNI',c.bk||''],['Place',c.pl||''],['Tags',c.tg||''],['Note',c.nt||'']];
+      Object.keys(c.cf||{}).forEach(function(x){ if(c.cf[x]&&c.cf[x].l) f.push([c.cf[x].l,c.cf[x].v||'']); });
+      return {id:it[0],n:c.n||'',f:f}; });
+    if(forMe) m=m.concat(view.add||[]);
+    return {id:k,n:n,m:m,own:own.length};
+  }).filter(function(s){ return s.own||s.m.length; }).map(function(s){ return {id:s.id,n:s.n,m:s.m}; });
+}
+function mySheetCard(body){
+  if(isOwner||!window.ChapterSheets) return;
+  var l=mySheets(); if(!l.length) return;
+  var C=chapterSheets(), c=mk('div','card shcard'); c.style.cssText='display:flex;flex-direction:column;gap:8px;padding:12px 14px';
+  c.append(mk('b',null,'My Sheet'),C.mine); C.setMine(l); body.append(c);
 }
 function addSheetDlg(n,input){
   var r=dlg('dlgAddSheet'), d=r[0], b=r[1]; b.append(mk('h2',null,'Where should "'+n+'" be added?'));
@@ -3571,7 +3617,7 @@ function ownerSheetsCard(body){
   var slot=mk('div'); slot.style.cssText='display:flex;flex-direction:column;gap:8px'; c.append(mk('b',null,'Sheets'),slot);
   slot.append(chsTop()); try{ CHS.setSheets(distSheets()); }catch(er){} try{ sheetsCard(slot,true,false,true); }catch(er){}
   colCard(c,'sheetsTop',false);
-  addInfo(c,'Sheets',['Chapter Sheets hold the members you upload from Excel. Only you can see them, and they are not added to Contacts.','Distributed Sheets show every sheet you have created, with a card for each contact tagged with its name.','Distribute Left Out Members shares chapter members who are in no sheet from 1 to 24 among those sheets. It does not change Contacts or Assigned Sheets.','Assigned Sheets show each sheet with its captain, Change Captain and PDF.','Add Sheet asks whether to add to Chapter Sheets or Assigned Sheets. An Assigned sheet also appears in Distributed Sheets.']);
+  addInfo(c,'Sheets',['Chapter Sheets hold the members you upload from Excel. Only you can see them, and they are not added to Contacts.','Distributed Sheets show every sheet you have created, with a card for each contact tagged with its name.','Distribute Left Out Members shares chapter members who are in no sheet from 1 to 24 among those sheets. They are saved in New Members.','Remove Contacts Not In Chapter Sheets takes them out of Distributed Sheets only, and saves them in the Removed Contacts List.','Captains see their sheet, with the added members, in My Sheet on Home. Contacts and Assigned Sheets are not changed.','Assigned Sheets show each sheet with its captain, Change Captain and PDF.','Add Sheet asks whether to add to Chapter Sheets or Assigned Sheets. An Assigned sheet also appears in Distributed Sheets.']);
   var sw=c.querySelector('input[role=switch]'); sw.addEventListener('change',function(){ if(sw.checked) CHS.load(); }); if(sw.checked&&!CHS.node.childNodes[3].childNodes.length) CHS.load();
   body.append(c);
 }
@@ -4579,7 +4625,7 @@ function presenceStart(){
 function startData(){
   if(startData.done) return; startData.done=true;
   presenceStart();
-  watchPrefix('cr/g/',function(list){ groups=listToMap(list,'cr/g/'); groupsLoaded=true; render(); });
+  watchPrefix('cr/g/',function(list){ groups=listToMap(list,'cr/g/'); groupsLoaded=true; var v=listToMap((list||[]).filter(function(x){ return String(x.path).indexOf('cr/g/_sheet/')===0; }),'cr/g/_sheet/'); if(shStable(v)!==shStable(sheetViews)){ sheetViews=v; sig=''; } render(); sheetShareSoon(); });
   watchUsers(); watchCaptains();
   try{ watchPrefix('cr/sent/',function(list){ sentLog=listToMap(list,'cr/sent/'); sig=''; render(); }); }catch(e){}
   if(accountOwner){ try{ watchPrefix('cr/policy/',function(list){ policyLog=listToMap(list,'cr/policy/'); sig=''; render(); }); }catch(e){} } else { try{ var pr=db.doc('cr/policy/'+uid); pr.get().then(function(s){ if(!s.exists&&policyOk()) policyRecord(); }).catch(function(){}); }catch(e){} }
