@@ -1,7 +1,7 @@
 /* Settings -> Access: choose who, then tap Hide / View / Edit. window.AccessScreen(H) returns {mount(root)}.
    It only writes the access settings the app already has, and only for what is tapped; nothing changes by opening it. */
 window.AccessScreen=function(H){
-  var S={who:'cp',person:'',open:{},prOpen:false,undo:[],note:'',busy:false}, root=null;
+  var S={who:'cp',person:'',sel:null,open:{},prOpen:false,undo:[],note:'',busy:false}, root=null;
   var APPS=[['cr','Contact Reporter'],['at','Attendance Tracker'],['mes','Meeting Enrollment System'],['dc','My Digital Card'],['gt','Growth Tracker'],['rt','Renewal Tracker'],['gg','Go Green'],['dn','Dance Card']];
   var LIVE_APPS=['cr','at','mes','dc'], ATS=[['tw','This Week'],['hi','History'],['su','Summary'],['me','Medical']];
   /* Contact Reporter permissions that are on or off: v = it is for seeing, e = it is for changing */
@@ -18,12 +18,19 @@ window.AccessScreen=function(H){
   function el(t,css,text){ var x=document.createElement(t); if(css) paint(x,css); if(text!=null) x.textContent=text; return x; }
   function button(text,css,fn){ var b=el('button',css,text); b.type='button'; if(fn) b.addEventListener('click',fn); return b; }
   function inGroup(p,g){ return g==='all'||(g==='co'?p.co.length>0:p.g===g); }
-  /* one person is a login id, or 'ct:'+contact id when picked from All Contacts under Everyone */
-  function picked(){ return S.person.indexOf('ct:')===0?H.contacts().filter(function(c){ return 'ct:'+c.id===S.person; })[0]:null; }
-  function chosen(){ var all=H.people(); if(!S.person) return all.filter(function(p){ return inGroup(p,S.who); }); var c=picked(), id=c?c.login:S.person; return all.filter(function(p){ return p.id===id; }); }
-  function oneList(){ var all=H.people(); if(S.who!=='all') return all; var seen={}, o=H.contacts().map(function(c){ if(c.login) seen[c.login]=1; return {id:'ct:'+c.id,n:c.n}; });
-    return o.concat(all.filter(function(p){ return !seen[p.id]; }).map(function(p){ return {id:p.id,n:p.n+' (App Login Only)'}; })); }
-  function whoName(){ var c=picked(); if(c) return c.n; if(S.person){ var p=chosen()[0]; return p?p.n:'this person'; } return GROUPS.filter(function(g){ return g[0]===S.who; })[0][1]; }
+  /* S.person is the value picked in the drop-down; S.sel is its {n, login}. login is '' when that person has no app login */
+  function chosen(){ var all=H.people(); if(!S.person) return all.filter(function(p){ return inGroup(p,S.who); }); return all.filter(function(p){ return p.id===S.sel.login; }); }
+  /* the drop-down follows the chip above it, names only, like Referred By */
+  function oneList(){
+    var all=H.people(), cts=H.contacts(), name={}, out;
+    cts.forEach(function(c){ if(c.login&&!name[c.login]) name[c.login]=c.n; });
+    var asLogin=function(p){ return {id:p.id,n:name[p.id]||p.n,login:p.id}; };
+    if(S.who==='all'){ out=cts.map(function(c){ return {id:'ct:'+c.id,n:c.n,login:c.login}; }).concat(all.filter(function(p){ return !name[p.id]; }).map(asLogin)); }
+    else if(S.who==='co'){ out=H.coordinators(); }
+    else out=all.filter(function(p){ return inGroup(p,S.who); }).map(asLogin);
+    return out.sort(function(a,b){ return String(a.n).localeCompare(String(b.n)); });
+  }
+  function whoName(){ if(S.person) return S.sel.n; return GROUPS.filter(function(g){ return g[0]===S.who; })[0][1]; }
 
   /* the level a person has today for one key, or null when the app decides it on its own */
   function level(p,key){
@@ -91,7 +98,7 @@ window.AccessScreen=function(H){
     var wrap=el('div','display:flex;flex-direction:column;gap:8px'), top=el('div','display:flex;flex-direction:column;gap:6px;padding-bottom:8px;border-bottom:2px solid #1F4D36');
     top.append(el('b','font-size:16px;color:var(--ink,#111)','1. Choose Who'));
     var chips=el('div','display:flex;flex-wrap:wrap;gap:5px'); GROUPS.forEach(function(g){ chips.append(chip(g[1],!S.person&&S.who===g[0],function(){ S.who=g[0]; S.person=''; S.note=''; draw(); })); }); top.append(chips);
-    top.append(picker('Or choose one person','Or One Person',oneList(),S.person,function(id){ S.person=id; S.note=''; draw(); }));
+    var ol=oneList(); top.append(picker('Or choose one person','Or One Person',ol,S.person,function(id){ S.person=id; S.sel=ol.filter(function(x){ return x.id===id; })[0]||null; S.note=''; draw(); }));
     var nl=el('div','display:flex;align-items:center;justify-content:space-between;gap:8px'), n=el('span','font-size:12px;color:var(--ink,#111)',S.note||(S.person&&!chosen().length?whoName()+' has no app login yet, so access cannot be set.':'Buttons below apply to '+whoName()+' ('+chosen().length+').')); n.setAttribute('aria-live','polite'); nl.append(n);
     if(S.undo.length) nl.append(button('Undo','flex:none;min-height:34px;margin:0;padding:0 12px;border-radius:9px;border:2px solid #1F4D36;background:#ffffff;color:#1F4D36;font:800 13px system-ui,sans-serif',undo)); top.append(nl); wrap.append(top);
     wrap.append(el('b','font-size:15px;color:var(--ink,#111)','2. Tap Hide, View Or Edit'));
