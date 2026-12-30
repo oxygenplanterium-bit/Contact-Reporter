@@ -98,6 +98,9 @@ export function counts(docs: Record<string, any>, ids: string[], ownerId: string
     for (const [id, e] of Object.entries<any>(pros)) {
       const mineCalls = calls.filter((q) => q.p === id);
       if (mineCalls.some((q) => istDay(q.t) === day)) continue;
+      // paid, joined or dropped prospects need no follow-up
+      const chosen = mineCalls.filter((q) => (q.rt || 0) > ((e.ra !== undefined ? e.ra : e.up) || 0) && q.r);
+      if (['Has Made Payment On', 'Joined', 'Dropped'].includes(chosen.length ? chosen[chosen.length - 1].r : e.res)) continue;
       const since = e.fa !== undefined ? e.fa : e.up;
       const dated = mineCalls.filter((q) => (q.rt || 0) > (since || 0) && q.nf);
       let base = e.fu || '';
