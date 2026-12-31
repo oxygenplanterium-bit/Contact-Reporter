@@ -2844,7 +2844,7 @@ function rfHost(h){
   h.rfDefs=function(){ var o={}; ['rf1','rf2'].forEach(function(id){ var x=pdfLib['x_'+id]; if(x&&x.def) o[id]=x.def; }); return JSON.stringify(o); };
   /* a sent form opens in its own slot, so what the committee adds on this phone stays until the member sends again */
   h.openForm=function(id,slot,data,at){ var k=uid+'-'+slot, key='crRR|'+k+'|'+id, mark='crRFat|'+k+'|'+id;
-    try{ if(data&&+(localStorage.getItem(mark)||0)<at){ localStorage.setItem(key,JSON.stringify(data)); localStorage.setItem(mark,String(at)); } }catch(e){ toast('This Phone Is Out Of Space For The Form'); }
+    try{ if(data&&Object.keys(data).length&&+(localStorage.getItem(mark)||0)<at){ localStorage.setItem(key,JSON.stringify(data)); localStorage.setItem(mark,String(at)); } }catch(e){ toast('This Phone Is Out Of Space For The Form'); }
     var x=pdfLib['x_'+id], def=null; try{ def=x&&x.def?JSON.parse(x.def):null; }catch(e){}
     window.RRForms.set(id,def); window.RRForms.open(id,{uid:function(){ return k; },save:function(bytes,name,share){ return savePdf(bytes,name,share); }}); };
 }
