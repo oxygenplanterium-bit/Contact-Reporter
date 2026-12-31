@@ -174,6 +174,7 @@ window.Trackers=function(H){
     var done=n(function(x){ return x.s==='Renewed'; }), lost=n(lapsed), will=n(function(x){ return x.s==='Will Renew'; }), paid=n(function(x){ return x.fee==='Paid'; }), rate=done+lost?Math.round(done/(done+lost)*100):0;
     var c=card(el('b','','Renewal Rate: '+(done+lost?rate+'%':'Nothing Renewed Or Lapsed Yet')),bar('Renewed',done,ms.length),bar('Will Renew',will,ms.length),bar('Lapsed',lost,ms.length),bar('Fees Paid',paid,ms.length));
     var why=card(el('b','','Why Members Left')), any=0; WHY.forEach(function(w){ var k=n(function(x){ return x.s==='Lapsed'&&x.why===w; }); if(k){ any=1; why.append(row(el('span','',w),el('b','',String(k)))); } }); if(!any) why.append(line('No member is marked Lapsed.'));
+    if(RX&&RG) RX.show(r,RG.got);
     add(r,head('Renewal Summary'),c,why,share('Renewal Summary',[['Members',String(ms.length)],['Renewed',String(done)],['Will Renew',String(will)],['Lapsed',String(lost)],['Fees Paid',String(paid)]])); }
 
   /* ---- Go Green: 100 points over the last six months ---- */
@@ -279,7 +280,8 @@ window.Trackers=function(H){
     var c=card(bar('Members Met',n,rest.length)); rest.forEach(function(x){ c.append(row(who(x.n),met[x.id]?pill('G','Met'):pill('N','Pending'))); });
     add(r,head('Who Has Met Whom'),pick,c,share('One-To-Ones Of '+m.n,rest.map(function(x){ return [x.n,met[x.id]?'Met':'Pending']; }))); }
 
-  var RG=window.RenList?window.RenList({H:H,S:S,el:el,add:add,btn:btn,card:card,line:line,head:head,row:row,pill:pill,field:field,input:input,select:select,fd:fd,iso:iso,pdate:pdate,today:today,ten:ten,full:full,tap:tap,save:save,members:members,sheet:sheet,go:go,chapter:pickSheet,redraw:function(){ if(live()&&!typing()&&!document.querySelector('dialog[open]')) draw(); }}):null;
+  var RG=window.RenList?window.RenList({H:H,S:S,el:el,add:add,btn:btn,card:card,line:line,head:head,row:row,pill:pill,field:field,input:input,select:select,fd:fd,iso:iso,pdate:pdate,today:today,ten:ten,full:full,tap:tap,save:save,members:members,sheet:sheet,go:go,chapter:pickSheet,redraw:function(){ if(live()&&!typing()&&!document.querySelector('dialog[open]')) draw(); },openCase:function(m,f,g){ if(RX) RX.view(m,f,g); }}):null;
+  var RX=window.RenRecv?window.RenRecv({H:H,S:S,members:members,sheet:sheet,rec:function(id){ return (main().ren||{})[id]||{}; },redraw:function(){ if(live()&&!typing()&&!document.querySelector('dialog[open]')) draw(); },reload:function(){ if(RG) RG.load(true); }}):null;
   var VIEWS={gt:[gtHome,gtTeams,gtVisitors,gtSum],rt:[rtHome,rtDue,rtFollow,rtSum],gg:[ggHome,ggCard,ggPlan,ggSum],dn:[dnHome,dnPlan,dnGains,dnSum]};
   function draw(){ var r=S.root; if(!r||!r.isConnected) return; css(); var y=window.scrollY; r.textContent=''; r.className='tk';
     if(S.err) r.append(card(line(S.err),btn('Try Again',function(){ S.err=''; S.loaded=''; S.sheets=null; open(); })));

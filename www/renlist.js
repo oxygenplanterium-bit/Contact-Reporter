@@ -228,10 +228,10 @@
         r.append(head('WhatsApp Message'),k); box(r,m,link);
         if(!ready&&loaded===S.sid) r.append(card(el('b','','Form Link Needs One Setup Step'),line('Run the Renewal Link script once in Supabase. Until then, messages go without a link.'))); }
       var c=card(el('b','','Forms From Member'),line(f?'Received on '+fd(C.iso(new Date(f.at))):'Nothing received yet.'));
-      if(f){ var has=signed(f); if(has.rf1) c.append(btn('Open Renewal Form - 1',function(){ H.openForm('rf1',S.sid+'-'+m.id,f.rf1,f.at); })); if(has.rf2) c.append(btn('Open Renewal Form - 2',function(){ H.openForm('rf2',S.sid+'-'+m.id,f.rf2,f.at); }));
+      if(f){ var has=signed(f); if(has.rf1) c.append(btn('Open Renewal Form - 1',function(){ C.openCase(m,'rf1',f); })); if(has.rf2) c.append(btn('Open Renewal Form - 2',function(){ C.openCase(m,'rf2',f); }));
         if(f.rf1&&f.rf1._bni) c.append(line('BNI\u2019s Online Application Form: member says it is submitted')); }
       c.append(btn('Check Again',function(){ load(true); })); r.append(c); }
 
-    return { upload:upload, list:list, follow:follow, load:load, check:check, checking:function(){ return !!page; }, reset:function(){ page=null; loaded=''; } };
+    return { got:got, upload:upload, list:list, follow:follow, load:load, check:check, checking:function(){ return !!page; }, reset:function(){ page=null; loaded=''; } };
   };
 })();
