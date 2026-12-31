@@ -1,7 +1,5 @@
 /* Settings -> Access: choose who (everyone, groups, people), then what (apps and their screens), then Save Access. window.AccessScreen(H) returns {mount(root)}.
    It only writes what is chosen; nothing changes by opening it. */
-window.AccessScreen(H) returns {mount(root)}.
-   It only writes the access settings the app already has, and only for what is tapped; nothing changes by opening it. */
 window.AccessScreen=function(H){
   var S={view:'give',mode:'',grp:{},ppl:{},want:{},exp:{},only:false,q:'',who:'',open:{},sec:{},undo:[],note:'',busy:false,rem:null,remNote:''}, root=null;
   var APPS=[['cr','Contact Reporter'],['at','Attendance Tracker'],['mes','Meeting Enrollment System'],['dc','My Digital Card'],['gt','Growth Tracker'],['rt','Renewal Tracker'],['gg','Go Green Tracker'],['dn','Dance Card']];
@@ -47,6 +45,7 @@ window.AccessScreen=function(H){
     var d={people:people,contacts:contacts,coords:coords,byId:{}};
     ['su','cp','us'].forEach(function(g){ d[g]=people.filter(function(p){ return p.g===g; }).map(function(p){ return {k:p.id,n:name[p.id]||p.n,login:p.id}; }).sort(byName); });
     contacts.forEach(function(c){ d.byId[c.id]=c; });
+    d.ok={}; people.forEach(function(p){ d.ok[p.id]=1; });
     return d;
   }
   var LBL=['Off','View','Edit'];
@@ -255,7 +254,7 @@ window.AccessScreen=function(H){
   }
 
   function draw(){
-    if(!root) return; D=data(); D.ok={}; D.people.forEach(function(p){ D.ok[p.id]=1; });
+    if(!root) return; D=data();
     var wrap=el('div','display:flex;flex-direction:column;gap:10px'), top=grid();
     top.append(pill('Give Access',S.view==='give',function(){ S.view='give'; draw(); }),pill('Check A Person',S.view==='check',function(){ S.view='check'; draw(); }));
     wrap.append(top);
