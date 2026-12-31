@@ -325,6 +325,12 @@ window.ChapterSheets=function(H){
     var p=by[id].p, ch=by[id].ch;
     return {id:'x:'+id,n:p.n,f:[['Name',p.n],['Phone Number',p.p],['BNI Chapter',ch],['Category In BNI',p.cat],['Place',placeOf(ch)],['Tags',ch+', '+sheetTag(s.n)],['Note',p.note]].concat(p.x||[],[['Added','Left Out Member']])};
   }
+  /* added members that are not yet tagged contacts, for "Add Sheet Members To Contacts" */
+  function pending(){
+    if(!loaded) return null;
+    var x=extras(), by=chapterMembers();
+    return targets().map(function(s){ return {id:s.id,n:s.n,m:(x[s.id]||[]).map(function(id){ var p=by[id].p, ch=by[id].ch; return {n:p.n,p:p.p,bc:ch,bk:p.cat||'',pl:placeOf(ch)||'',nt:p.note||'',x:p.x||[]}; })}; }).filter(function(s){ return s.m.length; });
+  }
   /* what each sheet's captains need: the added members and the contacts to hide */
   function shares(){
     if(!loaded) return null;
@@ -411,8 +417,8 @@ window.ChapterSheets=function(H){
   }
   function listCards(){
     if(ioNote) io.append(el('div','msg',ioNote));
-    var x=extras(), by=chapterMembers(), added=[];
-    dsList.forEach(function(s){ (x[s.id]||[]).forEach(function(id){ var c=addedCard(s,id,by); c.f.push(['Added To',sheetTag(s.n)]); added.push(c); }); });
+    var by=chapterMembers(), added=[], once={};
+    dsList.forEach(function(s){ (ext[s.id]||[]).filter(function(id){ if(!by[id]||once[id]) return false; once[id]=1; return true; }).forEach(function(id){ var c=addedCard(s,id,by); c.f.push(['Added To',sheetTag(s.n)]); added.push(c); }); });
     listCard('added','ADDED','New Members',added,'Member','No new members yet. Tap Distribute Left Out Members in Distributed Sheets.',function(p){ return p.f; });
     var out=Object.keys(gone).map(function(k){ var o=gone[k]; return {id:k,n:o.n,sn:o.sn,f:o.f.concat([['Removed From',sheetTag(o.sn)]])}; }).sort(function(a,b){ return a.n.localeCompare(b.n); });
     var all=button('b','Restore All'); all.disabled=busy; all.addEventListener('click',function(){ all.disabled=true; restore(Object.keys(gone)); });
@@ -461,6 +467,7 @@ window.ChapterSheets=function(H){
     mine:mine,
     setMine:setMine,
     shares:shares,
+    pending:pending,
     ready:function(){ return loaded; },
     onSheetCount:function(fn){ dsCount=fn; fn(dsList.length); },
     load:load,
