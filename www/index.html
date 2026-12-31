@@ -1695,7 +1695,7 @@ function brandFit(pass){
     if(appOf(sub)!=='cr') return; /* in MES, Attendance, Digital Card or App Access, stay where you were */
     sub='hm'; actOpen=true; asgShown=false; selMode=false; selSet={}; selUser=''; selUn=false; actMode=''; homeQ=''; capSel=''; sig=''; render(); try{ window.scrollTo(0,0); }catch(e){}
   }catch(e){} }); })();
-function brandEarly(){ try{ var bc=JSON.parse(localStorage.getItem('crBrandC')||'null'); if(!bc||!bc.t) return; var h=document.getElementById('brandTitle'), tg=document.getElementById('brandTag'), im=document.getElementById('brandLogo'); if(!h) return; if(h.dataset.t!==bc.t) brandTitleSet(h,bc.t); if(tg){ tg.textContent=bc.g||''; tg.hidden=!bc.g; } if(im&&bc.l&&im.getAttribute('src')!==bc.l) im.setAttribute('src',bc.l); document.title=bc.t; brandFitKey=''; brandFit(); }catch(e){} }
+function brandEarly(){ try{ var bc=JSON.parse(localStorage.getItem('crBrandC')||'null'); if(!bc||!bc.t) return; var h=document.getElementById('brandTitle'), tg=document.getElementById('brandTag'), im=document.getElementById('brandLogo'); if(!h) return; if(h.dataset.t!==bc.t) brandTitleSet(h,bc.t); brandBaseTag=bc.g||''; if(tg){ tg.textContent=bc.g||''; tg.hidden=!bc.g; } if(im&&bc.l&&im.getAttribute('src')!==bc.l) im.setAttribute('src',bc.l); document.title=bc.t; brandFitKey=''; brandFit(); }catch(e){} }
 brandEarly(); document.addEventListener('DOMContentLoaded',brandEarly);
 window.addEventListener('resize',function(){ brandFitKey=''; brandFit(); });
 window.addEventListener('orientationchange',function(){ setTimeout(function(){ brandFitKey=''; brandFit(); },250); });
@@ -1715,13 +1715,17 @@ function brandPdfPrep(){
   }catch(e){}
 }
 function brandOn(){ var b=settings&&settings.brand; return !!(b&&(b.all===true||accountOwner||isOwner)); }
+/* the line under the heading names the app that is open; Contact Reporter keeps the owner's own line */
+var brandBaseTag='';
+function tagFor(base){ try{ var k=appOf(sub); if(k==='at') return 'Attendance Tracker'; if(k==='mes') return 'Meeting Enrollment System'; if(k==='dc') return 'My Digital Card'; if(k==='aa') return 'App Access'; if(k==='soon'){ var x=SOON.filter(function(a){ return a[0]===soonApp; })[0]; if(x) return x[1]; } }catch(e){} return base; }
+function tagSync(){ try{ var tg=document.getElementById('brandTag'); if(!tg) return; var g=tagFor(brandBaseTag); if(tg.textContent===g&&tg.hidden===!g) return; tg.textContent=g; tg.hidden=!g; brandFitKey=''; brandFit(); }catch(e){} }
 function brandApply(){
   try{
     if(!settingsLoaded){ try{ if(localStorage.getItem('crBrandC')) return; }catch(e){} }
     var b=brandOn()?settings.brand:null, t=(b&&b.t)||'Contact Reporter', g=(b&&b.g)||'', l=(b&&b.l)||'icon-192.png';
     var h=document.getElementById('brandTitle'), tg=document.getElementById('brandTag'), im=document.getElementById('brandLogo');
     try{ if(b) localStorage.setItem('crBrandC',JSON.stringify({t:t,g:g,l:l})); else if(settingsLoaded) localStorage.removeItem('crBrandC'); }catch(e){}
-    if(h&&h.dataset.t!==t) brandTitleSet(h,t); if(tg){ if(tg.textContent!==g) tg.textContent=g; tg.hidden=!g; }
+    if(h&&h.dataset.t!==t) brandTitleSet(h,t); brandBaseTag=g; if(tg){ var gn=tagFor(g); if(tg.textContent!==gn) tg.textContent=gn; tg.hidden=!gn; }
     if(im&&im.getAttribute('src')!==l) im.setAttribute('src',l); if(document.title!==t) document.title=t;
     brandFit(); brandTint('');
     if(settingsLoaded){ brandHome(t,l,!!b); brandPdfPrep(); }
@@ -1754,7 +1758,7 @@ function brandCard(body){
   var ar=mk('div','sline'); ar.append(vr,cl); c.append(mk('p','pmeta',on?'Now shown to all users.':'Now shown to the owner only.'),ar);
   colCard(c,'brand'); body.append(c);
 }
-function render(){
+function render(){ tagSync();
   brandApply();
   try{ msBarSync(); }catch(e){}
   if(!started) return;
