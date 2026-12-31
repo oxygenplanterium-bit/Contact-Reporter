@@ -256,5 +256,10 @@ function pages(){var P=[],x,y,dry=false,pend=null,starts=[];
  sh.querySelectorAll('textarea').forEach(grow);
  var done=function(){ if(dlg.isConnected) paginate(); }; if(!src||LG.complete) setTimeout(done,0); else { LG.onload=done; LG.onerror=function(){ LG.hidden=true; LG.removeAttribute('src'); done(); }; }
 }
-window.RRForms={list:function(){return FORMS.map(function(f){return{id:f.id,label:f.name,group:f.code.slice(0,2)+' Forms'}})},open:open};
+var ORIG={};FORMS.forEach(function(f){ORIG[f.id]=JSON.stringify(f)});
+window.RRForms={
+def:function(id){var f=FORMS.filter(function(f){return f.id===id})[0];return f?JSON.parse(JSON.stringify(f)):null},
+/* put a replaced version of a form in place of the built one; null brings the original back */
+set:function(id,d){for(var i=0;i<FORMS.length;i++)if(FORMS[i].id===id)FORMS[i]=JSON.parse(d?JSON.stringify(d):ORIG[id])},
+list:function(){return FORMS.map(function(f){return{id:f.id,label:f.name,group:f.code.slice(0,2)+' Forms'}})},open:open};
 })();

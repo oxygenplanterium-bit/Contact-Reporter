@@ -550,7 +550,7 @@ html body #dlgRes input.prfu{width:190px;max-width:100%;height:40px;min-height:4
 <script src="card-engine.js?v=__BUILD__"></script>
 <script src="listwin.js?v=__BUILD__"></script><script src="viewdir.js?v=__BUILD__"></script><script src="card-editor.js?v=__BUILD__"></script>
 <script src="chsheet.js?v=__BUILD__"></script><script src="attendance.js?v=__BUILD__"></script><script src="access.js?v=__BUILD__"></script>
-<script src="rrforms.js?v=__BUILD__"></script><script src="meslist.js?v=__BUILD__"></script><script src="mes.js?v=__BUILD__"></script>
+<script src="rrforms.js?v=__BUILD__"></script><script src="rrreplace.js?v=__BUILD__"></script><script src="meslist.js?v=__BUILD__"></script><script src="mes.js?v=__BUILD__"></script>
 <script src="trackers.js?v=__BUILD__"></script><script src="preview.js?v=__BUILD__"></script><script src="platform.js?v=__BUILD__"></script><script src="cream.js?v=__BUILD__"></script>
 <script src="update.js?v=__BUILD__" defer></script>
 <script>
@@ -2846,13 +2846,21 @@ var MESm=null, mesSeen={}, mesAt=0;
 function formsRedraw(){ try{ if(sub==='mes'&&MESm&&MESm.redraw) MESm.redraw(); }catch(e){} }
 function mesForms(){
   var put=async function(id,v){ var pt={l:{}}; pt.l[id]=v; if(!(await putDoc('cr/pdfs',pt,{l:{}}))) return false; if(v===null) delete pdfLib[id]; else pdfLib[id]=Object.assign({},pdfLib[id],v); formsRedraw(); return true; };
+  /* a replaced RR or RM form is kept beside the files as x_<form>, without a link, so no file list shows it */
+  var cur=function(id){ var x=pdfLib['x_'+id]; if(!x||!x.def) return null; try{ return {def:JSON.parse(x.def),base:JSON.parse(x.base),file:x.file||''}; }catch(e){ return null; } };
+  var sync=function(){ if(!window.RRForms) return; window.RRForms.list().forEach(function(f){ var c=cur(f.id); window.RRForms.set(f.id,c?c.def:null); }); };
+  var open=function(id){ window.RRForms.open(id,{uid:function(){ return uid; },save:function(bytes,name,share){ return savePdf(bytes,name,share); }}); };
   return {
+    current:cur,
+    open:open,
+    replace:function(id,def,base,file){ return put('x_'+id,{ch:'mes',sec:'x',def:JSON.stringify(def),base:JSON.stringify(base),file:String(file).slice(0,80),at:Date.now()}); },
+    restore:function(id){ return put('x_'+id,null); },
     list:function(){ return Object.keys(pdfLib).filter(function(k){ var f=pdfLib[k]; return f&&f.u&&f.ch==='mes'; }).map(function(k){ return Object.assign({id:k},pdfLib[k]); }).sort(function(a,b){ return (b.at||0)-(a.at||0); }); },
     /* Access -> MES: Edit. The database also wants the Add PDF Or JPG Files permission before anyone but the owner can save */
     canEdit:function(){ if(accountOwner||isOwner) return true; return ((accCfg().ppl||{})[uid]||{}).mes===2&&(acOk('pdf')||acOk('cats')); },
     add:async function(name,f){ try{ var fs=await window.claude.use('files'); if(!fs) return false; var r=await fs.upload(f.name,f); var ok=await put('m'+Date.now().toString(36),{t:name,u:r.url,p:r.path,at:Date.now(),ch:'mes',sec:'f',ty:f.type,sz:f.size}); if(!ok){ try{ await fs.remove(r.path); }catch(e){} } return ok; }catch(e){ return false; } },
     builtIn:function(){ return window.RRForms?window.RRForms.list():[]; },
-    openBuiltIn:function(id){ window.RRForms.open(id,{uid:function(){ return uid; },save:function(bytes,name,share){ return savePdf(bytes,name,share); }}); },
+    openBuiltIn:function(id){ sync(); open(id); },
     rename:function(id,name){ return put(id,{t:name}); },
     remove:async function(id){ var d=pdfLib[id]; if(!d) return false; var ok=await put(id,null); if(ok&&d.p){ try{ var fs=await window.claude.use('files'); await fs.remove(d.p); }catch(e){} } return ok; }
   };
