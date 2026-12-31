@@ -292,11 +292,48 @@ window.Mes=function(H){
   async function linkFor(q,r){ var found=Object.keys(S.d.link).filter(function(t){ var l=S.d.link[t]; return l.sid===q.sid&&l.rid===q.rid&&l.r===r&&Date.now()-l.at<13*864e5; })[0];
     if(found) return BASE+'mes.html?t='+found;
     var t=rnd(32), l={sid:q.sid,rid:q.rid,r:r,at:Date.now()}; if(!await save('cr/mesl/'+t,l)) return ''; S.d.link[t]=l; return BASE+'mes.html?t='+t; }
+  /* the green message box on a request: free time link and form link, with the words editable */
+  var rqEd=null, rqLink={};
+  function rqKey(){ return 'crAt|reqmsg|'+H.uid(); }
+  function rqAll(){ try{ return JSON.parse(localStorage.getItem(rqKey())||'{}')||{}; }catch(e){ return {}; } }
+  function rqKeep(k,t){ var a=rqAll(); if(t==null) delete a[k]; else a[k]=t; try{ localStorage.setItem(rqKey(),JSON.stringify(a)); }catch(e){ H.toast('This phone is out of space'); } }
+  function msgBox(q,r){
+    var p=q[r], k=q.key+'_'+r, c=el('div','ms'), u=null, form=null;
+    var orig='Hello '+p.n+',\n\n'+(r==='m'?'Your meeting is with '+q.c.n+'.':'You are the coordinator for '+q.m.n+'.')+' Please mark your free time.';
+    var bub='white-space:pre-wrap;overflow-wrap:anywhere;background:#dcf8c6;color:#14251b;border:2px solid #1F4D36;border-radius:10px;padding:10px 12px;font-size:.85rem;text-transform:none';
+    var words=function(){ var t=rqAll()[k]; return t!=null?t:orig; };
+    var whole=function(){ return words()+'\n\nFree Time Link:\n'+u+(form?form.text:''); };
+    function paint(){
+      c.textContent='';
+      if(u===''){ c.append(line('The link could not be made. Check your internet.'),btn('Try Again',start)); return; }
+      if(!u||!form){ c.append(line('Getting the message ready...')); return; }
+      if(rqEd&&rqEd.k===k){
+        var t=el('textarea'); t.value=rqEd.t; t.setAttribute('aria-label','Message'); t.style.cssText=bub+';display:block;width:100%;box-sizing:border-box;min-height:200px;margin:0';
+        var save=btn('Save',function(){ rqKeep(k,t.value===orig?null:t.value); rqEd=null; t.blur(); paint(); H.toast('Message Saved'); },'primary'); save.hidden=rqEd.t===words();
+        t.oninput=function(){ rqEd.t=t.value; save.hidden=t.value===words(); };
+        c.append(t,line('The links are added by the app, so they are not in this box.'),save,btn('Cancel',function(){ rqEd=null; t.blur(); paint(); })); return; }
+      var wrap=el('div'); wrap.style.position='relative';
+      var bubble=el('div','',whole()); bubble.style.cssText=bub+';padding-top:52px';
+      var pen=btn('\u270E Edit',function(){ rqEd={k:k,t:words()}; paint(); },'small'); pen.style.cssText='position:absolute;top:6px;right:6px;width:auto;margin:0;min-height:38px;border-radius:999px;padding:4px 14px;background:#1F4D36;color:#F4EBD0;border:2px solid #F4EBD0';
+      wrap.append(bubble,pen); c.append(wrap);
+      if(form.note) c.append(line(form.note)); if(form.retry) c.append(btn('Try Form Link Again',start));
+      if(rqAll()[k]!=null) c.append(btn('Back To Original Message',function(){ rqKeep(k,null); paint(); }));
+      var more=el('div','ms'); more.hidden=true;
+      more.append(btn('SMS',function(){ openUrl('sms:+'+full(p.ph)+'?body='+encodeURIComponent(whole())); }),btn('Email',function(){ openUrl('mailto:?subject='+encodeURIComponent('Mark your free time')+'&body='+encodeURIComponent(whole())); }),btn('Copy Message',function(){ copy(whole()); }));
+      c.append(btn('Send On WhatsApp',function(){ if(window.crPreview) return H.toast('View only: nothing is sent while viewing as someone else'); wa(p.ph,whole()); },'primary'),btn('Other Ways To Send',function(){ more.hidden=!more.hidden; }),more);
+    }
+    function start(){
+      u=null; form=null; paint();
+      if(window.crPreview){ u='(link is made when you are not viewing as someone else)'; form={text:'',note:''}; paint(); return; }
+      var lk=k+'|'+p.ph;
+      if(!rqLink[lk]) rqLink[lk]=linkFor(q,r).then(function(x){ delete rqLink[lk]; return x; },function(){ delete rqLink[lk]; return ''; });
+      rqLink[lk].then(function(x){ u=x||''; paint(); });
+      (window.MesList?mlist().formPart(q,r):Promise.resolve({text:'',note:''})).then(function(f){ form=f; paint(); },function(){ form={text:'',note:'Form link could not be made.',retry:true}; paint(); });
+    }
+    start(); return c; }
   function askCard(q,r){ var p=q[r], a=av(q,r), got=a.at?(a.none?'Says none of the times suit':chosen(a).length+(chosen(a).length===1?' free time received':' free times received')):'No times received yet';
     var c=card(el('b','',(r==='m'?'Member: ':'Coordinator: ')+p.n),line(got),said(a)?line('Suggests: '+said(a)):null);
-    var box=el('div','ms'); box.hidden=true; c.append(btn('Ask For Free Time',function(){ box.hidden=!box.hidden; if(!box.hidden) linkFor(q,r).then(function(u){ if(!u) return; var msg='Hello '+p.n+', please mark your free time for our meeting: '+u;
-        box.textContent=''; box.append(line('They can also open Meeting Enrollment System in the app.'),btn('WhatsApp Link',function(){ wa(p.ph,msg); },'primary'),btn('SMS Link',function(){ openUrl('sms:+'+full(p.ph)+'?body='+encodeURIComponent(msg)); }),btn('Email Link',function(){ openUrl('mailto:?subject='+encodeURIComponent('Mark your free time')+'&body='+encodeURIComponent(msg)); }),btn('Copy Link',function(){ copy(u); })); }); }),box,
-      btn('I Called: Enter Times Myself',function(){ times.hidden=!times.hidden; })); var times=slotPick(q,r,false); times.hidden=true; c.append(times); return c; }
+    c.append(msgBox(q,r),btn('I Called: Enter Times Myself',function(){ times.hidden=!times.hidden; })); var times=slotPick(q,r,false); times.hidden=true; c.append(times); return c; }
   function slotPick(q,r,self){ var k=q.key+'_'+r, old=av(q,r), c=el('div','ms'), sel=S.draft[k];
     if(!sel){ var f=fresh(old); sel=S.draft[k]={s:(old.slots||[]).slice(),d:f.length?f[0].split('|')[0]:'',t:f.map(function(x){ return x.split('|')[1]; })}; while(sel.t.length<5) sel.t.push(''); }
     function pk(type,val,label,aria,set){ var box=el('div','ms-pk'), x=input(val,type), ph=el('span','',label); x.setAttribute('aria-label',aria); ph.hidden=!!val; x.onchange=x.oninput=function(){ set(x.value); ph.hidden=!!x.value; }; box.append(x,ph); return box; }

@@ -213,7 +213,26 @@
       ROLES.forEach(function(r){ var h=holders(r[0])[0]; group(r[2]).forEach(function(m){ rows.push({m:{n:m.n,ph:memberPhone(m)},c:h?{n:h.n,ph:h.ph}:null,code:m.code,role:r[1]}); }); });
       return {sid:L.sid,rows:rows}; }
 
-    return { requests:requests, view:function(w,sids){ load(); if(L&&sids.indexOf(L.sid)<0) L=null;
+    /* the form link part of one meeting request's message: the member's code comes from the Regional List on this phone */
+    async function formPart(q,side){
+      load();
+      if(!L||L.sid!==q.sid) return {text:'',note:'No form link: upload your Regional List on this phone first.'};
+      var x=L.rows.filter(function(y){ return same(y.n)===same(q.m.n); })[0];
+      if(!x) return {text:'',note:'No form link: '+q.m.n+' is not in your Regional List.'};
+      var id=formOf(x); if(!id) return {text:'',note:'No form link: there is no '+x.code+' form yet.'};
+      if(C.preview()||!H.rpc) return {text:'',note:'No form link while viewing as someone else.'};
+      var mine=L, k=rowKey(x), got=(mine.links&&mine.links[k])||(mine.rlinks&&mine.rlinks[k]);
+      if(!got){
+        var d=window.RRForms.def(id);
+        try{ var res=await H.rpc('mf_make',{p_sid:mine.sid,p_rows:[{key:k,form:id,n:x.n,code:x.code,coord:q.c.n,ch:C.chName(mine.sid),label:label(x.no),msk:d.member?'sig':'msig',xsk:d.member?'osig':'sig',def:H.formDef?H.formDef(id):''}]}); got=res&&res[k]; }catch(e){}
+        if(!got) return {text:'',note:'Form link could not be made. Check your internet, and that the MES Form Links script has been run in Supabase.',retry:true};
+        mine.rlinks=mine.rlinks||{}; mine.rlinks[k]=got; if(L===mine) keep();
+      }
+      return {note:'',text:side==='m'?'\n\nYour Form Link ('+x.code+'):\n'+BASE+got.m+'\n\nPlease Fill The Form, Sign It And Tick Submit (Member). It Comes Back To The MES Coordinator.'
+        :'\n\nForm Link For '+x.n+' ('+x.code+'):\n'+BASE+got.x+'\n\nPlease Fill The Form, Sign It And Tick '+label(x.no)+'. It Comes Back To The MES Coordinator.'};
+    }
+
+    return { formPart:formPart, requests:requests, view:function(w,sids){ load(); if(L&&sids.indexOf(L.sid)<0) L=null;
         w.append(el('h2','','Regional List'));
         if(!sids.length){ w.append(card(line('Set up a chapter sheet first.'))); return; }
         if(!L){ upload(w,sids); received(w,sids[0]); } else if(L.step==='send') send(w); else check(w,sids); },
