@@ -31,15 +31,21 @@ rpc('rf_link_get',{p_token:t}).then(function(d){
   s.textContent=''; s.append(el('b','',d.n+' \u2022 '+d.ch),el('div','m','Renewal Due '+dname(d.due)));
   var fees=el('div','c'); fees.append(el('b','','Renewal Fees'),el('div','p',d.fees||''));
   var box=el('div','c'); box.append(el('b','',need.join('')?'Please Complete':'Nothing Is Pending. Thank You.'));
-  var send=el('button','s','Submit To Renewal Coordinator'), hint=el('div','m',''), made=[];
-  function filled(id){ var D=read(id); return !!(id==='rf1'?D.sig:D.rms); }
-  var tick=el('input'), key='crRFbni|'+t; tick.type='checkbox'; try{ tick.checked=localStorage.getItem(key)==='1'; }catch(e){}
-  function refresh(){ made.forEach(function(x){ x[1].textContent=(filled(x[0])?'\u2713 ':'')+x[2]; }); var ok=forms.every(filled)&&(!asks('app')||tick.checked); send.disabled=!ok; hint.textContent=ok?'':'Sign the forms'+(asks('app')?' and tick the online form':'')+' to turn the Submit button on.'; }
-  window.RRForms.list('rt').filter(function(f){ return asks(f.id); }).forEach(function(f){ var label=NAMES[f.id]||f.label, b=el('button','',label); made.push([f.id,b,label]); b.onclick=function(){ window.RRForms.open(f.id,host); var x=document.getElementById('dlgRR'); if(!x) return;
-      /* the committee and the DC fill their own parts later, on the coordinator's phone */
-      var sh=x.firstChild.shadowRoot; Array.prototype.forEach.call(sh.querySelectorAll('.c'),function(c){ var h=c.querySelector('h2'); if(h&&/committee use|by dc/i.test(h.textContent)) c.hidden=true; });
-      x.addEventListener('close',refresh); }; box.append(b); });
-  send.onclick=function(){ send.disabled=true; var one=read('rf1'); if(asks('app')) one._bni='yes'; rpc('rf_link_send',{p_token:t,p_body:{rf1:one,rf2:read('rf2')}}).then(function(ok){ if(!ok){ send.disabled=false; return alert('Not sent. Please contact your Renewal Coordinator.'); } hint.textContent='Submitted. Thank you.'; send.textContent='\u2713 Submitted'; },function(){ send.disabled=false; alert('Not sent. Check your internet and try again.'); }); };
+  /* each form is submitted by its own tick box at the bottom; a submitted form is sent at once and can then only be viewed */
+  var NEED={rf1:[['sig','Signature']],rf2:[['rms','Signature']]}, made=[], tick=el('input'), key='crRFbni|'+t; tick.type='checkbox'; try{ tick.checked=localStorage.getItem(key)==='1'; }catch(e){}
+  var send=el('button','s','Submit To Renewal Coordinator'), hint=el('div','m','');
+  function write(id,D){ try{ localStorage.setItem('crRR|'+t+'|'+id,JSON.stringify(D)); }catch(e){} }
+  function sent(id){ return !!read(id)._sub; }
+  function push(){ var body={rf1:{},rf2:{}}; forms.forEach(function(id){ var D=read(id); if(D._sub) body[id]=D; }); if(asks('app')&&tick.checked) body.rf1=Object.assign({},body.rf1,{_bni:'yes'});
+    return rpc('rf_link_send',{p_token:t,p_body:body}).then(function(ok){ if(!ok) throw new Error('closed'); }); }
+  function fail(e){ alert(e&&e.message==='closed'?'Not sent. Please contact your Renewal Coordinator.':'Not sent. Check your internet and try again.'); }
+  function refresh(){ made.forEach(function(x){ var done=sent(x[0]); x[1].textContent=(done?'\u2713 ':'')+x[2]+(done?' \u2022 Submitted':''); });
+    var ok=forms.every(sent)&&tick.checked; send.hidden=!asks('app'); send.disabled=!ok; hint.textContent=forms.length&&!forms.every(sent)?'Open each form, sign it and tick Submit (Member) at the bottom.':asks('app')&&!tick.checked?'Tick the online form, then tap Submit.':asks('app')?'':'Submitted. Thank you.'; }
+  window.RRForms.list('rt').filter(function(f){ return asks(f.id); }).forEach(function(f){ var label=NAMES[f.id]||f.label, b=el('button','',label); made.push([f.id,b,label]); b.onclick=function(){
+      var h={ uid:host.uid, save:host.save, role:'m', ticks:{m:sent(f.id)?1:0}, need:NEED[f.id], submit:function(D){ D._sub=Date.now(); write(f.id,D); refresh();
+        push().then(function(){ hint.textContent=asks('app')&&forms.every(sent)?'Form sent. Now tick the online form and tap Submit.':label+' is submitted. Thank you.'; },function(e){ var x=read(f.id); delete x._sub; write(f.id,x); refresh(); fail(e); }); } };
+      window.RRForms.open(f.id,h); }; box.append(b); });
+  send.onclick=function(){ send.disabled=true; push().then(function(){ hint.textContent='Submitted. Thank you.'; send.textContent='\u2713 Submitted'; },function(e){ send.disabled=false; fail(e); }); };
   if(asks('app')){ var a=el('a','a','BNI\u2019s Online Application Form \u2197'); a.href=BNI; a.target='_blank'; a.rel='noopener'; var lab=el('label','t'); lab.append(tick,el('span','','I Have Submitted BNI\u2019s Online Application Form')); tick.onchange=function(){ try{ localStorage.setItem(key,tick.checked?'1':''); }catch(e){} refresh(); }; box.append(a,lab); }
   if(need.join('')){ m.append(fees,box,send,hint); refresh(); } else m.append(fees,box);
 },function(){ say('Could not open. Check your internet and try again.'); });
