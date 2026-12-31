@@ -523,6 +523,9 @@ html body .prbox .prcalls :is(#_a#_b#_c,button.prdot){border:0;padding:0;min-hei
 #dlgRes label.f:has(>.prfu){display:flex;flex-direction:column;align-items:center;gap:6px}
 html body #dlgRes input.prfu{width:190px;max-width:100%;height:40px;min-height:40px;margin:0 auto;text-align:center}
 #dlgRes input.prfu::-webkit-date-and-time-value{text-align:center;margin:0 auto}
+/* every white box and typing box carries a forest green border */
+html body .card,html body .ms-c,html body .tk-c,html body .at-c,html body dialog input:not([type=checkbox]):not([type=radio]):not([type=range]),
+html body input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=file]):not([type=color]),html body textarea,html body select{border:2px solid #1F4D36!important}
 </style></head><body>
 <div class="wrap">
   <div class="hdrbox"><div class="brand"><img src="icon-192.png" alt="" id="brandLogo"><div class="btxt"><h1 id="brandTitle">Launch Reporter</h1><p class="pmeta" id="brandTag" hidden></p></div><div class="whorow"><p class="pmeta" id="who"></p><button class="btn small" id="setBtn" type="button" aria-label="Settings" title="Settings" hidden>Settings</button><button class="btn small" id="themeBtn" type="button" aria-label="Switch dark or light mode"></button><button class="btn small" id="helpBtn" type="button" aria-label="Help for this screen">Help</button></div></div>
@@ -2904,7 +2907,7 @@ function mesForms(set){ set=set||'mes';
     remove:async function(id){ var d=pdfLib[id]; if(!d) return false; var ok=await put(id,null); if(ok&&d.p){ try{ var fs=await window.claude.use('files'); await fs.remove(d.p); }catch(e){} } return ok; }
   };
 }
-function mesHost(){ var h=atHost(); h.allow=function(f){ return allow('mes',f); }; h.forms=mesForms(); h.fn=function(body){ return window.crFn?window.crFn('mes-push',body):Promise.reject(new Error('off')); }; h.openMes=function(){ sub='mes'; sig=''; render(); try{ window.scrollTo(0,0); }catch(e){} }; h.usersPh=function(){ return okUsers().map(function(it){ return [it[0],it[1].n,it[1].ph||'']; }); }; h.file=saveFile;
+function mesHost(){ var h=atHost(); h.rpc=function(n,a){ return db.rpc(n,a); }; h.pdfSave=function(bytes,name,share){ return savePdf(bytes,name,share); }; h.formDef=function(id){ var x=pdfLib['x_'+id]; return (x&&x.def)||''; }; h.allow=function(f){ return allow('mes',f); }; h.forms=mesForms(); h.fn=function(body){ return window.crFn?window.crFn('mes-push',body):Promise.reject(new Error('off')); }; h.openMes=function(){ sub='mes'; sig=''; render(); try{ window.scrollTo(0,0); }catch(e){} }; h.usersPh=function(){ return okUsers().map(function(it){ return [it[0],it[1].n,it[1].ph||'']; }); }; h.file=saveFile;
   h.pdf=async function(title,rows,name){ try{ var doc=new PDF.Doc(); pdfHead(doc,title,false); rows.forEach(function(r){ doc.text(r[0],{size:10,bold:true,before:6}); doc.text(r[1],{size:10}); }); await savePdf(doc.build(title),name,true); }catch(e){ toast('Could not make the PDF'); } }; return h; }
 /* MES shows in My Apps for the owner, the MES Coordinator of a chapter and anyone with a meeting request, unless switched off in App Access */
 function mesOk(){ if(accountOwner||isOwner) return true; if((accCfg().app||{}).mes===false) return false; var mo=((accCfg().ppl||{})[uid]||{}).mes; if(mo===0) return false; if(mo>=1) return true; var k='crAt|mesok|'+uid, v=false; try{ v=localStorage.getItem(k)==='1'; }catch(e){} mesCheck(); return v||!!mesSeen[uid]; }

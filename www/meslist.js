@@ -45,7 +45,7 @@
     var H=C.H, el=C.el, btn=C.btn, card=C.card, line=C.line, ten=C.ten;
     var key=function(){ return 'crAt|meslist|'+H.uid(); };
     var L=null, owner='';
-    function load(){ if(owner!==H.uid()){ owner=H.uid(); L=null; try{ L=JSON.parse(localStorage.getItem(key())||'null'); }catch(e){} } return L; }
+    function load(){ if(owner!==H.uid()){ owner=H.uid(); L=null; try{ L=JSON.parse(localStorage.getItem(key())||'null'); if(L) delete L.making; }catch(e){} } return L; }
     function keep(){ try{ if(L) localStorage.setItem(key(),JSON.stringify(L)); else localStorage.removeItem(key()); }catch(e){} }
     function sheet(){ return C.S.d.sheets[L.sid]||{}; }
     function contacts(){ return (H.contacts?H.contacts():[])||[]; }
@@ -76,9 +76,57 @@
     function ready(x){ return !!x.ph&&!x.wait&&!x.none; }
     function draft(o,shown){ var p=el('div','',o); p.style.cssText='white-space:pre-wrap;background:#dcf8c6;color:#14251b;border-radius:10px;padding:8px 10px;font-size:.82rem;margin-top:6px;text-transform:none'+(shown?'':';display:none'); return p; }
 
+    /* ---- the RR / RM form links: one for the member and one for the coordinator, both on the same form ---- */
+    var BASE='https://oxygenplanterium-bit.github.io/Contact-Reporter/rr.html?t=';
+    var ed=null, ST={sid:'',at:0,rows:[],busy:false};
+    var label=function(no){ return no===4?'Submit (Growth Ambassador)':no===7?'Submit (Growth DC)':'Submit (Coordinator)'; };
+    var rowKey=function(x){ return same(x.n)+'|'+x.code; };
+    var formOf=function(x){ var id=x.code.toLowerCase(); return window.RRForms&&window.RRForms.def(id)?id:''; };
+    function linkOf(x,side){ var k=L&&L.links&&L.links[rowKey(x)]; return k&&k[side]?BASE+k[side]:''; }
+    async function makeLinks(){
+      if(!L||C.preview()||L.making) return;
+      var mine=L, rows=[];
+      ROLES.forEach(function(r){ var coord=holders(r[0]).map(function(p){ return p.n; }).join(', ');
+        group(r[2]).forEach(function(x){ var id=formOf(x); if(!id) return; var d=window.RRForms.def(id);
+          rows.push({key:rowKey(x),form:id,n:x.n,code:x.code,coord:coord,ch:C.chName(mine.sid),label:label(r[2]),msk:d.member?'sig':'msig',xsk:d.member?'osig':'sig',def:H.formDef?H.formDef(id):''}); }); });
+      if(!rows.length){ mine.links={}; mine.linkErr=''; keep(); return; }
+      mine.making=true; C.redraw();
+      try{ mine.links=await H.rpc('mf_make',{p_sid:mine.sid,p_rows:rows})||{}; mine.linkErr=''; }
+      catch(e){ mine.linkErr='Form links could not be made. Run the MES Form Links script once in Supabase, check your internet, then tap Try Again.'; }
+      mine.making=false; ST.at=0; if(L===mine){ keep(); C.redraw(); }
+    }
+    function links(x){
+      if(x.coord){ var list=group(x.role[2]).filter(function(y){ return linkOf(y,'x'); });
+        return list.length?'\n\nForm Links To Fill:\n'+list.map(function(y){ return y.n+' ('+y.code+'):\n'+linkOf(y,'x'); }).join('\n')+'\n\nPlease Fill Each Form, Sign It And Tick '+label(x.role[2])+'. It Comes Back To The MES Coordinator.':''; }
+      var u=linkOf(x.m,'m'); return u?'\n\nYour Form Link ('+x.m.code+'):\n'+u+'\n\nPlease Fill The Form, Sign It And Tick Submit (Member). It Comes Back To The MES Coordinator.':''; }
+    function words(x){ return (L.edit&&L.edit[x.id])||x.msg; }
+    function whole(x){ return words(x)+links(x); }
+
+    /* ---- forms sent back ---- */
+    async function status(sid,force){
+      if(C.preview()||!H.rpc||ST.busy||(!force&&ST.sid===sid&&Date.now()-ST.at<30000)) return;
+      ST.busy=true; var rows=ST.sid===sid?ST.rows:[];
+      try{ rows=await H.rpc('mf_status',{p_sid:sid})||[]; }catch(e){ if(force) H.toast('Not loaded. Check your internet, and that the MES Form Links script has been run.'); }
+      var changed=ST.sid!==sid||JSON.stringify(rows)!==JSON.stringify(ST.rows); ST={sid:sid,at:Date.now(),rows:rows,busy:false}; if(changed&&!ed) C.redraw();
+    }
+    function openBack(r){
+      var k='mf-'+r.doc, a=Object.assign({},r.ans||{}); a.sig=a.sig||a.msig||a.osig||''; if(!a.name) a.name=r.n;
+      try{ localStorage.setItem('crRR|'+k+'|'+r.form,JSON.stringify(a)); }catch(e){ H.toast('This phone is out of space for the form'); return; }
+      try{ window.RRForms.set(r.form,r.def?JSON.parse(r.def):null); }catch(e){}
+      window.RRForms.open(r.form,{uid:function(){ return k; },save:H.pdfSave,role:'rc',ticks:{m:r.m?1:0,x:r.x?1:0},boxes:[['m','Submit (Member)'],['x',r.label||'Submit (Coordinator)']]});
+    }
+    function received(w,sid){
+      status(sid); if(ST.sid!==sid||!ST.rows.length) return;
+      var c=card(el('b','','Forms Received Back'));
+      ST.rows.forEach(function(r){ var box=el('div'); box.style.cssText='border-top:1px solid var(--line,#ddd);padding:8px 0';
+        box.append(el('b','',r.n+' \u2022 '+r.code),line((r.m?'\u2713':'\u2715')+' Member   '+(r.x?'\u2713':'\u2715')+' '+String(r.label||'').replace(/^Submit \(|\)$/g,'')));
+        if(r.m||r.x) box.append(btn('Open '+r.code+' Form',function(){ openBack(r); })); c.append(box); });
+      c.append(btn('Check Again',function(){ status(sid,true); })); w.append(c);
+    }
+
     async function notify(){
       if(!L||C.preview()) return;
-      var items=queue().filter(ready).map(function(x){ return {ph:ten(x.ph),title:x.coord?'MES: Members To Interview':'MES: Meeting Appointment',body:x.msg}; });
+      var items=queue().filter(ready).map(function(x){ return {ph:ten(x.ph),title:x.coord?'MES: Members To Interview':'MES: Meeting Appointment',body:whole(x)}; });
       if(!items.length) return;
       var mine=L; mine.note='Sending app notifications...'; keep(); C.redraw();
       try{ var r=await H.fn({action:'list',sid:mine.sid,items:items}); mine.note='App notifications sent to '+((r&&r.people)||0)+' of '+items.length+'. Others do not have the app or notifications on.'; mine.noteOk=true; }
@@ -117,26 +165,47 @@
       if(miss.length){ var mc=card(el('b','','Number Not Found ('+miss.length+')'),line('Pick each person once. Nothing goes to them until you do.'));
         miss.forEach(function(m){ mc.append(C.picker(m.n+' \u2022 '+m.code,'Number For '+m.n,'',pool(),[],function(v){ m.ph=v.p.ph; keep(); C.redraw(); })); }); w.append(mc); }
       if(L.left.length) w.append(card(el('b','','Without An RR / RM Number'),line(L.left.join(', ')+'. No message is made for them.')));
-      w.append(btn('Looks Right: Notify And Make Messages',function(){ L.step='send'; keep(); C.redraw(); window.scrollTo(0,0); notify(); },'primary'));
+      w.append(btn('Looks Right: Notify And Make Messages',function(){ L.step='send'; keep(); C.redraw(); window.scrollTo(0,0); makeLinks().then(notify); },'primary'));
       w.append(btn('Remove This List',function(){ L=null; keep(); C.redraw(); }));
     }
 
+    function box(x){
+      var c=el('div'), bub='white-space:pre-wrap;overflow-wrap:anywhere;background:#dcf8c6;color:#14251b;border:2px solid #1F4D36;border-radius:10px;padding:10px 12px;font-size:.85rem;text-transform:none';
+      if(ed&&ed.id===x.id){
+        var t=el('textarea'); t.value=ed.t; t.setAttribute('aria-label','Message'); t.style.cssText=bub+';display:block;width:100%;box-sizing:border-box;min-height:240px;margin:0';
+        var save=btn('Save',function(){ L.edit=L.edit||{}; if(t.value===x.msg) delete L.edit[x.id]; else L.edit[x.id]=t.value; ed=null; t.blur(); keep(); C.redraw(); H.toast('Message Saved'); },'primary'); save.hidden=ed.t===words(x);
+        t.oninput=function(){ ed.t=t.value; save.hidden=t.value===words(x); };
+        c.append(t,line('The form links are added by the app, so they are not in this box.'),save,btn('Cancel',function(){ ed=null; t.blur(); C.redraw(); }));
+      } else {
+        var wrap=el('div'); wrap.style.position='relative';
+        var p=el('div','',whole(x)); p.style.cssText=bub+';padding-top:52px';
+        var pen=btn('\u270E Edit',function(){ ed={id:x.id,t:words(x)}; C.redraw(); },'small'); pen.style.cssText='position:absolute;top:6px;right:6px;width:auto;margin:0;min-height:38px;border-radius:999px;padding:4px 14px;background:#1F4D36;color:#F4EBD0;border:2px solid #F4EBD0';
+        wrap.append(p,pen); c.append(wrap);
+        if(L.edit&&L.edit[x.id]) c.append(line('\u2713 Your edited message is saved.'),btn('Back To Original Message',function(){ delete L.edit[x.id]; keep(); C.redraw(); }));
+      }
+      return c; }
+
     function send(w){
       var q=queue(), can=q.filter(ready), done=can.filter(function(x){ return L.sent[x.id]; }).length, next=can.filter(function(x){ return !L.sent[x.id]; })[0];
-      var open=function(x){ if(C.preview()) return H.toast('View only: nothing is sent while viewing as someone else'); C.wa(x.ph,x.msg); L.sent[x.id]=Date.now(); keep(); C.redraw(); };
+      var cur=can.filter(function(x){ return x.id===L.cur; })[0]||next;
+      var open=function(x){ if(C.preview()) return H.toast('View only: nothing is sent while viewing as someone else'); C.wa(x.ph,whole(x)); L.sent[x.id]=Date.now(); L.cur=''; keep(); C.redraw(); };
       var n=card(el('b','','App Notifications'),line(L.note||'Not sent yet.')); if(!L.noteOk) n.append(btn('Send App Notifications',notify)); w.append(n);
+      if(L.making) w.append(card(line('Making the form links...')));
+      else if(!L.links||L.linkErr) w.append(card(el('b','','Form Links'),line(L.linkErr||'The form links are not made yet.'),btn('Try Again',makeLinks)));
       var top=card(el('b','','WhatsApp: '+done+' of '+can.length+' opened'));
-      if(next){ top.append(btn('Send Next: '+next.who,function(){ open(next); },'primary'),line('Press send in WhatsApp, then come back here.'),draft(next.msg,true)); }
+      if(cur){ top.append(line('Message For '+cur.who+' \u2022 '+cur.sub),box(cur));
+        if(!(ed&&ed.id===cur.id)) top.append(btn((cur===next?'Send Next: ':'Send On WhatsApp: ')+cur.who,function(){ open(cur); },'primary'),line('Press send in WhatsApp, then come back here.')); }
       else top.append(line(can.length?'All messages have been opened in WhatsApp.':'No message is ready. Go back and pick the numbers.'));
       w.append(top);
-      var lc=card(el('b','','All Messages'),line('Tap one to open it again.'));
+      var lc=card(el('b','','All Messages'),line('Tap one to see, edit or send it.'));
       q.forEach(function(x){ var row=el('div','ms-r'); row.style.cssText+=';padding:8px 0;border-top:1px solid var(--line,#ddd)';
         var a=el('span','',x.who+' \u2022 '+x.sub), b=el('span','ms-tag',!ready(x)?(x.ph&&!x.none?'No Coordinator':'No Number'):L.sent[x.id]?'\u2713 Opened':'Waiting'); row.append(a,b);
-        if(ready(x)){ row.style.cursor='pointer'; row.setAttribute('role','button'); row.tabIndex=0; row.onclick=function(){ open(x); }; row.onkeydown=function(e){ if(e.key==='Enter') open(x); }; }
+        if(ready(x)){ row.style.cursor='pointer'; row.setAttribute('role','button'); row.tabIndex=0; row.onclick=function(){ L.cur=x.id; ed=null; keep(); C.redraw(); window.scrollTo(0,0); }; row.onkeydown=function(e){ if(e.key==='Enter') row.onclick(); }; }
         lc.append(row); });
       w.append(lc);
-      w.append(btn('Check Or Change The List',function(){ L.step='check'; keep(); C.redraw(); window.scrollTo(0,0); }));
-      w.append(btn('Upload A New List',function(){ if(!confirm('Remove this list from the phone and upload another?')) return; L=null; keep(); C.redraw(); }));
+      received(w,L.sid);
+      w.append(btn('Check Or Change The List',function(){ L.step='check'; ed=null; keep(); C.redraw(); window.scrollTo(0,0); }));
+      w.append(btn('Upload A New List',function(){ if(!confirm('Remove this list from the phone and upload another?')) return; L=null; ed=null; keep(); C.redraw(); }));
     }
 
     /* one meeting for each member on the list, with the coordinator for their RR / RM number */
@@ -147,7 +216,7 @@
     return { requests:requests, view:function(w,sids){ load(); if(L&&sids.indexOf(L.sid)<0) L=null;
         w.append(el('h2','','Regional List'));
         if(!sids.length){ w.append(card(line('Set up a chapter sheet first.'))); return; }
-        if(!L) upload(w,sids); else if(L.step==='send') send(w); else check(w,sids); },
+        if(!L){ upload(w,sids); received(w,sids[0]); } else if(L.step==='send') send(w); else check(w,sids); },
       read:async function(buf){ return readList(await grid(buf)); } };
   };
 })();
