@@ -4680,6 +4680,8 @@ $('#dlgPick').addEventListener('click',function(e){ if(e.target===this) this.clo
     var kb=Math.max(0,Math.round(window.innerHeight-vv.height-vv.offsetTop)), up=kb>80;
     document.querySelectorAll('dialog[open]').forEach(function(d){
       var bd=d.querySelector('.dbody');
+      /* an RR or RM form is a full-size window; with the keyboard up it shrinks to the space above it */
+      if(d.id==='dlgRR'){ var put=function(k,v){ d.style.setProperty(k,v,'important'); }; put('top',(up?Math.round(vv.offsetTop):0)+'px'); put('bottom',up?'auto':'0px'); put('height',up?Math.round(vv.height)+'px':'100dvh'); put('max-height','none'); put('margin','0px'); return; }
       if(!up){ d.style.top=''; d.style.bottom=''; d.style.margin=''; d.style.maxHeight=''; if(bd) bd.style.maxHeight=''; return; }
       var h=Math.max(200,Math.round(vv.height-16));
       d.style.top=Math.round(vv.offsetTop+8)+'px'; d.style.bottom='auto'; d.style.margin='0 auto'; d.style.maxHeight=h+'px'; if(bd) bd.style.maxHeight=h+'px';
