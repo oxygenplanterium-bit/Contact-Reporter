@@ -84,7 +84,7 @@ async function enter(user){
     var rf=btn('Check Again',function(){ enter(user); },'primary'), so=btn('Sign Out',async function(){ await window.crAuth.signOut(); location.reload(); },''); so.style.marginLeft='8px';
     if(!owner&&(!doc||doc.st!=='ok')){ screen('Waiting For Approval','Your account is waiting for the owner to approve it. Tap Check Again later.',[rf,so]); return; }
     var cfg=(await window.crAuth.settings()).dcard||{};
-    if(cfg.on!==true){ screen('Digital Card Is Switched Off','The Digital Visiting Card is not available right now.',[rf,so]); return; }
+    if(!owner&&cfg.on!==true){ screen('Digital Card Is Switched Off','The Digital Visiting Card is not available right now.',[rf,so]); return; }
     if(!owner&&!eff(doc,cfg)){ screen('No Access','The owner has not given you the Digital Visiting Card yet.',[rf,so]); return; }
     ed=window.CardEditor(H()); try{ st.mine=await window.crCards.mine(); }catch(e){ st.mine=null; toast('Could not load your card. Check your internet.',4000); }
     draw(); if(!st.mine||/[?&]settings=1/.test(location.search)){ try{ history.replaceState(null,'',location.pathname); }catch(e){} setTimeout(function(){ ed.settings(); },300); }

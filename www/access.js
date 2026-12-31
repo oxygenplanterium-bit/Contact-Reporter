@@ -267,17 +267,19 @@ window.AccessScreen=function(H){
 
   function draw(){
     if(!root) return; D=data();
-    var wrap=el('div','display:flex;flex-direction:column;gap:10px'), top=grid();
-    top.append(pill('Give Access',S.view==='give',function(){ S.view='give'; draw(); }),pill('Check A Person',S.view==='check',function(){ S.view='check'; draw(); }));
+    var old0=root.firstChild; if(S.view==='role'&&old0&&old0.getAttribute('data-view')==='role') return;
+    var wrap=el('div','display:flex;flex-direction:column;gap:10px'), top=el('div','display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px'); wrap.setAttribute('data-view',S.view);
+    top.append(pill('Give Access',S.view==='give',function(){ S.view='give'; draw(); }),pill('Check A Person',S.view==='check',function(){ S.view='check'; draw(); }),pill('Role Rules',S.view==='role',function(){ if(S.view==='role') return; S.view='role'; S.rp=H.rolePanel(); draw(); }));
     wrap.append(top);
     if(S.view==='check') wrap.append(checkCard());
+    else if(S.view==='role') wrap.append(S.rp);
     else {
       wrap.append(whoCard()); var ps=S.mode?picked():[];
       if(ps.length) wrap.append(whatCard(ps),saveCard(ps));
       var n=el('div','font-size:13px;font-weight:800;text-align:center;color:var(--ink,#111)',S.note); n.setAttribute('aria-live','polite'); wrap.append(n);
       if(S.undo.length) wrap.append(pill('Undo Last Save',false,undo));
     }
-    wrap.append(remCard(),el('div','font-size:12px;opacity:.75;color:var(--ink,#111)','Owner always has full access. Nothing changes until you tap Save Access.'));
+    if(S.view!=='role') wrap.append(remCard(),el('div','font-size:12px;opacity:.75;color:var(--ink,#111)','Owner always has full access. Nothing changes until you tap Save Access.'));
     /* swap in one step and only when something differs, so the page never shrinks and the scroll stays put */
     var old=root.firstChild, was=old&&old.querySelector('[data-list]'), top0=was?was.scrollTop:0, at={}; if(old) old.querySelectorAll('[data-plist]').forEach(function(x){ at[x.getAttribute('data-plist')]=x.scrollTop; }); if(!old||old.outerHTML!==wrap.outerHTML){ root.replaceChildren(wrap); var is=wrap.querySelector('[data-list]'); if(is) is.scrollTop=top0; wrap.querySelectorAll('[data-plist]').forEach(function(x){ x.scrollTop=at[x.getAttribute('data-plist')]||0; }); }
   }
