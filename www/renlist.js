@@ -29,7 +29,76 @@
       var cur=[], y=null, flush=function(){ if(cur.length) lines.push(cur.sort(function(a,b){ return a.transform[4]-b.transform[4]; }).map(function(i){ return i.str; }).join(' ')); cur=[]; };
       items.forEach(function(i){ if(y!==null&&Math.abs(i.transform[5]-y)>3){ flush(); y=null; } if(y===null) y=i.transform[5]; cur.push(i); }); flush(); }
     return fromLines(lines); }
-  window.RegList={fromLines:fromLines,excel:excel,pdf:pdf};
+  /* ---- photo or screenshot of the list: find the table lines, then read it cell by cell ---- */
+  var OCR='https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js';
+  function reader(){ if(window.Tesseract) return Promise.resolve(); return new Promise(function(ok,no){ var s=document.createElement('script'); s.src=OCR; s.crossOrigin='anonymous'; s.onload=function(){ window.Tesseract?ok():no(new Error('net')); }; s.onerror=function(){ s.remove(); no(new Error('net')); }; document.head.append(s); }); }
+  function canvas(w,h){ var c=document.createElement('canvas'); c.width=w; c.height=h; return c; }
+  function med(a){ a.sort(function(x,y){ return x-y; }); return a[a.length>>1]||0; }
+  /* median colour of a box of pixels */
+  function colour(px,W,x0,x1,y0,y1){ var r=[],g=[],b=[],step=Math.max(1,Math.floor((x1-x0)*(y1-y0)/600)), n=0; for(var y=y0;y<y1;y++) for(var x=x0;x<x1;x++){ if(n++%step) continue; var i=(y*W+x)*4; r.push(px[i]); g.push(px[i+1]); b.push(px[i+2]); } return [med(r),med(g),med(b)]; }
+  function grid2d(px,W,H){
+    var N=W*H, L=new Float32Array(N), i, x, y; for(i=0;i<N;i++) L[i]=(px[i*4]+px[i*4+1]+px[i*4+2])/3;
+    function at(x,y){ return L[((y+H)%H)*W+(x+W)%W]; }
+    /* a pixel on a ruled line: darker than both sides, or thin and dark (blurred lines on coloured cells) */
+    function isLine(x,y,dx,dy){ var i=y*W+x, v=L[i]; if(v<80||(px[i*4]<150&&px[i*4+1]<150&&px[i*4+2]<150)) return true; if(at(x+3*dx,y+3*dy)-v>30&&at(x-3*dx,y-3*dy)-v>30) return true; return v<130&&!(at(x+5*dx,y+5*dy)<130&&at(x-5*dx,y-5*dy)<130); }
+    var dh=new Uint8Array(N), dv=new Uint8Array(N); for(y=0;y<H;y++) for(x=0;x<W;x++){ if(isLine(x,y,0,1)) dh[y*W+x]=1; if(isLine(x,y,1,0)) dv[y*W+x]=1; }
+    function groups(list){ var g=[]; list.forEach(function(v){ var l=g[g.length-1]; if(l&&v-l[1]<=2) l[1]=v; else g.push([v,v]); }); return g; }
+    var hs=[], vs=[], run, best;
+    for(y=0;y<H;y++){ run=0; best=0; for(x=0;x<W;x++){ run=dh[y*W+x]?run+1:0; if(run>best) best=run; } if(best>W*0.45) hs.push(y); }
+    for(x=0;x<W;x++){ run=0; best=0; for(y=0;y<H;y++){ run=dv[y*W+x]?run+1:0; if(run>best) best=run; } if(best>Math.min(H*0.2,90)) vs.push(x); }
+    function edges(g,n){ if(!g.length||g[0][0]>6) g.unshift([-1,-1]); if(g[g.length-1][1]<n-7) g.push([n,n]); return g; }
+    var hl=edges(groups(hs),H), vl=edges(groups(vs),W), rows=[];
+    for(var r=0;r+1<hl.length;r++){
+      var y0=hl[r][1]+1, y1=hl[r+1][0]; if(y1-y0<8) continue;
+      var xs=vl.filter(function(g){
+        if(g[0]<=6||g[1]>=W-7) return true;
+        var hit=0; for(var y=y0;y<y1;y++){ var on=false; for(var x=g[0];x<=g[1];x++) if(dv[y*W+x]) on=true; for(x=Math.max(0,g[0]-2);x<g[1]+3&&x<W;x++) if(L[y*W+x]<70) on=true; if(on) hit++; }
+        if(hit/(y1-y0)>0.8) return true;
+        var a=colour(px,W,Math.max(0,g[0]-6),g[0]-2,y0,y1), b=colour(px,W,g[1]+3,Math.min(W,g[1]+7),y0,y1); return Math.abs(a[0]-b[0])+Math.abs(a[1]-b[1])+Math.abs(a[2]-b[2])>90; });
+      var cells=[]; for(var k=0;k+1<xs.length;k++){ var x0=xs[k][1]+1, x1=xs[k+1][0]; if(x1-x0>=6) cells.push({x0:x0+1,x1:x1-1,y0:y0+1,y1:y1-1}); }
+      if(cells.length) rows.push(cells); }
+    return {rows:rows,cols:vl.length}; }
+  /* one cell as black words on white, three times the size */
+  function clean(px,W,c){ var w=c.x1-c.x0, h=c.y1-c.y0, bg=colour(px,W,c.x0,c.x1,c.y0,c.y1), d=new Float32Array(w*h), ink=0, x, y;
+    for(y=0;y<h;y++) for(x=0;x<w;x++){ var i=((c.y0+y)*W+c.x0+x)*4, v=Math.abs(px[i]-bg[0])+Math.abs(px[i+1]-bg[1])+Math.abs(px[i+2]-bg[2]); d[y*w+x]=v; if(v>150) ink++; }
+    if(ink<8) return {bg:bg,img:null};
+    var top=Math.max(200,Array.from(d).sort(function(a,b){ return a-b; })[Math.floor(d.length*0.995)]), one=canvas(w,h), g=one.getContext('2d'), o=g.createImageData(w,h);
+    for(var j=0;j<w*h;j++){ var s=Math.max(0,255-d[j]*255/top); o.data[j*4]=o.data[j*4+1]=o.data[j*4+2]=s; o.data[j*4+3]=255; }
+    g.putImageData(o,0,0); var big=canvas(w*3+40,h*3+40), bx=big.getContext('2d'); bx.fillStyle='#fff'; bx.fillRect(0,0,big.width,big.height); bx.imageSmoothingQuality='high'; bx.drawImage(one,20,20,w*3,h*3); return {bg:bg,img:big,tall:h>43}; }
+  var STATUS=/^(NOT DONE|DONE|NR|Refill|\d Years?)$/i;
+  var byColour=function(b){ return b[0]>180&&b[1]<90?'NR':b[0]>180&&b[1]>180&&b[2]<100?'Refill':b[1]>120&&b[0]<90?'DONE':''; };
+  var mend=function(s){ return tidy(s).replace(/\b[Oo0][lIi|](?=-[A-Za-z]{3}-)/g,'01').replace(/\b[AIli|](?=st\b)/g,'1'); };
+  /* a table row as one line: unclear status cells are read from their colour, an unclear serial number is filled in */
+  function rowLine(cells){ var dated=cells.some(function(c){ return /\d{1,2}-[A-Za-z]{3}-\d{2}/.test(c.t); });
+    if(dated&&cells.length>=8){ for(var i=2;i<7;i++) if(!STATUS.test(cells[i].t)) cells[i].t=(i===6&&byColour(cells[i].bg)==='NR'?'NOT DONE':byColour(cells[i].bg)||'NR'); if(!/^\d+$/.test(cells[0].t)) cells[0].t='1'; }
+    return tidy(cells.map(function(c){ return c.t; }).join(' ')); }
+  /* the table's own box, so a screenshot with space around the list still reads */
+  function frame(im){
+    var k=Math.min(1,1200/im.naturalWidth), W=Math.round(im.naturalWidth*k), H=Math.round(im.naturalHeight*k), c=canvas(W,H), g=c.getContext('2d',{willReadFrequently:true}); g.drawImage(im,0,0,W,H);
+    var px=g.getImageData(0,0,W,H).data, edge=[[],[],[]], x, y, i;
+    function take(x,y){ var i=(y*W+x)*4; edge[0].push(px[i]); edge[1].push(px[i+1]); edge[2].push(px[i+2]); }
+    for(x=0;x<W;x+=3){ take(x,0); take(x,H-1); } for(y=0;y<H;y+=3){ take(0,y); take(W-1,y); }
+    var bg=edge.map(med), on=function(x,y){ i=(y*W+x)*4; return Math.abs(px[i]-bg[0])+Math.abs(px[i+1]-bg[1])+Math.abs(px[i+2]-bg[2])>60; };
+    function block(n,m,test){ var best=[0,n-1], size=0, a=-1, last=-99; for(var p=0;p<n;p++){ var hit=0; for(var q=0;q<m;q++) if(test(p,q)) hit++; if(hit>m*0.004){ if(p-last>10) a=p; last=p; if(p-a+1>size){ size=p-a+1; best=[a,p]; } } } return best; }
+    var ys=block(H,W,function(y,x){ return on(x,y); }), xs=block(W,ys[1]-ys[0]+1,function(x,q){ return on(x,ys[0]+q); });
+    return {x:xs[0]/k,y:ys[0]/k,w:(xs[1]-xs[0]+1)/k,h:(ys[1]-ys[0]+1)/k}; }
+  async function photo(file,progress){
+    await reader();
+    var url=URL.createObjectURL(file), im=new Image(); im.src=url; try{ await im.decode(); } finally{ URL.revokeObjectURL(url); }
+    var f=frame(im), W=1600, H=Math.round(f.h*W/f.w), c=canvas(W,H), cx=c.getContext('2d',{willReadFrequently:true}); cx.imageSmoothingQuality='high'; cx.drawImage(im,f.x,f.y,f.w,f.h,0,0,W,H);
+    var px=cx.getImageData(0,0,W,H).data, g=grid2d(px,W,H), worker=await window.Tesseract.createWorker('eng'), lines=[];
+    async function read(img,mode){ await worker.setParameters({tessedit_pageseg_mode:mode}); return mend((await worker.recognize(img)).data.text); }
+    try{
+      if(g.rows.length>=3&&g.cols>=6){
+        for(var r=0;r<g.rows.length;r++){ progress(Math.round(r*100/g.rows.length)); var out=[];
+          for(var k=0;k<g.rows[r].length;k++){ var q=clean(px,W,g.rows[r][k]), t=''; if(q.img){ t=await read(q.img,q.tall?'6':'7'); if(!t) t=await read(q.img,'8'); } out.push({t:t,bg:q.bg}); }
+          lines.push(rowLine(out)); }
+      } else { await worker.setParameters({tessedit_pageseg_mode:'4'}); lines=(await worker.recognize(c)).data.text.split('\n').map(mend); }
+    } finally{ await worker.terminate(); }
+    return fromLines(lines); }
+  /* a photo can get a letter wrong, so a name may differ by two letters */
+  function near(a,b){ if(Math.abs(a.length-b.length)>2) return false; var p=[],i,j; for(j=0;j<=b.length;j++) p[j]=j; for(i=1;i<=a.length;i++){ var d=p[0]; p[0]=i; for(j=1;j<=b.length;j++){ var t=p[j]; p[j]=Math.min(p[j]+1,p[j-1]+1,d+(a[i-1]===b[j-1]?0:1)); d=t; } } return p[b.length]<=2; }
+  window.RegList={fromLines:fromLines,excel:excel,pdf:pdf,photo:photo};
 
   var ITEMS=['Cheque / NEFT','Application Form','RF-2 Self Appraisal','RF-1 Assessment','System Renewal'];
   /* Renewing members, W.E.F. 1 April 2026: fee, GST, total */
@@ -40,7 +109,7 @@
 
   window.RenList=function(C){
     var H=C.H, S=C.S, el=C.el, add=C.add, btn=C.btn, card=C.card, line=C.line, head=C.head, row=C.row, fd=C.fd;
-    var page=null, subs={}, links={}, loaded='', ready=false, kind='remind', filter='pending', busy=false;
+    var reading=false, page=null, subs={}, links={}, loaded='', ready=false, kind='remind', filter='pending', busy=false;
     function css(){ if(document.getElementById('rgCss')) return; var s=el('style'); s.id='rgCss';
       s.textContent='html body .tk .btn.rg-up.small{display:block;width:calc(100% - 24px);margin:2px 12px!important;min-height:52px!important;font-size:1rem!important;font-weight:700!important;border-radius:14px!important;box-sizing:border-box;background:#1F4D36!important;color:#F4EBD0!important;border:2px solid #F4EBD0!important;box-shadow:0 0 0 2px #1F4D36!important}'
       +'.rg-chips{display:flex;flex-wrap:wrap;gap:6px}.tk button.rg-chip{border:0;border-radius:999px;min-height:40px;padding:4px 12px;font:700 .8rem system-ui,sans-serif;cursor:pointer}html body .tk button.rg-chip.rg-G{background:#CFEBD6!important;color:#14502B!important}html body .tk button.rg-chip.rg-R{background:#F9D5D5!important;color:#8A1015!important}html body .tk button.rg-chip.rg-A{background:#FFE9B0!important;color:#6B4700!important}'
@@ -76,16 +145,19 @@
       return BASE+t; }
 
     /* ---- reading and checking the file ---- */
-    async function take(file){
-      if(/^image\//.test(file.type)){ H.toast('A Photo Cannot Be Read. Use The Excel Or PDF File From The Regional Office.'); return; }
-      H.toast('Reading...');
-      try{ var buf=await file.arrayBuffer(), d;
-        if(/\.pdf$/i.test(file.name)){ var lib=await import(new URL('vendor/pdf.min.mjs',document.baseURI).href); lib.GlobalWorkerOptions.workerSrc=new URL('vendor/pdf.worker.min.mjs',document.baseURI).href; d=await pdf(buf,lib); }
-        else d=await excel(buf);
+    async function take(file,b){
+      if(reading) return; var pic=/^image\//.test(file.type)||/\.(jpe?g|png|webp|heic|heif)$/i.test(file.name), label=b.textContent;
+      H.toast(pic?'Reading The Photo. This Can Take A Minute.':'Reading...'); reading=true;
+      try{ var d;
+        if(pic) d=await photo(file,function(p){ b.textContent='Reading Photo... '+p+'%'; });
+        else{ var buf=await file.arrayBuffer();
+          if(/\.pdf$/i.test(file.name)){ var lib=await import(new URL('vendor/pdf.min.mjs',document.baseURI).href); lib.GlobalWorkerOptions.workerSrc=new URL('vendor/pdf.worker.min.mjs',document.baseURI).href; d=await pdf(buf,lib); }
+          else d=await excel(buf); }
         var word=same(d.title).split(' ')[0], hit=Object.keys(S.sheets).filter(function(k){ return word&&same((S.sheets[k]||{}).n).indexOf(word)===0; })[0];
-        page={d:d,file:file.name,pick:{},matched:!!hit}; if(hit&&hit!==S.sid) C.chapter(hit); else C.redraw(); window.scrollTo(0,0); }
-      catch(e){ H.toast(e&&e.message==='empty'?'No Renewing Member Rows Were Found. A Scanned PDF Cannot Be Read.':'This File Could Not Be Read. Use The Excel Or PDF File From The Regional Office.'); } }
-    function match(r){ var all=C.members(); if(r.n in page.pick) return all.filter(function(m){ return m.id===page.pick[r.n]; })[0]; var f=all.filter(function(m){ return same(m.n)===same(r.n); }); return f.length===1?f[0]:null; }
+        reading=false; page={d:d,file:file.name,pick:{},matched:!!hit,pic:pic}; if(hit&&hit!==S.sid) C.chapter(hit); else C.redraw(); window.scrollTo(0,0); }
+      catch(e){ reading=false; b.textContent=label; var m=e&&e.message;
+        H.toast(pic?(m==='empty'?'No Member Rows Were Found. Use A Clear, Straight Photo Or Screenshot Of The Whole Table.':'The Photo Could Not Be Read. Check Your Internet And Try Again.'):m==='empty'?'No Renewing Member Rows Were Found. A Scanned PDF Cannot Be Read, So Upload It As A Photo.':'This File Could Not Be Read. Use The Excel, PDF Or Photo From The Regional Office.'); } }
+    function match(r){ var all=C.members(); if(r.n in page.pick) return all.filter(function(m){ return m.id===page.pick[r.n]; })[0]; var f=all.filter(function(m){ return same(m.n)===same(r.n); }); if(!f.length&&page.pic) f=all.filter(function(m){ return near(same(m.n),same(r.n)); }); return f.length===1?f[0]:null; }
     async function apply(){ var patch={ren:{}}, n=0;
       page.d.rows.forEach(function(r){ var m=match(r); if(!m) return; var was=rec(m.id), o={rg:{s:r.s.join('|'),due:r.due,iv:r.iv,docs:r.docs,pay:r.pay,lf:r.lf,lt:r.lt,last:r.last}};
         var complete=r.s.every(done), next=C.pdate(r.due); next.setFullYear(next.getFullYear()+(/2 years?/i.test(r.s[0])?2:1));
@@ -95,15 +167,15 @@
       if(await C.save('main',patch,n+' Members Updated')){ page=null; loaded=''; C.redraw(); window.scrollTo(0,0); } }
     function check(r){ css(); var d=page.d, miss=d.rows.filter(function(x){ return !match(x)||(x.n in page.pick); });
       r.append(btn('\u2190 Back',function(){ page=null; C.redraw(); }));
-      r.append(card(el('b','',(d.title||'Regional List')+' \u2022 '+d.rows.length+' Members Found'),line(page.file),page.matched?null:line('Please check that the chapter above is right.')));
-      d.rows.forEach(function(x){ var p=x.s.filter(function(v){ return !done(v); }).length; r.append(card(row(el('b','',x.n),el('span','',match(x)?'\u2713':'?')),line('Renewal '+fd(x.due)+' \u2022 '+(p?p+' Pending':'Complete')))); });
+      r.append(card(el('b','',(d.title||'Regional List')+' \u2022 '+d.rows.length+' Members Found'),line(page.file),page.matched?null:line('Please check that the chapter above is right.'),page.pic?line('Read from a photo. Please check that no member is missing, and check every name and what is pending.'):null));
+      d.rows.forEach(function(x){ var p=x.s.filter(function(v){ return !done(v); }).length; r.append(card(row(el('b','',x.n),el('span','',match(x)?'\u2713':'?')),line('Renewal '+fd(x.due)+' \u2022 '+(p?p+' Pending':'Complete')),page.pic&&p?line(ITEMS.filter(function(t,i){ return !done(x.s[i]); }).join(', ')):null)); });
       if(miss.length){ var c=card(el('b','','Name Not Found In This Chapter'),line('Pick each person, or leave as Skip.'));
         miss.forEach(function(x){ c.append(C.field(x.n,C.select([['','Skip']].concat(C.members().map(function(m){ return [m.id,m.n]; })),page.pick[x.n]||'',function(v){ page.pick[x.n]=v; C.redraw(); },x.n))); }); r.append(c); }
       if(d.bad.length) r.append(card(el('b','','Rows Not Read ('+d.bad.length+')'),el('div','rg-pre',d.bad.join('\n'))));
       r.append(btn('Looks Right: Update Tracker',apply,'primary')); }
 
     /* ---- screens ---- */
-    function upload(r){ css(); var fi=el('input'); fi.type='file'; fi.hidden=true; fi.accept='.xlsx,.xlsm,.pdf,application/pdf,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'; fi.onchange=function(){ var f=fi.files&&fi.files[0]; if(f) take(f); fi.value=''; };
+    function upload(r){ css(); var fi=el('input'); fi.type='file'; fi.hidden=true; fi.accept='image/*,.xlsx,.xlsm,.pdf,application/pdf,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'; fi.onchange=function(){ var f=fi.files&&fi.files[0]; if(f) take(f,b); fi.value=''; };
       var b=btn('Upload Regional File For Renewal',function(){ fi.click(); },'rg-up'); r.append(b,fi); }
     function list(r){ css(); var all=listed(); if(!all.length) return; var open=all.filter(function(m){ return stage(m.id)[1]!=='Complete'; });
       r.append(head('Regional Renewal List: '+open.length+' Pending Of '+all.length));
