@@ -152,7 +152,28 @@ window.Mes=function(H){
     if(!list.length) w.append(card(line(mySids().length?'No meeting requests yet.':(H.isOwner()?'Start with Set Up MES Coordinators.':'No meeting has been requested for you yet.'))));
     list.forEach(function(q){ var top=el('div','ms-r'), n=el('b','',q.m.n); top.append(n,el('span','ms-tag',status(q)));
       var c=card(top,line('With '+q.c.n+' \u2022 '+chName(q.sid)),q.st==='fixed'&&q.slot?line(slotName(q.slot)):null); c.style.cursor='pointer'; c.setAttribute('role','button'); c.tabIndex=0; c.onclick=function(){ go('req',q.key); }; c.onkeydown=function(e){ if(e.key==='Enter') c.onclick(); }; w.append(c); });
-    if(list.length&&(H.isOwner()||mySids().length)) w.append(card(el('b','','Summary Report'),btn('Download PDF',function(){ report('pdf'); }),btn('Download Excel (CSV)',function(){ report('csv'); }))); }
+    if(list.length&&(H.isOwner()||mySids().length)) w.append(card(el('b','','Summary Report'),btn('Download PDF',function(){ report('pdf'); }),btn('Download Excel (CSV)',function(){ report('csv'); })));
+    forms(w); }
+
+  /* the Forms card, with each saved file in its own card below it */
+  function askName(title,start,done){ var d=el('dialog','ms-dlg'), i=el('input'), er=el('div','ms-m'); i.type='text'; i.value=start; i.maxLength=60; i.setAttribute('aria-label','File name'); i.style.cssText='min-height:44px;width:100%;box-sizing:border-box;font:inherit;text-transform:none';
+    var save=btn('Save',function(){ var v=i.value.replace(/\s+/g,' ').trim(); if(!v){ er.textContent='Type a name for this file.'; return; } d.close(); done(v); },'primary'), no=btn('Cancel',function(){ d.close(); });
+    d.append(card(el('b','',title),i,er,save,no)); d.style.cssText='border:0;padding:0;background:transparent;color:inherit;width:min(92vw,380px)'; d.addEventListener('close',function(){ d.remove(); }); document.body.append(d); H.openDlg(d); }
+  function forms(w){ var F=H.forms; if(!F) return; var edit=F.canEdit(), list=F.list(), c=card(el('b','','Forms'));
+    if(edit){ var fi=el('input'); fi.type='file'; fi.accept='application/pdf,image/jpeg,image/png,image/webp'; fi.hidden=true;
+      var up=btn(S.upBusy?'Uploading...':'Upload File',function(){ fi.value=''; fi.click(); },'primary'); up.disabled=!!S.upBusy;
+      fi.onchange=function(){ var f=fi.files&&fi.files[0]; if(!f) return; if(!/^(application\/pdf|image\/(jpeg|png|webp))$/.test(f.type)){ H.toast('Only PDF or image files (JPG, PNG, WebP) can be added'); return; } if(f.size>20*1024*1024){ H.toast('This file is larger than 20 MB'); return; }
+        askName('Name This File',f.name.replace(/\.[^.]+$/,'').slice(0,60),async function(n){ S.upBusy=true; draw(); var ok=await F.add(n,f); S.upBusy=false; H.toast(ok?'File saved':'Could not upload. Check your internet and try again.'); draw(); }); };
+      c.append(up,fi); }
+    if(!list.length) c.append(line('No forms added yet.'));
+    w.append(c);
+    list.forEach(function(x){ var meta=[x.ty==='application/pdf'?'PDF':'Image', x.sz?Math.max(1,Math.round(x.sz/1024))+' KB':'', x.at?new Date(x.at).toLocaleDateString('en-IN',{day:'numeric',month:'short',year:'numeric'}):''].filter(Boolean).join(' \u2022 ');
+      var nm=el('b','',x.t); nm.style.cssText='overflow-wrap:anywhere;text-transform:none';
+      var g=el('div','ms-g'); if(!edit) g.style.gridTemplateColumns='1fr';
+      g.append(btn('Open',function(){ openUrl(x.u); }));
+      if(edit){ g.append(btn('Rename',function(){ askName('Rename File',x.t,async function(n){ if(!(await F.rename(x.id,n))) H.toast('Not saved. Check your internet.'); }); }));
+        var del=btn('Delete',async function(){ if(del.textContent!=='Sure?'){ del.textContent='Sure?'; return; } del.disabled=true; if(!(await F.remove(x.id))){ del.disabled=false; H.toast('Not deleted. Check your internet.'); } }); g.append(del); }
+      w.append(card(nm,line(meta),g)); }); }
   function report(kind){ var head=['Chapter','Member','Coordinator','Status','Meeting','Method','Did Not Join'], rows=reqs().filter(function(q){ return boss(q.sid); }).map(function(q){ return [chName(q.sid),q.m.n,q.c.n,status(q),q.slot?slotName(q.slot):'',q.mode||'',q.ns||'']; });
     if(kind==='pdf') return H.pdf('Meeting Enrollment Summary',rows.map(function(x,i){ return [(i+1)+'. '+x[1]+' with '+x[2],head.map(function(h,j){ return x[j]?h+': '+x[j]:''; }).filter(Boolean).join('  |  ')]; }),'MES-Summary.pdf');
     var csv=[head].concat(rows).map(function(x){ return x.map(function(c){ c=String(c); if(/^[=+\-@]/.test(c)) c="'"+c; return '"'+c.replace(/"/g,'""')+'"'; }).join(','); }).join('\r\n');
@@ -374,6 +395,6 @@ window.Mes=function(H){
       w.append(btn('OK',function(){ d.close(); })); H.openDlg(d); try{ localStorage.setItem(key,JSON.stringify(seen)); }catch(e){}
     }catch(e){}finally{ AL.busy=false; } }
 
-  return { askPush:askPush, alerts:alerts, mount:function(root){ css(); S.root=root; var u=H.uid(); if(S.u!==u){ S.u=u; S.d=null; S.draft={}; S.pg={v:'home'}; PN={state:'',asked:false}; } if(!S.d) S.d=cached(); draw(); refresh(); if(!S.d) setTimeout(function(){ if(!S.d&&!S.err){ S.slow=true; show(); } },8000);
+  return { askPush:askPush, alerts:alerts, redraw:function(){ if(S.root&&S.root.isConnected&&!document.querySelector('dialog[open]')) draw(); }, mount:function(root){ css(); S.root=root; var u=H.uid(); if(S.u!==u){ S.u=u; S.d=null; S.draft={}; S.pg={v:'home'}; PN={state:'',asked:false}; } if(!S.d) S.d=cached(); draw(); refresh(); if(!S.d) setTimeout(function(){ if(!S.d&&!S.err){ S.slow=true; show(); } },8000);
     if(!S.timer) S.timer=setInterval(function(){ if(S.root&&S.root.isConnected&&document.visibilityState==='visible') refresh(); },20000); } };
 };
