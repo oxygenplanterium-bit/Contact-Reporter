@@ -163,10 +163,15 @@ window.Mes=function(H){
     if(edit){ var fi=el('input'); fi.type='file'; fi.accept='.docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/pdf,image/jpeg,image/png,image/webp'; fi.hidden=true;
       var up=btn(S.upBusy?'Uploading...':'Upload File',function(){ fi.value=''; fi.click(); },'primary rr-up'); up.disabled=!!S.upBusy;
       fi.onchange=function(){ var f=fi.files&&fi.files[0]; if(!f) return;
-        /* a Word file replaces one of the RR or RM forms; PDFs and pictures are kept as files */
-        if(/\.docx$/i.test(f.name)){ window.RRReplace.start(H,F,f,function(){ if(S.root&&S.root.isConnected&&!document.querySelector('dialog[open]')) draw(); }); return; }
+        /* a Word file replaces one of the RR or RM forms; a PDF can do that or be kept as a file; pictures are kept as files */
+        var replace=function(){ window.RRReplace.start(H,F,f,function(){ if(S.root&&S.root.isConnected&&!document.querySelector('dialog[open]')) draw(); }); };
+        if(/\.docx$/i.test(f.name)){ replace(); return; }
         if(!/^(application\/pdf|image\/(jpeg|png|webp))$/.test(f.type)){ H.toast('Only Word (.docx), PDF Or Picture Files Can Be Uploaded'); return; } if(f.size>20*1024*1024){ H.toast('This file is larger than 20 MB'); return; }
-        askName('Name This File',f.name.replace(/\.[^.]+$/,'').slice(0,60),async function(n){ S.upBusy=true; draw(); var ok=await F.add(n,f); S.upBusy=false; H.toast(ok?'File saved':'Could not upload. Check your internet and try again.'); draw(); }); };
+        var keep=function(){ askName('Name This File',f.name.replace(/\.[^.]+$/,'').slice(0,60),async function(n){ S.upBusy=true; draw(); var ok=await F.add(n,f); S.upBusy=false; H.toast(ok?'File saved':'Could not upload. Check your internet and try again.'); draw(); }); };
+        if(f.type!=='application/pdf'){ keep(); return; }
+        var d=el('dialog','ms ms-dlg rr-dlg'); document.body.append(d); d.addEventListener('close',function(){ d.remove(); }); H.openDlg(d);
+        d.append(el('h2','','What Should This PDF Do?'),el('div','rr-mut',f.name),
+          btn('Replace An RR Or RM Form',function(){ d.close(); replace(); },'primary'),btn('Add As A File',function(){ d.close(); keep(); }),btn('Cancel',function(){ d.close(); })); };
       c.append(up,fi); }
     var grp='';
     F.builtIn().forEach(function(x){ if(x.group!==grp){ grp=x.group; c.append(el('b','',grp)); } c.append(btn(x.label,function(){ F.openBuiltIn(x.id); }));
