@@ -155,7 +155,7 @@ window.AccessScreen=function(H){
     [['all','Everyone'],['grp','Groups'],['ppl','People']].forEach(function(x){ g.append(pill(x[1],S.mode===x[0],function(){ S.mode=x[0]; S.note=''; draw(); })); });
     g.append(pill('Clear',false,function(){ S.mode=''; S.grp={}; S.ppl={}; S.want={}; S.only=false; S.q=''; S.note=''; draw(); })); a.append(g);
     if(S.mode==='grp'){
-      var one=function(x){ a.append(tick(x.n,!!S.grp[x.id],function(v){ if(v) S.grp[x.id]=1; else delete S.grp[x.id]; },x.ids.length+' With App Login',x.ids.length>0)); };
+      var one=function(x){ a.append(tick(x.n,!!S.grp[x.id],function(v){ if(v) S.grp[x.id]=1; else delete S.grp[x.id]; },x.ids.length+' With App Login',x.ids.length>0)); if(S.grp[x.id]){ var in_={}; x.ids.forEach(function(i){ in_[i]=1; }); a.append(plist(x.n,D.people.filter(function(p){ return in_[p.id]; }),false,x.id)); } };
       a.append(el('b','font-size:14px;color:var(--ink,#111)','Roles')); roles().forEach(one);
       a.append(el('b','font-size:14px;color:var(--ink,#111)','Chapters'));
       var ch=chaps(), usable=ch.filter(function(x){ return x.ids.length; });
@@ -185,8 +185,8 @@ window.AccessScreen=function(H){
     });
     return b;
   }
-  function plist(title,ps,red){
-    var d=el('div','border:2px solid '+(red?'#c0392b':PRIME)+';border-radius:12px;padding:6px 10px;max-height:230px;overflow-y:auto;-webkit-overflow-scrolling:touch'); d.setAttribute('data-plist',red?'lose':'get');
+  function plist(title,ps,red,key){
+    var d=el('div','border:2px solid '+(red?'#c0392b':PRIME)+';border-radius:12px;padding:6px 10px;max-height:230px;overflow-y:auto;-webkit-overflow-scrolling:touch'); d.setAttribute('data-plist',key||(red?'lose':'get'));
     d.append(el('b','display:block;padding:4px 0;font-size:13px;color:var(--ink,#111)',title+' ('+ps.length+')'));
     ps.map(nameOf).sort(function(a,b){ return a.localeCompare(b); }).forEach(function(n,i){ d.append(el('div','border-top:1px solid var(--line,#ccc);padding:7px 0;font-size:13px;font-weight:700;color:var(--ink,#111)',(i+1)+'. '+n)); });
     return d;
