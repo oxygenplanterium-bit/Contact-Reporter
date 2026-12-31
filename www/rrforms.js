@@ -109,7 +109,8 @@ FORMS.forEach(function(f){f.code=f.code.replace(' ','-');f.name=f.code+' ('+WHO[
 function open(id,host){
  var DEF=FORMS.filter(function(f){return f.id===id})[0]; if(!DEF) return;
  var TOP=DEF.top,SEC=DEF.sec;
- var dlg=document.createElement('dialog'); dlg.id='dlgRR'; dlg.style.cssText='border:0;padding:0;margin:0;width:100vw;max-width:100vw;height:100%;max-height:100%;overflow:auto;background:transparent';
+ var dlg=document.createElement('dialog'); dlg.id='dlgRR'; /* a full-size window: !important so the app's own pop-up sizes and rounded corners never apply */
+ dlg.style.cssText='position:fixed!important;inset:0!important;border:0!important;border-radius:0!important;padding:0!important;margin:0!important;width:100vw!important;max-width:100vw!important;height:100vh!important;height:100dvh!important;max-height:none!important;overflow:auto;background:'+((document.documentElement.getAttribute('data-theme')||(window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'))==='dark'?'#0F1713':'#EDF2EC')+'!important';
  var hostEl=document.createElement('div'); hostEl.style.cssText='display:block;min-height:100%'; dlg.append(hostEl);
  var th=document.documentElement.getAttribute('data-theme')||(window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'); hostEl.setAttribute('data-theme',th);
  var sh=hostEl.attachShadow({mode:'open'}); var st=document.createElement('style'); st.textContent=CSS; var root=document.createElement('div'); root.className='root'; sh.append(st,root);
