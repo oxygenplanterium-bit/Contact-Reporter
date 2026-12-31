@@ -550,7 +550,7 @@ html body #dlgRes input.prfu{width:190px;max-width:100%;height:40px;min-height:4
 <script src="card-engine.js?v=__BUILD__"></script>
 <script src="listwin.js?v=__BUILD__"></script><script src="viewdir.js?v=__BUILD__"></script><script src="card-editor.js?v=__BUILD__"></script>
 <script src="chsheet.js?v=__BUILD__"></script><script src="attendance.js?v=__BUILD__"></script><script src="access.js?v=__BUILD__"></script>
-<script src="meslist.js?v=__BUILD__"></script><script src="mes.js?v=__BUILD__"></script>
+<script src="rrforms.js?v=__BUILD__"></script><script src="meslist.js?v=__BUILD__"></script><script src="mes.js?v=__BUILD__"></script>
 <script src="trackers.js?v=__BUILD__"></script><script src="preview.js?v=__BUILD__"></script><script src="platform.js?v=__BUILD__"></script><script src="cream.js?v=__BUILD__"></script>
 <script src="update.js?v=__BUILD__" defer></script>
 <script>
@@ -2851,6 +2851,8 @@ function mesForms(){
     /* Access -> MES: Edit. The database also wants the Add PDF Or JPG Files permission before anyone but the owner can save */
     canEdit:function(){ if(accountOwner||isOwner) return true; return ((accCfg().ppl||{})[uid]||{}).mes===2&&(acOk('pdf')||acOk('cats')); },
     add:async function(name,f){ try{ var fs=await window.claude.use('files'); if(!fs) return false; var r=await fs.upload(f.name,f); var ok=await put('m'+Date.now().toString(36),{t:name,u:r.url,p:r.path,at:Date.now(),ch:'mes',sec:'f',ty:f.type,sz:f.size}); if(!ok){ try{ await fs.remove(r.path); }catch(e){} } return ok; }catch(e){ return false; } },
+    builtIn:function(){ return window.RRForms?window.RRForms.list():[]; },
+    openBuiltIn:function(id){ window.RRForms.open(id,{uid:function(){ return uid; },save:function(bytes,name,share){ return savePdf(bytes,name,share); }}); },
     rename:function(id,name){ return put(id,{t:name}); },
     remove:async function(id){ var d=pdfLib[id]; if(!d) return false; var ok=await put(id,null); if(ok&&d.p){ try{ var fs=await window.claude.use('files'); await fs.remove(d.p); }catch(e){} } return ok; }
   };

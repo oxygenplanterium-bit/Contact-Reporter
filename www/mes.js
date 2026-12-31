@@ -160,12 +160,12 @@ window.Mes=function(H){
     var save=btn('Save',function(){ var v=i.value.replace(/\s+/g,' ').trim(); if(!v){ er.textContent='Type a name for this file.'; return; } d.close(); done(v); },'primary'), no=btn('Cancel',function(){ d.close(); });
     d.append(card(el('b','',title),i,er,save,no)); d.style.cssText='border:0;padding:0;background:transparent;color:inherit;width:min(92vw,380px)'; d.addEventListener('close',function(){ d.remove(); }); document.body.append(d); H.openDlg(d); }
   function forms(w){ var F=H.forms; if(!F) return; var edit=F.canEdit(), list=F.list(), c=card(el('b','','Forms'));
+    F.builtIn().forEach(function(x){ c.append(btn(x.label,function(){ F.openBuiltIn(x.id); })); });
     if(edit){ var fi=el('input'); fi.type='file'; fi.accept='application/pdf,image/jpeg,image/png,image/webp'; fi.hidden=true;
       var up=btn(S.upBusy?'Uploading...':'Upload File',function(){ fi.value=''; fi.click(); },'primary'); up.disabled=!!S.upBusy;
       fi.onchange=function(){ var f=fi.files&&fi.files[0]; if(!f) return; if(!/^(application\/pdf|image\/(jpeg|png|webp))$/.test(f.type)){ H.toast('Only PDF or image files (JPG, PNG, WebP) can be added'); return; } if(f.size>20*1024*1024){ H.toast('This file is larger than 20 MB'); return; }
         askName('Name This File',f.name.replace(/\.[^.]+$/,'').slice(0,60),async function(n){ S.upBusy=true; draw(); var ok=await F.add(n,f); S.upBusy=false; H.toast(ok?'File saved':'Could not upload. Check your internet and try again.'); draw(); }); };
       c.append(up,fi); }
-    if(!list.length) c.append(line('No forms added yet.'));
     w.append(c);
     list.forEach(function(x){ var meta=[x.ty==='application/pdf'?'PDF':'Image', x.sz?Math.max(1,Math.round(x.sz/1024))+' KB':'', x.at?new Date(x.at).toLocaleDateString('en-IN',{day:'numeric',month:'short',year:'numeric'}):''].filter(Boolean).join(' \u2022 ');
       var nm=el('b','',x.t); nm.style.cssText='overflow-wrap:anywhere;text-transform:none';
