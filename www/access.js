@@ -1,7 +1,7 @@
 /* Settings -> Access: choose who (everyone, groups, people), then what (apps and their screens), then Save Access. window.AccessScreen(H) returns {mount(root)}.
    It only writes what is chosen; nothing changes by opening it. */
 window.AccessScreen=function(H){
-  var S={view:'give',mode:'',grp:{},ppl:{},want:{},exp:{},only:false,q:'',who:'',open:{},sec:{},undo:[],note:'',busy:false,rem:null,remNote:''}, root=null;
+  var S={view:'give',mode:'',grp:{},ppl:{},want:{},exp:{},only:false,q:'',who:'',open:{},sec:{},undo:[],note:'',busy:false,rem:null,remNote:''}, root=null, remRoot=null;
   var APPS=[['cr','Contact Reporter'],['at','Attendance Tracker'],['mes','Meeting Enrollment System'],['dc','My Digital Card'],['gt','Growth Tracker'],['rt','Renewal Tracker'],['gg','Go Green Tracker'],['dn','Dance Card']];
   var TRKS=['gt','rt','gg','dn'], LIVE_APPS=['cr','at','mes','dc'].concat(TRKS), ATS=[['tw','This Week'],['hi','History'],['su','Summary'],['me','Medical']];
   /* Contact Reporter permissions that are on or off: v = it is for seeing, e = it is for changing */
@@ -233,11 +233,8 @@ window.AccessScreen=function(H){
     draw();
   }
   function remCard(){
-    var r=remDraft(), open=!!S.open.rem, sec=el('section','border:2px solid #1F4D36;border-radius:14px;overflow:hidden'), bar=el('div','background:#F4EBD0');
-    var t=button('','width:100%;min-height:48px;margin:0;display:flex;align-items:center;justify-content:space-between;gap:8px;text-align:left;border:0;border-radius:0;background:transparent;color:#1F4D36;padding:6px 12px;font:800 14px system-ui,sans-serif',function(){ S.open.rem=!open; S.remNote=''; draw(); }); t.setAttribute('aria-expanded',String(open));
-    t.append(el('span','color:#1F4D36','Daily Reminder - 9:00 AM'+(r.on?'':' \u00b7 Off')),el('span','color:#1F4D36',open?'\u25b2':'\u25bc')); bar.append(t); sec.append(bar); sec.setAttribute('data-rem','1');
-    if(!open) return sec;
-    var body=el('div','padding:8px;display:flex;flex-direction:column;gap:8px'), top=el('div','display:flex;align-items:center;justify-content:space-between;gap:8px');
+    var r=remDraft();
+    var body=el('div','display:flex;flex-direction:column;gap:8px'), top=el('div','display:flex;align-items:center;justify-content:space-between;gap:8px'); body.setAttribute('data-rem','1');
     var sw=button(r.on?'On':'Off','flex:none;min-width:80px;min-height:42px;margin:0;border-radius:21px;border:2px solid #1F4D36;font:800 14px system-ui,sans-serif;background:'+(r.on?'#1F4D36':'#ffffff')+';color:'+(r.on?'#F4EBD0':'#1F4D36'),function(){ remChange(function(x){ x.on=!x.on; }); });
     sw.setAttribute('aria-pressed',String(r.on)); sw.setAttribute('aria-label','Send the reminder'); top.append(el('b','font-size:13px;color:var(--ink,#111)','Send The Reminder'),sw); body.append(top);
     if(!r.on) body.append(el('b','font-size:13px;color:var(--ink,#111)','The reminder is off. Nobody will get it.'));
@@ -262,11 +259,13 @@ window.AccessScreen=function(H){
     }
     body.append(button('Save','width:100%;min-height:46px;margin:0;border-radius:12px;border:2px solid #1F4D36;background:#1F4D36;color:#F4EBD0;font:800 15px system-ui,sans-serif',remSave));
     var note=el('div','font-size:12px;font-weight:800;text-align:center;color:var(--ink,#111)',S.remNote||''); note.setAttribute('aria-live','polite'); body.append(note);
-    sec.append(body); return sec;
+    return body;
   }
 
+  /* the Daily Reminder sits in its own Settings card */
+  function drawRem(){ if(!remRoot) return; D=data(); var c=remCard(), old=remRoot.firstChild; if(!old||old.outerHTML!==c.outerHTML) remRoot.replaceChildren(c); }
   function draw(){
-    if(!root) return; D=data();
+    drawRem(); if(!root) return; D=data();
     var old0=root.firstChild; if(S.view==='role'&&old0&&old0.getAttribute('data-view')==='role') return;
     var wrap=el('div','display:flex;flex-direction:column;gap:10px'), top=el('div','display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px'); wrap.setAttribute('data-view',S.view);
     top.append(pill('Give Access',S.view==='give',function(){ S.view='give'; draw(); }),pill('Check A Person',S.view==='check',function(){ S.view='check'; draw(); }),pill('Role Rules',S.view==='role',function(){ if(S.view==='role') return; S.view='role'; S.rp=H.rolePanel(); draw(); }));
@@ -279,9 +278,9 @@ window.AccessScreen=function(H){
       var n=el('div','font-size:13px;font-weight:800;text-align:center;color:var(--ink,#111)',S.note); n.setAttribute('aria-live','polite'); wrap.append(n);
       if(S.undo.length) wrap.append(pill('Undo Last Save',false,undo));
     }
-    if(S.view!=='role') wrap.append(remCard(),el('div','font-size:12px;opacity:.75;color:var(--ink,#111)','Owner always has full access. Nothing changes until you tap Save Access.'));
+    if(S.view!=='role') wrap.append(el('div','font-size:12px;opacity:.75;color:var(--ink,#111)','Owner always has full access. Nothing changes until you tap Save Access.'));
     /* swap in one step and only when something differs, so the page never shrinks and the scroll stays put */
     var old=root.firstChild, was=old&&old.querySelector('[data-list]'), top0=was?was.scrollTop:0, at={}; if(old) old.querySelectorAll('[data-plist]').forEach(function(x){ at[x.getAttribute('data-plist')]=x.scrollTop; }); if(!old||old.outerHTML!==wrap.outerHTML){ root.replaceChildren(wrap); var is=wrap.querySelector('[data-list]'); if(is) is.scrollTop=top0; wrap.querySelectorAll('[data-plist]').forEach(function(x){ x.scrollTop=at[x.getAttribute('data-plist')]||0; }); }
   }
-  return { mount:function(r){ root=r; draw(); }, refresh:draw };
+  return { mount:function(r){ root=r; draw(); }, mountRem:function(r){ remRoot=r; drawRem(); }, refresh:draw };
 };
