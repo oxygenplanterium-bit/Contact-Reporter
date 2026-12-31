@@ -3351,7 +3351,6 @@ function todayCard(body){
 }
 function viewHm(body){
   try{ todayCard(body); }catch(er){}
-  try{ if(attOk()){ if(!ATm) ATm=window.Attendance(atHost()); var mh=mk('div'); body.append(mh); ATm.mineCard(mh,function(){ appGo('at'); }); } }catch(er){}
   if(aprOk()){
     var pl=userList().filter(function(it){ return it[1].st!=='ok'; });
     if(pl.length){ var pc=mk('div','card'); pc.style.cssText='display:flex;flex-direction:column;gap:8px;padding:10px 12px;margin-bottom:8px;border-color:var(--warn)';
