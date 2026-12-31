@@ -2842,7 +2842,20 @@ function viewSoon(body){ window.__atPg='trk-'+soonApp; var w=mk('div'); body.app
 function soonGo(k){ try{ document.activeElement.blur(); }catch(e){} soonApp=k; navApp=k; navApps=false; window.__dcPg=''; window.__atPg=''; trk().home(k); sub='soon'; sig=''; render(); navDraw(); try{ window.scrollTo(0,0); }catch(e){} }
 function viewMes(body){ window.__atPg='mes'; var w=mk('div'); body.append(w); if(!MESm) MESm=window.Mes(mesHost()); MESm.mount(w); }
 var MESm=null, mesSeen={}, mesAt=0;
-function mesHost(){ var h=atHost(); h.fn=function(body){ return window.crFn?window.crFn('mes-push',body):Promise.reject(new Error('off')); }; h.openMes=function(){ sub='mes'; sig=''; render(); try{ window.scrollTo(0,0); }catch(e){} }; h.usersPh=function(){ return okUsers().map(function(it){ return [it[0],it[1].n,it[1].ph||'']; }); }; h.file=saveFile;
+/* MES forms: kept in the same file library as the other PDFs under ch 'mes', so Contact Reporter's own lists never show them */
+function formsRedraw(){ try{ if(sub==='mes'&&MESm&&MESm.redraw) MESm.redraw(); }catch(e){} }
+function mesForms(){
+  var put=async function(id,v){ var pt={l:{}}; pt.l[id]=v; if(!(await putDoc('cr/pdfs',pt,{l:{}}))) return false; if(v===null) delete pdfLib[id]; else pdfLib[id]=Object.assign({},pdfLib[id],v); formsRedraw(); return true; };
+  return {
+    list:function(){ return Object.keys(pdfLib).filter(function(k){ var f=pdfLib[k]; return f&&f.u&&f.ch==='mes'; }).map(function(k){ return Object.assign({id:k},pdfLib[k]); }).sort(function(a,b){ return (b.at||0)-(a.at||0); }); },
+    /* Access -> MES: Edit. The database also wants the Add PDF Or JPG Files permission before anyone but the owner can save */
+    canEdit:function(){ if(accountOwner||isOwner) return true; return ((accCfg().ppl||{})[uid]||{}).mes===2&&(acOk('pdf')||acOk('cats')); },
+    add:async function(name,f){ try{ var fs=await window.claude.use('files'); if(!fs) return false; var r=await fs.upload(f.name,f); var ok=await put('m'+Date.now().toString(36),{t:name,u:r.url,p:r.path,at:Date.now(),ch:'mes',sec:'f',ty:f.type,sz:f.size}); if(!ok){ try{ await fs.remove(r.path); }catch(e){} } return ok; }catch(e){ return false; } },
+    rename:function(id,name){ return put(id,{t:name}); },
+    remove:async function(id){ var d=pdfLib[id]; if(!d) return false; var ok=await put(id,null); if(ok&&d.p){ try{ var fs=await window.claude.use('files'); await fs.remove(d.p); }catch(e){} } return ok; }
+  };
+}
+function mesHost(){ var h=atHost(); h.forms=mesForms(); h.fn=function(body){ return window.crFn?window.crFn('mes-push',body):Promise.reject(new Error('off')); }; h.openMes=function(){ sub='mes'; sig=''; render(); try{ window.scrollTo(0,0); }catch(e){} }; h.usersPh=function(){ return okUsers().map(function(it){ return [it[0],it[1].n,it[1].ph||'']; }); }; h.file=saveFile;
   h.pdf=async function(title,rows,name){ try{ var doc=new PDF.Doc(); pdfHead(doc,title,false); rows.forEach(function(r){ doc.text(r[0],{size:10,bold:true,before:6}); doc.text(r[1],{size:10}); }); await savePdf(doc.build(title),name,true); }catch(e){ toast('Could not make the PDF'); } }; return h; }
 /* MES shows in My Apps for the owner, the MES Coordinator of a chapter and anyone with a meeting request, unless switched off in App Access */
 function mesOk(){ if(accountOwner||isOwner) return true; if((accCfg().app||{}).mes===false) return false; var mo=((accCfg().ppl||{})[uid]||{}).mes; if(mo===0) return false; if(mo>=1) return true; var k='crAt|mesok|'+uid, v=false; try{ v=localStorage.getItem(k)==='1'; }catch(e){} mesCheck(); return v||!!mesSeen[uid]; }
@@ -4723,7 +4736,7 @@ function startData(){
   try{ watchPrefix('cr/sent/',function(list){ sentLog=listToMap(list,'cr/sent/'); if(fresh('sent',sentLog)) sig=''; render(); }); }catch(e){}
   if(accountOwner){ try{ watchPrefix('cr/policy/',function(list){ policyLog=listToMap(list,'cr/policy/'); if(fresh('policy',policyLog)) sig=''; render(); }); }catch(e){} } else { try{ var pr=db.doc('cr/policy/'+uid); pr.get().then(function(s){ if(!s.exists&&policyOk()) policyRecord(); }).catch(function(){}); }catch(e){} }
   watchCats(); formsPollStart();
-  try{ db.doc('cr/pdfs').onSnapshot(function(sn){ var d=sn.exists&&sn.data(); pdfLib=(d&&d.l)||{}; if(fresh('pdfs',pdfLib)) sig=''; render(); },function(){}); }catch(e){}
+  try{ db.doc('cr/pdfs').onSnapshot(function(sn){ var d=sn.exists&&sn.data(); pdfLib=(d&&d.l)||{}; if(fresh('pdfs',pdfLib)){ sig=''; formsRedraw(); } render(); },function(){}); }catch(e){}
   if(accountOwner) remWatch();
   if(accountOwner){ try{ watchPrefix('cr/aplog/',function(list){ aplog=listToMap(list,'cr/aplog/'); if(fresh('aplog',aplog)) sig=''; render(); }); }catch(e){} }
   if(accountOwner) watchPrefix('cr/pay/',function(list){ claims=listToMap(list,'cr/pay/'); alertCheck(); render(); });
