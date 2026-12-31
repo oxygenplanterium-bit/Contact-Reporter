@@ -153,7 +153,9 @@ window.Trackers=function(H){
   function rtDue(r){ var g=el('div','tk-two'); [30,60,90].forEach(function(d){ var b=btn(d+' Days',function(){ S.days=d; draw(); },S.days===d?'tk-on':''); b.setAttribute('aria-pressed',S.days===d); g.append(b); });
     var cats=catMap(), c=card(); members().map(function(m){ return {m:m,r:ren(m.id)}; }).filter(function(x){ return x.r.due&&x.r.s!=='Renewed'&&x.r.days<=S.days; }).sort(function(a,b){ return a.r.days-b.r.days; })
       .forEach(function(x){ var bc=cats[ten(x.m.ph)]; c.append(tap(row(who(x.m.n,(bc?bc+' \u00B7 ':'')+'Fee '+x.r.fee),duePill(x.r)),function(){ go(2,x.m.id); })); });
-    if(!c.childNodes.length) c.append(line('Nobody is due in '+S.days+' days.')); add(r,head('Due List'),g,c); }
+    if(!c.childNodes.length) c.append(line('Nobody is due in '+S.days+' days.')); add(r,head('Due List'),g,c); formsBelow(r); }
+  /* the Forms card with the renewal forms sits under the Due List, also while the chapter has no members yet */
+  function formsBelow(r){ if(S.app==='rt'&&S.tab.rt===1&&H.formsCard) r.append(H.formsCard()); }
   function rtFollow(r){ var pick=memberPick(), m=byId(S.who); if(!m) return; var x=ren(m.id), put=function(o,msg){ var p={ren:{}}; p.ren[m.id]=o; document.activeElement&&document.activeElement.blur(); save('main',p,msg||'Saved'); };
     var di=input(x.due,'date','Renewal date'); di.onchange=function(){ if(di.value) put({due:di.value,s:x.s}); };
     var c=card(row(el('b','',m.n),duePill(x)),field('Renewal Date',di),field('Status',select(plain(RS),x.s,function(v){
@@ -276,13 +278,14 @@ window.Trackers=function(H){
   function draw(){ var r=S.root; if(!r||!r.isConnected) return; css(); var y=window.scrollY; r.textContent=''; r.className='tk';
     if(S.err) r.append(card(line(S.err),btn('Try Again',function(){ S.err=''; S.loaded=''; S.sheets=null; open(); })));
     if(!S.sheets){ if(!S.err) r.append(card(line('Loading...'))); return; }
-    if(!S.sid){ r.append(card(el('b','','No Chapter Yet'),line('Add a chapter and its members in Attendance Tracker. They will appear here.'))); return; }
+    if(!S.sid){ r.append(card(el('b','','No Chapter Yet'),line('Add a chapter and its members in Attendance Tracker. They will appear here.'))); formsBelow(r); return; }
     add(r,chapters());
     if(S.loaded!==S.sid){ if(!S.err) r.append(card(line('Loading...'))); return; }
-    if(!members().length){ r.append(card(el('b','','No Members Yet'),line('Add members to this chapter in Attendance Tracker.'))); return; }
+    if(!members().length){ r.append(card(el('b','','No Members Yet'),line('Add members to this chapter in Attendance Tracker.'))); formsBelow(r); return; }
     VIEWS[S.app][S.tab[S.app]](r); window.scrollTo(0,y); }
 
-  return { mount:function(node,app){ if(S.app!==app){ S.open=''; } S.app=app; S.root=node; css(); draw(); open(); },
+  return { redraw:function(){ if(live()&&!typing()&&!document.querySelector('dialog[open]')) draw(); },
+    mount:function(node,app){ if(S.app!==app){ S.open=''; } S.app=app; S.root=node; css(); draw(); open(); },
     /* the four buttons in the app header */
     nav:function(app){ return TABS[app].map(function(t,i){ return [t[0],t[1],function(){ S.app=app; go(i); },S.tab[app]===i]; }); },
     home:function(app){ S.tab[app]=0; } };
