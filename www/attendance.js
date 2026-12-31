@@ -103,7 +103,9 @@ window.Attendance=function(H){
   function setRec(id,key,val){ var r={}; r[key]=val; var rc={}; rc[id]=r; commit({rec:rc}); sum(); }
   function maxOrd(){ var m=0; members(S.date).forEach(function(x){ if(x.o>m) m=x.o; }); return m; }
   async function loadWeeks(){ if(S.loadedSid===S.sid) return; var sid=S.sid; S.asks={}; S.conn={}; var shown=false, asks=Promise.all([loadAsks(sid),loadConn(sid)]).then(function(){ if(shown&&S.sid===sid&&S.root&&S.root.isConnected&&!document.querySelector('dialog[open]')&&!/^(INPUT|TEXTAREA)$/.test((document.activeElement||{}).tagName)) draw(); }); try{ S.weeks=await H.list('cr/atw/'+sid+'/',function(m){ if(S.sid===sid&&S.loadedSid===sid&&S.root&&S.root.isConnected){ S.weeks=m; if(!(document.activeElement&&document.activeElement.closest&&document.activeElement.closest('.at-vf'))) draw(); } }); }catch(e){ S.weeks={}; } var late=true; await Promise.race([asks.then(function(){ late=false; }),new Promise(function(res){ setTimeout(res,150); })]); shown=late; S.loadedSid=sid; }
-  async function loadSheets(){ try{ S.sheets=await H.list('cr/att/',function(m){ S.sheets=m; var k2=sids(); if(!S.sheets[S.sid]) S.sid=k2[0]||''; if(S.root&&S.root.isConnected&&!document.querySelector('dialog[open]')) draw(); }); }catch(e){ S.sheets={}; } var k=sids(); if(!S.sheets[S.sid]) S.sid=k[0]||''; }
+  /* a tracker tick lets the database send every chapter; Attendance still shows only the person's own */
+  function ownOnly(m){ if(!H.narrow||!H.narrow()) return m; var out={}, me=uid(); Object.keys(m||{}).forEach(function(k){ if(myChapter(m[k])||((m[k]||{}).rd||[]).indexOf(me)>=0) out[k]=m[k]; }); return out; }
+  async function loadSheets(){ try{ S.sheets=await H.list('cr/att/',function(m){ S.sheets=m=ownOnly(m); var k2=sids(); if(!S.sheets[S.sid]) S.sid=k2[0]||''; if(S.root&&S.root.isConnected&&!document.querySelector('dialog[open]')) draw(); }); S.sheets=ownOnly(S.sheets); }catch(e){ S.sheets={}; } var k=sids(); if(!S.sheets[S.sid]) S.sid=k[0]||''; }
 
   /* ---- member Ask and Give ---- */
   var KINDS=[['Specific Ask','sa'],['General Ask','ga'],['Specific Give','sg']], AQ={};
