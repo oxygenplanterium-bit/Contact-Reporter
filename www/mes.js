@@ -138,15 +138,16 @@ window.Mes=function(H){
   function draw(){ var r=S.root; if(!r) return; var y=window.scrollY; r.textContent=''; var w=el('div','ms'); r.append(w);
     if(!S.d){ var c=card(line(S.err||(S.slow?'Slow internet. Still trying...':'Opening...'))); if(S.err||S.slow) c.append(btn('Try Again',function(){ BUSY=null; S.err=''; S.slow=false; draw(); refresh(true); },'primary')); w.append(c); return; }
     if(S.err) w.append(line(S.err));
-    var v=S.pg.v; if(v!=='home'&&v!=='new'&&v!=='forms'&&v!=='rep') w.append(btn('\u2190 Back',function(){ S.pg={v:'home'}; draw(); },'small'));
+    var v=S.pg.v; if((v==='new'||v==='forms'||v==='rep'||v==='list')&&!may(v)){ S.pg={v:'home'}; v='home'; } if(v!=='home'&&v!=='new'&&v!=='forms'&&v!=='rep') w.append(btn('\u2190 Back',function(){ S.pg={v:'home'}; draw(); },'small'));
     if(v==='list') regional(w); else if(v==='setup') setup(w); else if(v==='new') newReq(w); else if(v==='edit') editReq(w); else if(v==='req') reqView(w); else if(v==='forms') forms(w); else if(v==='rep') reportPage(w); else home(w);
     window.scrollTo(0,y); }
+  function may(f){ return !H.allow||H.allow(f); }
   function go(v,id){ S.pg={v:v,id:id}; draw(); window.scrollTo(0,0); }
 
   function home(w){ w.append(el('h2','','Meeting Enrollment System'));
     var list=reqs();
     if(H.isOwner()) w.append(btn('Set Up MES Coordinators',function(){ go('setup'); },'ms-big ms-out'));
-    if(mySids().length||(H.isOwner()&&listSids().length)) w.append(btn('Upload Regional List (Excel)',function(){ go('list'); },'primary ms-big ms-out'));
+    if(may('list')&&(mySids().length||(H.isOwner()&&listSids().length))) w.append(btn('Upload Regional List (Excel)',function(){ go('list'); },'primary ms-big ms-out'));
     w.append(pushCard());
     if(!list.length) w.append(card(line(mySids().length?'No meeting requests yet.':(H.isOwner()?'Start with Set Up MES Coordinators.':'No meeting has been requested for you yet.'))));
     list.forEach(function(q){ var top=el('div','ms-r'), n=el('b','',q.m.n); top.append(n,el('span','ms-tag',status(q)));
@@ -261,7 +262,7 @@ window.Mes=function(H){
       if(k==='c'&&!cl.length) c.append(line('No coordinators yet. Add them under Chapter Role Models.'));
       if(D[k]==='other'){ var n=input(D[k+'n']), p=input(D[k+'p'],'tel'); n.oninput=function(){ D[k+'n']=n.value; }; p.oninput=function(){ D[k+'p']=p.value; }; c.append(field('Name',n),field('Phone',p)); } return c; }
     if(list&&list.sid===D.sid&&!D.single) return fromList(w,D,list,card(field('Chapter',ch)));
-    if(list&&list.sid===D.sid) w.append(btn('Use The Regional List',function(){ D.single=false; draw(); }));
+    if(may('list')&&list&&list.sid===D.sid) w.append(btn('Use The Regional List',function(){ D.single=false; draw(); }));
     w.append(card(field('Chapter',ch)),who('Member','m'),who('Interviewing Coordinator','c'),lengthCard(D),slotCard(D),
       btn(old?'Save Changes':'Create Request',async function(){ function pick(k){ if(D[k]==='keep') return old[k]; if(D[k]==='other') return {n:String(D[k+'n']||'').trim(),ph:String(D[k+'p']||'').trim()}; var p=(k==='c'?cl:ps).filter(function(x){ return ten(x.ph)===D[k]&&(!D[k+'who']||x.n===D[k+'who']); })[0]; return p?{n:p.n,ph:p.ph}:{n:'',ph:''}; }
         var m=pick('m'), c=pick('c');
@@ -413,7 +414,7 @@ window.Mes=function(H){
     }catch(e){}finally{ AL.busy=false; } }
 
   /* the four header buttons: which screens this person has, and which one is showing */
-  window.MesTabs={ state:function(){ if(!S.d) return {page:S.pg.v,add:false,rep:false}; return {page:S.pg.v,add:mySids().length>0,rep:canReport()}; }, go:function(v){ go(v); } };
+  window.MesTabs={ state:function(){ if(!S.d) return {page:S.pg.v,add:false,rep:false}; return {page:S.pg.v,add:mySids().length>0&&may('new'),rep:canReport()&&may('rep'),forms:may('forms')}; }, go:function(v){ go(v); } };
   return { formsCard:function(box,F,again){ css(); box.classList.add('ms'); forms(box,F,again,'Replace A Renewal Form'); }, askPush:askPush, alerts:alerts, redraw:function(){ if(S.root&&S.root.isConnected&&!document.querySelector('dialog[open]')) draw(); }, mount:function(root){ css(); S.root=root; var u=H.uid(); if(S.u!==u){ S.u=u; S.d=null; S.draft={}; S.pg={v:'home'}; PN={state:'',asked:false}; } if(!S.d) S.d=cached(); draw(); refresh(); if(!S.d) setTimeout(function(){ if(!S.d&&!S.err){ S.slow=true; show(); } },8000);
     if(!S.timer) S.timer=setInterval(function(){ if(S.root&&S.root.isConnected&&document.visibilityState==='visible') refresh(); },20000); } };
 };

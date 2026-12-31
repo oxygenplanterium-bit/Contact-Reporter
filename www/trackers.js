@@ -80,7 +80,7 @@ window.Trackers=function(H){
 
   /* ---- save ---- */
   function merge(a,b){ var r=Object.assign({},a||{}); Object.keys(b).forEach(function(k){ var v=b[k]; if(v===null) delete r[k]; else if(v&&typeof v==='object') r[k]=merge(r[k]&&typeof r[k]==='object'?r[k]:{},v); else r[k]=v; }); return r; }
-  async function save(part,patch,msg){ if(H.viewOnly&&H.viewOnly()){ H.toast('View Only: Nothing Is Saved.'); return false; } var sid=S.sid, ok=false; try{ ok=await H.put('cr/trk/'+sid+'/'+part,patch,{}); }catch(e){}
+  async function save(part,patch,msg){ if(H.tabLv&&H.tabLv(S.app,S.tab[S.app])<2){ H.toast('View Only: Nothing Is Saved.'); return false; } var sid=S.sid, ok=false; try{ ok=await H.put('cr/trk/'+sid+'/'+part,patch,{}); }catch(e){}
     if(!ok){ H.toast(window.crPreview?'View only: nothing is saved.':'Not saved. Check your internet and try again.'); return false; }
     if(S.sid===sid){ S.trk[part]=merge(S.trk[part],patch); if(msg) H.toast(msg); draw(); } return true; }
 
@@ -290,12 +290,13 @@ window.Trackers=function(H){
     add(r,chapters());
     if(S.loaded!==S.sid){ if(!S.err) r.append(card(line('Loading...'))); return; }
     if(!members().length){ r.append(card(el('b','','No Members Yet'),line('Add members to this chapter in Attendance Tracker.'))); formsBelow(r); return; }
+    if(H.tabLv&&!(H.tabLv(S.app,S.tab[S.app])>0)){ var first=[0,1,2,3].filter(function(i){ return H.tabLv(S.app,i)>0; })[0]; if(first===undefined){ r.append(card(line('No screens are switched on for you here.'))); return; } S.tab[S.app]=first; }
     if(S.app==='rt'&&RG){ if(RG.checking()&&S.tab.rt===0){ RG.check(r); window.scrollTo(0,y); return; } RG.load(); }
     VIEWS[S.app][S.tab[S.app]](r); window.scrollTo(0,y); }
 
   return { redraw:function(){ if(live()&&!typing()&&!document.querySelector('dialog[open]')) draw(); },
     mount:function(node,app){ if(S.app!==app){ S.open=''; } S.app=app; S.root=node; css(); draw(); open(); },
     /* the four buttons in the app header */
-    nav:function(app){ return TABS[app].map(function(t,i){ return [t[0],t[1],function(){ S.app=app; go(i); },S.tab[app]===i]; }); },
+    nav:function(app){ return TABS[app].map(function(t,i){ return [t[0],t[1],function(){ S.app=app; go(i); },S.tab[app]===i]; }).filter(function(x,i){ return !H.tabLv||H.tabLv(app,i)>0; }); },
     home:function(app){ S.tab[app]=0; } };
 };
