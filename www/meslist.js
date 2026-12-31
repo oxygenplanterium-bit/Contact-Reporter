@@ -40,6 +40,7 @@
     return {title:title,rows:rows,left:left};
   }
 
+  window.MesGrid=grid; /* the Renewal Tracker reads its Excel file the same way */
   window.MesList=function(C){
     var H=C.H, el=C.el, btn=C.btn, card=C.card, line=C.line, ten=C.ten;
     var key=function(){ return 'crAt|meslist|'+H.uid(); };
