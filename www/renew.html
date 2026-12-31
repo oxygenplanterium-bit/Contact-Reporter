@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="no-referrer"><title>Membership Renewal</title>
+<style>:root{--bg:#EDF2EC;--card:#fff;--ink:#14241A;--mut:#4E6155;--line:#D3DDD5}
+@media (prefers-color-scheme:dark){:root{--bg:#0F1713;--card:#1A2620;--ink:#E9F1EB;--mut:#A8BBAE;--line:#2F4237}}
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,Roboto,Arial,sans-serif;background:var(--bg);color:var(--ink)}main{max-width:480px;margin:0 auto;padding:12px;display:flex;flex-direction:column;gap:10px}h1{background:#1F4D36;color:#F4EBD0;border-radius:14px;padding:14px;font-size:1.2rem;margin:0;text-align:center}
+.c{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:8px}.m{color:var(--mut);font-size:.92rem}.p{white-space:pre-wrap;font-size:.92rem}
+button{font:700 1rem system-ui,sans-serif;min-height:52px;border-radius:12px;border:2px solid #1F4D36;background:#F4EBD0;color:#1F4D36;padding:8px 10px}button.s{background:#1F4D36;color:#F4EBD0;border-color:#F4EBD0;box-shadow:0 0 0 2px #1F4D36}button:disabled{opacity:.45}
+footer{font-size:.72rem;color:var(--mut);text-align:center;padding:12px}</style></head>
+<body><main id="m"><h1>BNI - HDB<br>Membership Renewal</h1><div class="c" id="s">Opening...</div></main>
+<footer>&copy; 2026 Oxygen Planterium. All Rights Reserved. Copying, Sharing Or Reselling This Software Without Written Permission Is Not Allowed.</footer>
+<script src="rrforms.js"></script>
+<script type="module">
+import { URL as SB, KEY } from './renew-config.js';
+var t=new URLSearchParams(location.search).get('t')||'', s=document.getElementById('s');
+function el(n,c,x){ var e=document.createElement(n); if(c) e.className=c; if(x!=null) e.textContent=x; return e; }
+function rpc(f,b){ return fetch(SB+'/rest/v1/rpc/'+f,{method:'POST',headers:{apikey:KEY,'Content-Type':'application/json'},body:JSON.stringify(b)}).then(function(r){ if(!r.ok) throw 0; return r.json(); }); }
+function say(x){ s.textContent=x; }
+function dname(d){ var p=String(d).split('-'); return new Date(+p[0],p[1]-1,+p[2]).toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'}); }
+function read(id){ try{ return JSON.parse(localStorage.getItem('crRR|'+t+'|'+id)||'{}')||{}; }catch(e){ return {}; } }
+var host={ uid:function(){ return t; }, save:async function(bytes,name,share){ var f=new File([bytes],name,{type:'application/pdf'});
+  if(share&&navigator.canShare&&navigator.canShare({files:[f]})){ try{ await navigator.share({files:[f]}); return true; }catch(e){ return false; } }
+  var a=el('a'); a.href=window.URL.createObjectURL(f); a.download=name; document.body.append(a); a.click(); a.remove(); return true; } };
+rpc('rf_link_get',{p_token:t}).then(function(d){
+  if(!d) return say('This link has closed. Please contact your Renewal Coordinator.');
+  try{ var defs=JSON.parse(d.defs||'{}'); Object.keys(defs).forEach(function(k){ window.RRForms.set(k,JSON.parse(defs[k])); }); }catch(e){}
+  var today=new Date(Date.now()-new Date().getTimezoneOffset()*60000).toISOString().slice(0,10), m=document.getElementById('m');
+  var pre={rf1:{name:d.n,chap:d.ch},rf2:{name:d.n,chap:d.ch,date:today,rdate:d.due,pay:d.pay,rmn:d.n}};
+  Object.keys(pre).forEach(function(id){ var D=read(id); Object.keys(pre[id]).forEach(function(k){ if(!D[k]) D[k]=pre[id][k]; }); try{ localStorage.setItem('crRR|'+t+'|'+id,JSON.stringify(D)); }catch(e){} });
+  s.textContent=''; s.append(el('b','',d.n+' \u2022 '+d.ch),el('div','m','Renewal Due '+dname(d.due)));
+  var fees=el('div','c'); fees.append(el('b','','Renewal Fees'),el('div','p',d.fees||''));
+  var box=el('div','c'); box.append(el('b','','Please Fill And Sign'));
+  var send=el('button','s','Send To Renewal Coordinator'), hint=el('div','m',''), made=[];
+  function filled(id){ var D=read(id); return !!(id==='rf1'?D.sig:D.rms); }
+  function refresh(){ made.forEach(function(x){ x[1].textContent=(filled(x[0])?'\u2713 ':'')+x[2]; }); var ok=filled('rf1')&&filled('rf2'); send.disabled=!ok; hint.textContent=ok?'':'Sign both forms to turn the Send button on.'; }
+  window.RRForms.list('rt').forEach(function(f){ var b=el('button','',f.label); made.push([f.id,b,f.label]); b.onclick=function(){ window.RRForms.open(f.id,host); var x=document.getElementById('dlgRR'); if(!x) return;
+      /* the committee and the DC fill their own parts later, on the coordinator's phone */
+      var sh=x.firstChild.shadowRoot; Array.prototype.forEach.call(sh.querySelectorAll('.c'),function(c){ var h=c.querySelector('h2'); if(h&&/committee use|by dc/i.test(h.textContent)) c.hidden=true; });
+      x.addEventListener('close',refresh); }; box.append(b); });
+  send.onclick=function(){ send.disabled=true; rpc('rf_link_send',{p_token:t,p_body:{rf1:read('rf1'),rf2:read('rf2')}}).then(function(ok){ if(!ok){ send.disabled=false; return alert('Not sent. Please contact your Renewal Coordinator.'); } hint.textContent='Sent. Thank you.'; send.textContent='\u2713 Sent'; },function(){ send.disabled=false; alert('Not sent. Check your internet and try again.'); }); };
+  m.append(fees,box,send,hint); refresh();
+},function(){ say('Could not open. Check your internet and try again.'); });
+</script>
+</body></html>

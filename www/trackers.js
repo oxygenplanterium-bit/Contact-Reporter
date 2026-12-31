@@ -101,7 +101,8 @@ window.Trackers=function(H){
     opening=''; if(S.sid!==sid) open(); }
 
   /* ---- shared pieces ---- */
-  function chapters(){ var k=sids(); if(k.length<2) return null; return card(field('Chapter',select(k.map(function(id){ return [id,S.sheets[id].n]; }),S.sid,function(id){ if(id===S.sid) return; document.activeElement&&document.activeElement.blur(); S.sid=id; S.loaded=''; S.trk={}; S.weeks={}; S.asks={}; draw(); open(); },'Chapter'))); }
+  function chapters(){ var k=sids(); if(k.length<2) return null; return card(field('Chapter',select(k.map(function(id){ return [id,S.sheets[id].n]; }),S.sid,function(id){ if(id===S.sid) return; document.activeElement&&document.activeElement.blur(); pickSheet(id); },'Chapter'))); }
+  function pickSheet(id){ S.sid=id; S.loaded=''; S.trk={}; S.weeks={}; S.asks={}; draw(); open(); }
   function periods(){ var g=el('div','tk-two'); [1,6,12].forEach(function(n){ var b=btn(n+(n===1?' Month':' Months'),function(){ S.months=n; draw(); },S.months===n?'tk-on':''); b.setAttribute('aria-pressed',S.months===n); g.append(b); }); return g; }
   function memberPick(){ var ms=members(); if(!byId(S.who)) S.who=ms[0]?ms[0].id:''; return select(ms.map(function(m){ return [m.id,m.n]; }),S.who,function(v){ S.who=v; draw(); },'Member'); }
   function go(tab,id){ S.tab[S.app]=tab; if(id) S.who=id; draw(); try{ window.scrollTo(0,0); }catch(e){} if(H.navDraw) H.navDraw(); }
@@ -146,9 +147,11 @@ window.Trackers=function(H){
 
   /* ---- Renewal Tracker ---- */
   function rtHome(r){ var ms=members(), R=ms.map(function(m){ return {m:m,r:ren(m.id)}; });
+    if(RG) RG.upload(r);
     add(r,head('Renewals At A Glance'),tiles([[R.filter(function(x){ return !lapsed(x.r)&&x.r.s!=='Renewed'&&x.r.days!=null&&x.r.days<=90; }).length,'Due In 90 Days'],[R.filter(function(x){ return x.r.s==='Renewed'; }).length,'Renewed'],[R.filter(function(x){ return lapsed(x.r); }).length,'Lapsed']]));
     var need=R.filter(function(x){ return lapsed(x.r)||(x.r.s!=='Renewed'&&x.r.days!=null&&x.r.days<=30); }).sort(function(a,b){ return (a.r.days==null?0:a.r.days)-(b.r.days==null?0:b.r.days); });
     var c=card(el('b','','Needs Attention Now')); need.forEach(function(x){ c.append(tap(row(who(x.m.n,x.r.s),duePill(x.r)),function(){ go(2,x.m.id); })); }); if(!need.length) c.append(line('Nothing is due in the next 30 days.')); r.append(c);
+    if(RG) RG.list(r);
     var none=R.filter(function(x){ return !x.r.due; }); if(none.length){ var n=card(el('b','','No Renewal Date Yet ('+none.length+')'),line('Tap a name and enter the date.')); none.forEach(function(x){ n.append(tap(row(who(x.m.n),el('span','','\u25B8')),function(){ go(2,x.m.id); })); }); r.append(n); } }
   function rtDue(r){ var g=el('div','tk-two'); [30,60,90].forEach(function(d){ var b=btn(d+' Days',function(){ S.days=d; draw(); },S.days===d?'tk-on':''); b.setAttribute('aria-pressed',S.days===d); g.append(b); });
     var cats=catMap(), c=card(); members().map(function(m){ return {m:m,r:ren(m.id)}; }).filter(function(x){ return x.r.due&&x.r.s!=='Renewed'&&x.r.days<=S.days; }).sort(function(a,b){ return a.r.days-b.r.days; })
@@ -164,7 +167,9 @@ window.Trackers=function(H){
     if(x.s==='Lapsed') c.append(field('Why They Left',select(plain(WHY),x.why,function(v){ put({why:v}); })));
     var nt=el('textarea','tk-in'); nt.rows=2; nt.maxLength=500; nt.placeholder='What was said'; c.append(field('Call Note',nt),btn('Save Note',function(){ var v=nt.value.trim(); if(!v){ H.toast('Type a note first'); return; } var o={notes:{}}; o.notes[newId()]={t:v,at:Date.now()}; put(o,'Note saved'); },'primary'));
     Object.keys(x.notes).map(function(k){ return x.notes[k]; }).sort(function(a,b){ return b.at-a.at; }).forEach(function(n){ c.append(row(el('span','tk-w',n.t),line(fd(iso(new Date(n.at)))))); });
-    add(r,head('Follow-Ups'),pick,c,contact(m,'Dear '+m.n+', your BNI membership '+(x.due?'is due for renewal on '+fd(x.due):'renewal is coming up')+'. We would love to have you continue.')); }
+    add(r,head('Follow-Ups'),pick);
+    if(RG) RG.follow(r,m);
+    add(r,c,contact(m,'Dear '+m.n+', your BNI membership '+(x.due?'is due for renewal on '+fd(x.due):'renewal is coming up')+'. We would love to have you continue.')); }
   function rtSum(r){ var ms=members(), R=ms.map(function(m){ return ren(m.id); }), n=function(f){ return R.filter(f).length; };
     var done=n(function(x){ return x.s==='Renewed'; }), lost=n(lapsed), will=n(function(x){ return x.s==='Will Renew'; }), paid=n(function(x){ return x.fee==='Paid'; }), rate=done+lost?Math.round(done/(done+lost)*100):0;
     var c=card(el('b','','Renewal Rate: '+(done+lost?rate+'%':'Nothing Renewed Or Lapsed Yet')),bar('Renewed',done,ms.length),bar('Will Renew',will,ms.length),bar('Lapsed',lost,ms.length),bar('Fees Paid',paid,ms.length));
@@ -274,6 +279,7 @@ window.Trackers=function(H){
     var c=card(bar('Members Met',n,rest.length)); rest.forEach(function(x){ c.append(row(who(x.n),met[x.id]?pill('G','Met'):pill('N','Pending'))); });
     add(r,head('Who Has Met Whom'),pick,c,share('One-To-Ones Of '+m.n,rest.map(function(x){ return [x.n,met[x.id]?'Met':'Pending']; }))); }
 
+  var RG=window.RenList?window.RenList({H:H,S:S,el:el,add:add,btn:btn,card:card,line:line,head:head,row:row,pill:pill,field:field,input:input,select:select,fd:fd,iso:iso,pdate:pdate,today:today,ten:ten,full:full,tap:tap,save:save,members:members,sheet:sheet,go:go,chapter:pickSheet,redraw:function(){ if(live()&&!typing()&&!document.querySelector('dialog[open]')) draw(); }}):null;
   var VIEWS={gt:[gtHome,gtTeams,gtVisitors,gtSum],rt:[rtHome,rtDue,rtFollow,rtSum],gg:[ggHome,ggCard,ggPlan,ggSum],dn:[dnHome,dnPlan,dnGains,dnSum]};
   function draw(){ var r=S.root; if(!r||!r.isConnected) return; css(); var y=window.scrollY; r.textContent=''; r.className='tk';
     if(S.err) r.append(card(line(S.err),btn('Try Again',function(){ S.err=''; S.loaded=''; S.sheets=null; open(); })));
@@ -282,6 +288,7 @@ window.Trackers=function(H){
     add(r,chapters());
     if(S.loaded!==S.sid){ if(!S.err) r.append(card(line('Loading...'))); return; }
     if(!members().length){ r.append(card(el('b','','No Members Yet'),line('Add members to this chapter in Attendance Tracker.'))); formsBelow(r); return; }
+    if(S.app==='rt'&&RG){ if(RG.checking()&&S.tab.rt===0){ RG.check(r); window.scrollTo(0,y); return; } RG.load(); }
     VIEWS[S.app][S.tab[S.app]](r); window.scrollTo(0,y); }
 
   return { redraw:function(){ if(live()&&!typing()&&!document.querySelector('dialog[open]')) draw(); },
