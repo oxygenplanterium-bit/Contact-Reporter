@@ -127,7 +127,7 @@ window.AccessScreen=function(H){
     var rest=only?D.people.filter(function(p){ return !has[p.id]; }):[], take={}; keys.forEach(function(k){ if(S.want[k]>0) take[k]=0; });
     var list=keys.map(function(k){ return keyName(k)+': '+word(k,S.want[k]); }).join('\n');
     if(S.mode==='all'&&!window.confirm('This changes access for EVERYONE ('+ps.length+' people):\n\n'+list+'\n\nSave?')) return;
-    if(only&&rest.length&&Object.keys(take).length&&!window.confirm('Only For Them: '+rest.length+' other people will lose:\n\n'+Object.keys(take).map(keyName).join('\n')+'\n\nSave?')) return;
+    if(only&&rest.length&&Object.keys(take).length&&!window.confirm('Only For Them: '+rest.length+' other people will lose access. Their names are listed in red above Save Access.\n\nSave?')) return;
     var changes=ps.map(function(p){ return change(p,S.want); }).concat(rest.map(function(p){ return change(p,take); }));
     var d=H.pdef(), to={u:{},x:{}}, from={u:{},x:{}}, prosN=0;
     var pd=function(m,id,val){ var cur=d[m]&&d[m][id]?true:null; if(cur!==val){ to[m][id]=val; from[m][id]=cur; prosN++; } };
@@ -163,7 +163,7 @@ window.AccessScreen=function(H){
       ch.forEach(one); if(!ch.length) a.append(small('No chapters yet.'));
     }
     if(S.mode==='ppl'){
-      var s=el('input','width:100%;min-height:44px;margin:0;border-radius:10px;border:2px solid #1F4D36;padding:0 10px;background:#ffffff;color:#13231A;font:700 14px system-ui,sans-serif'); s.type='search'; s.placeholder='Search Name'; s.value=S.q; s.setAttribute('value',S.q); s.setAttribute('aria-label','Search name');
+      var s=el('input','width:100%;min-height:44px;margin:0;border-radius:10px;border:2px solid #1F4D36;padding:0 10px;background:#ffffff;color:#13231A;font:700 16px system-ui,sans-serif'); s.type='search'; s.placeholder='Search Name'; s.value=S.q; s.setAttribute('value',S.q); s.setAttribute('aria-label','Search name');
       var list=el('div','max-height:260px;overflow-y:auto;display:flex;flex-direction:column;-webkit-overflow-scrolling:touch'); list.setAttribute('data-list','1');
       var fill=function(){ list.textContent=''; var q=S.q.toLowerCase();
         D.people.map(function(p){ return {p:p,n:nameOf(p)}; }).sort(byName).filter(function(x){ return x.n.toLowerCase().indexOf(q)>=0; }).forEach(function(x){ list.append(tick(x.n,!!S.ppl[x.p.id],function(v){ if(v) S.ppl[x.p.id]=1; else delete S.ppl[x.p.id]; })); });
@@ -185,12 +185,24 @@ window.AccessScreen=function(H){
     });
     return b;
   }
+  function plist(title,ps,red){
+    var d=el('div','border:2px solid '+(red?'#c0392b':PRIME)+';border-radius:12px;padding:6px 10px;max-height:230px;overflow-y:auto;-webkit-overflow-scrolling:touch'); d.setAttribute('data-plist',red?'lose':'get');
+    d.append(el('b','display:block;padding:4px 0;font-size:13px;color:var(--ink,#111)',title+' ('+ps.length+')'));
+    ps.map(nameOf).sort(function(a,b){ return a.localeCompare(b); }).forEach(function(n,i){ d.append(el('div','border-top:1px solid var(--line,#ccc);padding:7px 0;font-size:13px;font-weight:700;color:var(--ink,#111)',(i+1)+'. '+n)); });
+    return d;
+  }
   function saveCard(ps){
     var c=card('3. Check And Save'), keys=Object.keys(S.want);
     if(S.mode!=='all') c.append(tick('Only For Them',S.only,function(v){ S.only=v; },'Also switches the View and Edit choices above to Off for everyone else'));
     c.append(el('b','font-size:13px;color:var(--ink,#111)','Who: '+whoText(ps)));
     if(!keys.length) c.append(small('Choose Off, View or Edit for at least one app or feature.'));
     keys.forEach(function(k){ c.append(el('div','font-size:13px;color:var(--ink,#111)',keyName(k)+': '+word(k,S.want[k]))); });
+    c.append(plist('Will Get These Choices',ps));
+    if(S.only&&S.mode!=='all'){
+      var has={}; ps.forEach(function(p){ has[p.id]=1; });
+      var rest=D.people.filter(function(p){ return !has[p.id]; }), lost=keys.filter(function(k){ return S.want[k]>0; });
+      if(rest.length&&lost.length) c.append(el('b','font-size:13px;color:var(--ink,#111)','These People Will Lose: '+lost.map(keyName).join(', ')),plist('Will Lose Access',rest,true));
+    }
     var can=keys.length>0&&!S.busy, s=pill('Save Access',true,save,'width:100%;min-height:50px;font-size:15px;opacity:'+(can?1:.4)); s.disabled=!can; c.append(s);
     return c;
   }
@@ -267,7 +279,7 @@ window.AccessScreen=function(H){
     }
     wrap.append(remCard(),el('div','font-size:12px;opacity:.75;color:var(--ink,#111)','Owner always has full access. Nothing changes until you tap Save Access.'));
     /* swap in one step and only when something differs, so the page never shrinks and the scroll stays put */
-    var old=root.firstChild, was=old&&old.querySelector('[data-list]'), top0=was?was.scrollTop:0; if(!old||old.outerHTML!==wrap.outerHTML){ root.replaceChildren(wrap); var is=wrap.querySelector('[data-list]'); if(is) is.scrollTop=top0; }
+    var old=root.firstChild, was=old&&old.querySelector('[data-list]'), top0=was?was.scrollTop:0, at={}; if(old) old.querySelectorAll('[data-plist]').forEach(function(x){ at[x.getAttribute('data-plist')]=x.scrollTop; }); if(!old||old.outerHTML!==wrap.outerHTML){ root.replaceChildren(wrap); var is=wrap.querySelector('[data-list]'); if(is) is.scrollTop=top0; wrap.querySelectorAll('[data-plist]').forEach(function(x){ x.scrollTop=at[x.getAttribute('data-plist')]||0; }); }
   }
   return { mount:function(r){ root=r; draw(); }, refresh:draw };
 };
