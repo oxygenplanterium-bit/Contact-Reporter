@@ -22,7 +22,7 @@ var qEls=[],tmr=0;
 FORMS.push({id:'rr1',code:'RR 1',title:'President\u2019s Interview',region:'BNI Hubli Dharwad Belgaum Region',note:'(President to interview the new member \u2013 within 30 days of induction)',top:RR1_TOP,rows:[[0],[1,2],[3,4]],sec:RR1_SEC});
 
 var RR2_AREA=function(id,t){return {t:t,f:[[id,t,'area']]}};
-var RR2_RATE=['I understand how to use the BNI Wallet/kit','I have understood the content of the MSP Training','I understand the policies and procedures as mentioned in the documentation','I am satisfied with my 30 sec presentation','I have logged in and know how to use my BNI Connect account','I have business cards of all my fellow members in my wallet'].map(function(t,i){return {t:t,f:[['r'+(i+1),t,'rate']]}});
+var RR2_RATE=['I understand how to use the BNI Wallet/kit','I have understood the content of the MSP Training','I understand the policies and procedures as mentioned in the documentation','I am satisfied with my 30 sec presentation','I have logged in and know how to use my BNI Connect account','I have business cards of all my fellow members in my wallet'].map(function(t,i){return {t:t,f:[['r'+(i+1),t,'pick',['1','2','3','4','5']]]}});
 FORMS.push({id:'rr2',code:'RR 2',title:'Chapter Impact',region:'BNI Hubli Dharwad Belgaum Region',note:'(Mentor Coordinator to interact with the new member \u2013 within 60 days of induction)',top:FORMS[0].top,rows:FORMS[0].rows,sec:[
  {h:'To Be Filled By The Interviewee (New Member)',n:'On a scale of 1-5 rate your understanding in the following areas, where 1 is very poor and 5 is excellent.',q:RR2_RATE},
  {h:'New Member To Be Interviewed By The Mentor Coordinator',n:'All answers to be filled by the interviewer only',restart:true,q:[
@@ -40,6 +40,71 @@ FORMS.push({id:'rr2',code:'RR 2',title:'Chapter Impact',region:'BNI Hubli Dharwa
   RR2_AREA('a12','Is he happy with the number of people who have done 1 \u2013 2 \u2013 1\u2019s with him/her?'),
   RR2_AREA('a13','Targets for member if he/she is non-performing'),
   RR2_AREA('a14','Give feedback what he/she is good at and what he/she has to improve.')]}]});
+
+/* RR 3 to RR 7 and RM 4 to RM 7 */
+(function(){
+var REG='BNI Hubli Dharwad Belgaum Region',TOP=FORMS[0].top,ROWS=FORMS[0].rows,NOMENTOR=TOP.slice(0,4),NMROWS=[[0],[1,2],[3]],NMPDF=[[0,1,2],[3]];
+function A(id,t,tall){return {t:t,tall:!!tall,f:[[id,t,'area']]}}
+function add(id,code,title,note,sec,more){var d={id:id,code:code,title:title,region:REG,note:note,top:TOP,rows:ROWS,sec:sec};for(var k in more)d[k]=more[k];FORMS.push(d)}
+var nomentor={top:NOMENTOR,rows:NMROWS,pdfRows:NMPDF};
+
+/* RR 3 */
+var blanks=['There are ______ numbers of codes in the code of ethics.','______ number of people per profession can join a chapter.','One person can be a member in ______ no. of chapters.','As a member I am allowed ______ absences in a rolling period of ______ months.','Visitors can attend meetings up to ______ times.','In case of issue with membership the matter has to be referred to ______.','All new members must attend ______ training within ______ days of their induction.','Meeting fees is to be paid by ______ of every month or as suggested by ______.','Renewal is not ______.','Fees paid to BNI are ______.'].map(function(t,i){var k=t.split('______').length-1,f=[];for(var j=0;j<k;j++)f.push(['b'+i+'_'+j,k>1?'Blank '+(j+1):'Answer','text']);return {t:t,inline:true,col:true,f:f}});
+var tf=['It is good to reach as soon as the meeting starts.','You can promote your business in other chapter meetings.','When visiting another chapter, you can do 30 / 60 secs presentation.','You can send a substitute any number of times.','Medical leave can be taken by submitting medical documents by doctor.'].map(function(t,i){return {t:t,col:true,tf:true,f:[['tf'+i,'Answer','pick',['True','False']],['tfc'+i,'If False, State The Correct Statement','text']]}});
+add('rr3','RR 3','Progression Story','(Vice President to interact with the member \u2013 within 3 months of induction)',[
+ {h:'(1) Fill In The Blanks',n:'Q.1 and Q.2 answers to be filled by the new member (interviewee)',letters:true,q:blanks},
+ {h:'(2) True Or False',n:'If false, state the correct statement',letters:true,restart:true,q:tf,foot:'Note: This is an assessment sheet to indicate a member\u2019s understanding of BNI. It in itself is not all encompassing but serves to probe the understanding of some of the key elements of the membership policies. It is for the mentor of this member to ascertain what additional information or training needs to be provided to the new member.'},
+ {h:'Interview By The Vice President',n:'Q.3 onwards the Vice President needs to conduct the interview',start:3,q:[
+  {t:'The member\u2019s understanding of BNI Policies is',f:[['c3','Understanding','pick',['Fair','Good','Excellent']]]},
+  {t:'The member understands the various roles played in the chapter and has volunteered for or has given name for ______ position.',inline:true,col:true,f:[['c4','Position','text']]},
+  A('c5','What did you understand by \u2018GIVERS GAIN\u2019?'),
+  A('c6','Position of the Member on Traffic Lights'),
+  A('c7','Acknowledgements and appreciations given so far to the new member'),
+  A('c8','Is he happy with the number of people who have done 1 \u2013 2 \u2013 1\u2019s with him/her?'),
+  A('c9','Is there a specific result / referral he/she is looking for since he has joined BNI?'),
+  A('c10','Is he/she enjoying BNI?')]}]);
+
+/* RR 4 and RM 4 */
+function adapt(who){return [{h:'New Member (Interviewee) To Be Interviewed By The '+who,n:'All answers to be filled by the interviewer only',q:[
+ A('d1','Position of the member on Traffic Lights'),A('d2','Any Challenges / Concerns stated by the member.'),A('d3','Ambassadors\u2019 assessment of the member (Strength / Challenges)'),
+ A('d4','In 2 to 3 points give us the top reasons on how BNI is proving to be beneficial to you?'),A('d5','BNI training are designed to help you maximise your benefit from BNI. Do you like participating in them?'),
+ A('d6','Were the trainings relevant? Have you put any of the inputs into practice?'),A('d7','Traffic Lights and PALMS report of last 6 months\u2019 analysis - performance/participation etc.'),
+ A('d8','Give feedback what he/she is good at and what he/she has to improve.')]}]}
+var N4='(Growth Ambassador to interact with the member \u2013 within 4 months of induction)';
+/* RR 5 and RM 5 */
+function strength(){return [{h:'New Member (Interviewee) To Be Interviewed By The Member Engagement Specialist',n:'All answers to be filled by the interviewer only',q:[
+ A('e1','What is it that you expect from BNI?'),A('e2','Any Challenges / Concerns stated by the member.'),A('e3','Position of the Member on Traffic Lights'),A('e4','Is he/she enjoying BNI?'),
+ A('e5','Traffic Lights and PALMS report of last one-year analysis \u2013 performance/participation etc.'),A('e6','Any one suggestion they would have for the chapter'),A('e7','Would they like to visit another chapter as an observer?'),
+ A('e8','What role would they like to play in the chapter?'),A('e9','How effective have they been in getting business from other chapters?'),A('e10','Is there anyone they would like to connect with for a 1-2-1 in the region?')]}]}
+var N5='(Member Engagement Specialist to interact with the member \u2013 within 7 months from induction)';
+/* RR 6 and RM 6 */
+var NUM=['0','1','2','3','4','5'];
+var evals=['I speak clearly and confidently about my business','I have a deeper understanding of many businesses','I feel I am better connected with local business owners','My sphere of influence has grown','I can easily gain advice for my business','I am comfortable at networking functions','I feel I have a team of people helping me in business','I have additional resources to share with my clients','I have strong friendships','I have strong leadership qualities','I have strong presentation skills','I have a quality of referrals coming to my business','I have high quality referrals coming to my business','I am able to ask specifically for the type of new clients I desire','I enjoy helping others succeed in their business','My overall business revenue is high'].map(function(t,i){return {t:t,col:true,f:[['eb'+i,'Before BNI','pick',NUM],['en'+i,'Now','pick',NUM]]}});
+function rateq(id,t,o){return {t:t,f:[[id,t,'pick',o]]}}
+function feedback(){return [
+ {h:'[A] Value Of Your BNI Membership',n:'Evaluate from before you joined BNI to now. Scale 0 to 5: 0 is the lowest and 5 is the highest.',ba:true,q:evals},
+ {h:'[B] Request You To Rate The Following',restart:true,q:[rateq('g1','Your BNI Experience',['OK','Good','Fantastic','Awesome']),rateq('g2','Your participation in Chapter',['Could Improve','OK','Active','Excellent']),rateq('g3','Your desire to Renew Membership',['Maybe','Likely','Yes','Most Certain']),rateq('g4','Your recommending BNI to others',['Maybe','Likely','Yes','Most Certain'])]},
+ {h:'[C] Your Suggestion',nonum:true,q:[A('h1','Please indicate one action if taken by you or BNI can make a huge positive difference to the BNI experience.',true),rateq('h2','Can we share your feedback?',['Yes','No'])]}]}
+function fb(id,code){add(id,code,'BNI Experience Feedback Form','(On completion of 8 months of membership)',feedback(),{region:'BNI Hubli Dharwad Belgaum',member:true})}
+/* RR 7 and RM 7 */
+function goals(second){return [{h:'New Member (Interviewee) To Be Interviewed By The Growth D.C',n:'All answers to be filled by the interviewer only',q:[
+ A('k1','Tell me about 3 positive highlights of your BNI journey so far?'),A('k2',second),A('k3','What is your business goal for the next year (next 12 months)?'),A('k4','What percentage of it should you want to generate from BNI?'),
+ A('k5','What strategies or tools you would use to achieve it?'),A('k6','What scheduling changes you need to do to achieve your goals?'),A('k7','Your 3 commitments towards your BNI Chapter in the next 12 months'),A('k8','Your commitments to yourself in the next 12 months')]}]}
+var N7='(Growth D.C. to interact with the member \u2013 within 9 months from induction)';
+
+add('rr4','RR 4','Adaptation Status',N4,adapt('Growth Ambassador'),nomentor);
+add('rr5','RR 5','Strength Assessment',N5,strength());
+fb('rr6','RR 6');
+add('rr7','RR 7','Goal Setting',N7,goals('What is the one thing you learnt new in these 9 months?'));
+add('rm4','RM 4','Adaptation Status',N4,adapt('Growth Ambassador'),nomentor);
+add('rm5','RM 5','Strength Assessment',N5,strength(),nomentor);
+fb('rm6','RM 6');
+add('rm7','RM 7','Goal Setting',N7,goals('What is the one thing you learnt new in your BNI journey so far?'),nomentor);
+})();
+
+/* the name of each form: shown on the Forms card, at the foot of every page and as the PDF file name */
+var WHO={rr1:'President',rr2:'Mentor Coordinator',rr3:'Vice President',rr4:'Growth Ambassador',rr5:'MES Coordinator',rr6:'Renewal Coordinator',rr7:'Growth DC',rm4:'Growth Ambassador',rm5:'MES Coordinator',rm6:'Renewal Coordinator',rm7:'Growth DC'};
+FORMS.forEach(function(f){f.code=f.code.replace(' ','-');f.name=f.code+' ('+WHO[f.id]+' With Members)'});
 
 function open(id,host){
  var DEF=FORMS.filter(function(f){return f.id===id})[0]; if(!DEF) return;
@@ -64,7 +129,11 @@ function open(id,host){
  var act=el('div','c'),msg=el('div','m'),prev=el('div'); msg.id='msg'; msg.setAttribute('aria-live','polite'); prev.id='prev';
  act.append(btn('save','p','Save As PDF'),btn('share','','Share PDF'),btn('see','','Preview PDF'),btn('clr','','Clear Form'),msg,prev); main.append(act);
  var toastEl=el('div'); toastEl.id='toast'; toastEl.setAttribute('role','status'); toastEl.hidden=true; var bar=el('div'); bar.id='bar'; bar.setAttribute('aria-live','polite'); root.append(toastEl,bar);
- function rate(id,aria){var g=el('div','rate');g.setAttribute('role','group');g.setAttribute('aria-label',aria);[1,2,3,4,5].forEach(function(v){var b=btn('', D[id]===''+v?'on':'',''+v);b.setAttribute('aria-pressed',D[id]===''+v);b.onclick=function(){D[id]=D[id]===''+v?'':''+v;keep();prev.textContent='';g.querySelectorAll('button').forEach(function(o){var on=D[id]===o.textContent;o.className=on?'on':'';o.setAttribute('aria-pressed',on)});later()};g.append(b)});return g}
+ function pick(x,aria){var id=x[0],o=x[3],g=el('div','rate');g.setAttribute('role','group');g.setAttribute('aria-label',aria);var num=o[0].length<2;g.style.gridTemplateColumns='repeat('+(num||o.length<4?o.length:2)+',minmax(0,1fr))';
+  o.forEach(function(v){var b=btn('',D[id]===v?'on':'',v);b.dataset.v=v;b.setAttribute('aria-pressed',D[id]===v);b.onclick=function(){D[id]=D[id]===v?'':v;keep();prev.textContent='';g.querySelectorAll('button').forEach(function(z){var on=D[id]===z.dataset.v;z.className=on?'on':'';z.setAttribute('aria-pressed',on)});total();later()};g.append(b)});return g}
+ var tots=[];
+ function sum(sec,i){var n=0;sec.q.forEach(function(q){n+=Number(D[q.f[i][0]]||0)});return n}
+ function total(){tots.forEach(function(t){t[1].textContent='Total Points \u2013 Before BNI: '+sum(t[0],0)+'  |  Now: '+sum(t[0],1)})}
  function keep(){try{localStorage.setItem(KEY,JSON.stringify(D))}catch(e){}}
  function grow(t){t.style.height='auto';t.style.height=Math.max(84,t.scrollHeight+4)+'px'}
  function field(x,aria){var e=el(x[2]==='area'?'textarea':'input');if(x[2]!=='area'){e.type=x[2]==='num'?'text':x[2];if(x[2]==='num')e.inputMode='numeric'}e.id=x[0];var dated=x[2]==='date';e.value=D[x[0]]?(dated?D[x[0]]:titleCase(D[x[0]])):'';if(!dated)e.setAttribute('autocapitalize','words');if(aria)e.setAttribute('aria-label',aria);
@@ -87,17 +156,20 @@ function micWrap(f,name){var w=el('div','mw'),b=el('button','mic');b.type='butto
 function lab(x){var f=field(x);if(x[2]==='date'){var l=el('label',null,x[1]);l.append(f);return l}var d=el('div','lb'),t=el('label',null,x[1]);t.htmlFor=x[0];d.append(t,micWrap(f,x[1]));return d}
 
  var c=el('div','c'); DEF.rows.forEach(function(r){ if(r.length===1){c.append(lab(TOP[r[0]]));return} var g=el('div','two'); r.forEach(function(i){g.append(lab(TOP[i]))}); c.append(g) }); F.append(c);
-var no=0;SEC.forEach(function(s){if(s.restart)no=0;var c=el('div','c');c.append(el('h2',null,s.h));if(s.n)c.append(el('div','m',s.n));
- s.q.forEach(function(q){no++;var w=el('div','q'),h=el('div','num');qEls.push(w);h.append(el('b',null,no+'.'),el('span',null,q.t));w.append(h);
-  if(q.f[0][2]==='rate')w.append(rate(q.f[0][0],q.t));else if(q.f[0][2]==='area')w.append(micWrap(field(q.f[0],q.t),q.t));else{var g=el('div',q.stack||q.col?'q':'two');q.f.forEach(function(x){var l=lab(x);if(q.wide===x[0])l.style.gridColumn='1/-1';g.append(l)});w.append(g)}c.append(w)});F.append(c)});
-var sc=el('div','c');sc.append(lab(['iv','Name of the Interviewer','text']));var sl=el('div','q');sl.append(el('span',null,'Signature (sign with your finger)'));var cv=el('canvas');cv.id='sig';cv.width=900;cv.height=240;cv.setAttribute('aria-label','Signature box');
+var no=0;SEC.forEach(function(s){if(s.restart)no=0;if(s.start)no=s.start-1;var c=el('div','c');if(s.h)c.append(el('h2',null,s.h));if(s.n)c.append(el('div','m',s.n));
+ s.q.forEach(function(q){no++;var w=el('div','q'),h=el('div','num');qEls.push(w);h.append(el('b',null,s.nonum?'\u2022':s.letters?String.fromCharCode(96+no)+')':no+'.'),el('span',null,q.t));w.append(h);
+  var one=q.f.length===1&&!q.inline;
+  if(one&&q.f[0][2]==='pick')w.append(pick(q.f[0],q.t));else if(one&&q.f[0][2]==='area')w.append(micWrap(field(q.f[0],q.t),q.t));
+  else{var g=el('div',q.stack||q.col?'q':'two');q.f.forEach(function(x){var l;if(x[2]==='pick'){l=el('div','lb');l.append(el('span',null,x[1]),pick(x,q.t+' '+x[1]))}else{l=lab(x);if(q.wide===x[0])l.style.gridColumn='1/-1'}g.append(l)});w.append(g)}c.append(w)});
+ if(s.ba){var t=el('div','num');var tt=el('b');t.append(tt);tots.push([s,tt]);c.append(t)}if(s.foot)c.append(el('div','m',s.foot));F.append(c)});total();
+var sc=el('div','c');if(!DEF.member)sc.append(lab(['iv','Name of the Interviewer','text']));var sl=el('div','q');sl.append(el('span',null,(DEF.member?'Member Signature':'Signature')+' (sign with your finger)'));var cv=el('canvas');cv.id='sig';cv.width=900;cv.height=240;cv.setAttribute('aria-label','Signature box');
 var clrS=el('button',null,'Clear Signature');clrS.type='button';sl.append(cv,clrS);sc.append(sl);F.append(sc);
 var cx=cv.getContext('2d'),down=false,last=null,signed=false;
 function pos(e){var r=cv.getBoundingClientRect();return[(e.clientX-r.left)*cv.width/r.width,(e.clientY-r.top)*cv.height/r.height]}
 cv.onpointerdown=function(e){e.preventDefault();down=true;last=pos(e);cv.setPointerCapture(e.pointerId)};
 cv.onpointermove=function(e){if(!down)return;var p=pos(e);cx.strokeStyle='#0B1F5C';cx.lineWidth=4;cx.lineCap='round';cx.beginPath();cx.moveTo(last[0],last[1]);cx.lineTo(p[0],p[1]);cx.stroke();last=p;signed=true};
 cv.onpointerup=cv.onpointercancel=function(){if(down&&signed){D.sig=cv.toDataURL('image/png');keep();prev.textContent='';later()}down=false};
-function mark(a,b,total){var d=el('div','pb');d.append(el('span',null,DEF.code+' – '+DEF.title+' • Page '+a+' of '+total));if(b)d.append(el('span',null,'Page break • Page '+b+' starts'));return d}
+function mark(a,b,total){var d=el('div','pb');d.append(el('span',null,DEF.name+' • Page '+a+' of '+total));if(b)d.append(el('span',null,'Page break • Page '+b+' starts'));return d}
 function paginate(){var P=build(),n=P.length,pg=1;sh.querySelectorAll('.pb').forEach(function(e){e.remove()});
  P.starts.forEach(function(id){if(id.slice(-1)==='+'){pg++;return}var t=id==='sign'?sc:qEls[+id.slice(1)-1];if(!t)return;var card=t.parentNode;if(id!=='sign'&&card.querySelector('.q')===t){t=card;card=F}card.insertBefore(mark(pg,pg+1,n),t);pg++});
  sc.append(mark(n,0,n));bar.textContent=n>3?'Answers are too long for 3 pages: the PDF is '+n+' pages':'This form is '+n+(n===1?' page':' pages')+' as an A4 PDF'}
@@ -130,18 +202,32 @@ function pages(){var P=[],x,y,dry=false,pend=null,starts=[];
  font(30,true);x.fillText(DEF.title,L,y);y+=42;
  font(23,false);x.fillStyle='#000';x.fillText(DEF.note,L,y);y+=52;
  (DEF.pdfRows||[[0,1,2],[3,4]]).forEach(function(r){ cells(r.map(function(i){return[TOP[i][1]+':',fmt(TOP[i][0])]}),50) });
- var n=0,dn=0;SEC.forEach(function(s,si){if(s.restart)dn=0;s.q.forEach(function(q,qi){n++;var num=++dn,rt=q.f[0][2]==='rate',area=q.f[0][2]==='area';block('q'+n,function(){
-   if(qi===0){y+=6;font(23,true);var hl=wrap(s.h.toUpperCase(),R-L-28),hh=hl.length*32+20;x.fillStyle='#1F4D36';x.fillRect(L,y,R-L,hh);x.fillStyle='#F4EBD0';hl.forEach(function(t,k){x.fillText(t,L+14,y+12+k*32)});y+=hh+8;if(s.n)text(s.n,21,false,'#1F4D36',0,0);y+=8}
-   font(23,false);x.fillStyle='#1F4D36';x.fillText(num+'.',L,y);
-   if(rt){font(23,false);var bw=58,bx=R-5*bw,ls=wrap(q.t,bx-L-68),hh=Math.max(46,ls.length*32+8),yy=y;x.fillStyle='#000';ls.forEach(function(t,k){x.fillText(t,L+48,yy+k*32)});[1,2,3,4,5].forEach(function(v){var on=fmt(q.f[0][0])===''+v,x0=bx+(v-1)*bw;x.fillStyle=on?'#1F4D36':'#FCF8EC';x.fillRect(x0,yy-8,bw,44);x.strokeStyle='#1F4D36';x.lineWidth=2;x.strokeRect(x0,yy-8,bw,44);font(23,true);x.fillStyle=on?'#F4EBD0':'#1F4D36';x.textAlign='center';x.fillText(''+v,x0+bw/2,yy+2);x.textAlign='left'});y+=hh+6;return}
-   text(q.t,23,false,'#000',48,4);
-   if(area){box(L+48,R-L-48,fmt(q.f[0][0]),q.tall?170:92);y+=14}
-   else if(q.stack){q.f.forEach(function(f,i){var v=fmt(f[0]);x.fillStyle='#000';font(23,false);x.fillText((i+1)+')',L+48,y+14);box(L+96,R-L-96,v,50);y+=8});y+=2}
-   else if(q.col){q.f.forEach(function(f){cells([[f[1],fmt(f[0])]],46);y-=4});y+=4}
-   else if(q.wide){cells(q.f.filter(function(f){return f[0]===q.wide}).map(function(f){return[f[1],fmt(f[0])]}),50);cells(q.f.filter(function(f){return f[0]!==q.wide}).map(function(f){return[f[1],fmt(f[0])]}),50);y+=2}
-   else{cells(q.f.map(function(f){return[f[1],fmt(f[0])]}),50);y+=2}})})});
- block('sign',function(){y+=20;cells([['Name of the Interviewer:',fmt('iv')]],50);font(21,true);x.fillStyle='#000';x.fillText('Signature:',L,y);y+=32;x.strokeStyle='#1F4D36';x.lineWidth=2;x.strokeRect(L,y,450,110);if(signed&&!dry)x.drawImage(cv,L+32,y+4,383,102);y+=118});
- P.forEach(function(c,i){x=c.getContext('2d');x.fillStyle='#1F4D36';x.fillRect(L-30,H-140,R-L+60,60);x.textBaseline='top';x.fillStyle='#F4EBD0';x.font='700 24px system-ui, Arial, sans-serif';x.fillText(DEF.code+' – '+DEF.title,L-10,H-122);x.textAlign='right';x.fillText('Page '+(i+1)+' of '+P.length,R+10,H-122);x.textAlign='left'});
+ function cell(x0,y0,w,h,t,on){x.fillStyle=on?'#1F4D36':'#FCF8EC';x.fillRect(x0,y0,w,h);x.strokeStyle='#1F4D36';x.lineWidth=2;x.strokeRect(x0,y0,w,h);font(21,true);x.fillStyle=on?'#F4EBD0':'#1F4D36';x.textAlign='center';x.fillText(t,x0+w/2,y0+h/2-11*K);x.textAlign='left'}
+ function lines(t,x0,w,y0){font(23,false);x.fillStyle='#000';var ls=wrap(t,w);ls.forEach(function(l,k){x.fillText(l,x0,y0+k*32*K)});return ls.length*32*K}
+ /* a sentence with the typed answers sitting in its blanks */
+ function filled(q){var parts=q.t.split('______'),toks=[];parts.forEach(function(p,i){p.split(' ').forEach(function(w){if(w)toks.push([w,false])});if(i<parts.length-1){var v=q.f[i]?fmt(q.f[i][0]):'';(v?v.split(/\s+/):['__________']).forEach(function(w){toks.push([w,true])})}});
+  var x0=L+48,cur=x0;toks.forEach(function(t){font(23,t[1]);var w=x.measureText(t[0]).width,sp=x.measureText(' ').width;if(/^[.,;:?]/.test(t[0])&&cur>x0)cur-=sp;if(cur+w>R&&cur>x0){cur=x0;y+=33*K}need(33*K);font(23,t[1]);x.fillStyle=t[1]?'#0B1F5C':'#000';x.fillText(t[0],cur,y);if(t[1])x.fillRect(cur,y+26*K,Math.min(w,R-cur),2);cur+=w+sp});y+=40*K}
+ function options(f){var o=f[3],v=fmt(f[0]),w=Math.min(220,(R-L-48-(o.length-1)*14)/o.length);need(52);o.forEach(function(t,i){cell(L+48+i*(w+14),y,w,44,t,v===t)});y+=56}
+ var n=0,dn=0;SEC.forEach(function(s,si){if(s.restart)dn=0;if(s.start)dn=s.start-1;s.q.forEach(function(q,qi){n++;var num=++dn,mark=s.nonum?'\u2022':s.letters?String.fromCharCode(96+num)+')':num+'.';block('q'+n,function(){
+   var f0=q.f[0],one=q.f.length===1&&!q.inline,fresh=y===TOPY;
+   if(qi===0&&s.h){y+=6;font(23,true);var hl=wrap(s.h.toUpperCase(),R-L-28),hh=hl.length*32+20;x.fillStyle='#1F4D36';x.fillRect(L,y,R-L,hh);x.fillStyle='#F4EBD0';hl.forEach(function(t,k){x.fillText(t,L+14,y+12+k*32)});y+=hh+8;if(s.n)text(s.n,21,false,'#1F4D36',0,0);y+=8}
+   if(s.ba&&(qi===0||fresh)){font(19,true);x.fillStyle='#1F4D36';x.textAlign='center';x.fillText('Before BNI',R-185,y);x.fillText('Now',R-60,y);x.textAlign='left';y+=30}
+   font(23,false);x.fillStyle='#1F4D36';x.fillText(mark,L,y);
+   if(s.ba){var th=lines(q.t,L+48,R-L-48-260,y);[0,1].forEach(function(i){cell(R-240+i*125,y-7,110,40,fmt(q.f[i][0]),false)});y+=Math.max(42,th+10);
+     if(qi===s.q.length-1){need(56);y+=6;font(23,true);x.fillStyle='#000';x.textAlign='right';x.fillText('Total Points \u2013',R-260,y);x.textAlign='left';[0,1].forEach(function(i){cell(R-240+i*125,y-8,110,44,''+sum(s,i),true)});y+=56}}
+   else if(q.inline){filled(q)}
+   else if(one&&f0[2]==='pick'&&f0[3][0]==='1'){var bw=58,bx=R-5*bw,th2=lines(q.t,L+48,bx-L-68,y);f0[3].forEach(function(v,i){cell(bx+i*bw,y-8,bw,44,v,fmt(f0[0])===v)});y+=Math.max(46,th2+8)+6}
+   else{text(q.t,23,false,'#000',48,4);
+    if(one&&f0[2]==='pick'){options(f0);y+=4}
+    else if(one&&f0[2]==='area'){box(L+48,R-L-48,fmt(f0[0]),q.tall?170:92);y+=14}
+    else if(q.tf){options(f0);var cs=fmt(q.f[1][0]);if(cs||fmt(f0[0])==='False')cells([['Correct Statement',cs]],46);y+=2}
+    else if(q.stack){q.f.forEach(function(f,i){var v=fmt(f[0]);x.fillStyle='#000';font(23,false);x.fillText((i+1)+')',L+48,y+14);box(L+96,R-L-96,v,50);y+=8});y+=2}
+    else if(q.col){q.f.forEach(function(f){cells([[f[1],fmt(f[0])]],46);y-=4});y+=4}
+    else if(q.wide){cells(q.f.filter(function(f){return f[0]===q.wide}).map(function(f){return[f[1],fmt(f[0])]}),50);cells(q.f.filter(function(f){return f[0]!==q.wide}).map(function(f){return[f[1],fmt(f[0])]}),50);y+=2}
+    else{cells(q.f.map(function(f){return[f[1],fmt(f[0])]}),50);y+=2}}
+   if(s.foot&&qi===s.q.length-1){y+=6;text(s.foot,20,false,'#1F4D36',0,8)}})})});
+ block('sign',function(){y+=20;if(!DEF.member)cells([['Name of the Interviewer:',fmt('iv')]],50);font(21,true);x.fillStyle='#000';x.fillText(DEF.member?'Member Signature:':'Signature:',L,y);y+=32;x.strokeStyle='#1F4D36';x.lineWidth=2;x.strokeRect(L,y,450,110);if(signed&&!dry)x.drawImage(cv,L+32,y+4,383,102);y+=118});
+ P.forEach(function(c,i){x=c.getContext('2d');x.fillStyle='#1F4D36';x.fillRect(L-30,H-140,R-L+60,60);x.textBaseline='top';x.fillStyle='#F4EBD0';x.font='700 24px system-ui, Arial, sans-serif';x.fillText(DEF.name,L-10,H-122);x.textAlign='right';x.fillText('Page '+(i+1)+' of '+P.length,R+10,H-122);x.textAlign='left'});
  P.starts=starts;return P}
 
  function build(){var P,ks=[1,.93,.87,.82];for(var i=0;i<ks.length;i++){K=ks[i];P=pages();if(P.length<=3)return P}K=1;return pages()}
@@ -157,18 +243,18 @@ function pages(){var P=[],x,y,dry=false,pend=null,starts=[];
   obj(p+2,'<< /Type /XObject /Subtype /Image /Width '+W+' /Height '+H+' /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length '+a.length+' >>',a)});
  var x0=len,count=3+P.length*3;push('xref\n0 '+count+'\n0000000000 65535 f \n');for(var n=1;n<count;n++)push(String(off[n]).padStart(10,'0')+' 00000 n \n');
  push('trailer\n<< /Size '+count+' /Root 1 0 R >>\nstartxref\n'+x0+'\n%%EOF');var out=new Uint8Array(len),at=0;parts.forEach(function(p){out.set(p,at);at+=p.length});return out}
- function fname(){var n=(D.name||'').replace(/[^\p{L}\p{M}\p{N} ._-]+/gu,' ').replace(/\s+/g,' ').trim().slice(0,40);return DEF.code+(n?' - '+titleCase(n):'')+'.pdf'}
+ function fname(){var n=(D.name||'').replace(/[^\p{L}\p{M}\p{N} ._-]+/gu,' ').replace(/\s+/g,' ').trim().slice(0,40);return DEF.name+(n?' - '+titleCase(n):'')+'.pdf'}
  function ready(){stopRec();if(!(D.name||'').trim()){msg.textContent='Type the Name first, so the PDF has a title.';$('name').focus();return false}return true}
  async function out(share){if(!ready())return;msg.textContent='Making the PDF...';var ok=false;try{ok=await host.save(pdf(),fname(),share)}catch(e){}msg.textContent=ok?(share?'PDF ready to share.':'PDF saved.'):'The PDF was not '+(share?'shared':'saved')+'. Tap again to retry.'}
  $('save').onclick=function(){out(false)}; $('share').onclick=function(){out(true)};
  $('see').onclick=function(){prev.textContent='';build().forEach(function(c,i){var im=el('img');im.src=c.toDataURL('image/jpeg',0.85);im.alt='PDF page '+(i+1);prev.append(im)});msg.textContent='This is how the PDF looks.'};
  var clr=$('clr');clr.onclick=function(){if(clr.textContent!=='Sure? Tap Again'){clr.textContent='Sure? Tap Again';setTimeout(function(){clr.textContent='Clear Form'},4000);return}
-  D={};keep();sh.querySelectorAll('input,textarea').forEach(function(e){e.value=''});sh.querySelectorAll('textarea').forEach(grow);sh.querySelectorAll('.rate button').forEach(function(o){o.className='';o.setAttribute('aria-pressed','false')});sigClear();later();clr.textContent='Clear Form';msg.textContent='Form cleared.'};
+  D={};keep();sh.querySelectorAll('input,textarea').forEach(function(e){e.value=''});sh.querySelectorAll('textarea').forEach(grow);sh.querySelectorAll('.rate button').forEach(function(o){o.className='';o.setAttribute('aria-pressed','false')});total();sigClear();later();clr.textContent='Clear Form';msg.textContent='Form cleared.'};
  back.onclick=function(){dlg.close()};
  dlg.addEventListener('close',function(){stopRec();clearTimeout(tmr);dlg.remove()});
  document.body.append(dlg); dlg.showModal(); dlg.scrollTop=0; if(document.activeElement&&document.activeElement.blur) document.activeElement.blur(); if(sh.activeElement) sh.activeElement.blur();
  sh.querySelectorAll('textarea').forEach(grow);
  var done=function(){ if(dlg.isConnected) paginate(); }; if(!src||LG.complete) setTimeout(done,0); else { LG.onload=done; LG.onerror=function(){ LG.hidden=true; LG.removeAttribute('src'); done(); }; }
 }
-window.RRForms={list:function(){return FORMS.map(function(f){return{id:f.id,label:titleCase(f.code+' \u2013 '+f.title)}})},open:open};
+window.RRForms={list:function(){return FORMS.map(function(f){return{id:f.id,label:f.name,group:f.code.slice(0,2)+' Forms'}})},open:open};
 })();
