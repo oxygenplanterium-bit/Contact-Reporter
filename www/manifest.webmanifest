@@ -1,6 +1,6 @@
 {
- "name": "Contact Reporter",
- "short_name": "Contact Reporter",
+ "name": "Launch Reporter",
+ "short_name": "Launch Reporter",
  "start_url": "./",
  "scope": "./",
  "display": "standalone",

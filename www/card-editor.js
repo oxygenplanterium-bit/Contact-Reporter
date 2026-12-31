@@ -4,7 +4,7 @@
 window.CardEditor=function(HOST){
 var NEU=!!HOST.neutral, mk=HOST.mk, mkIn=HOST.mkIn, fld=HOST.fld, btn=HOST.btn, dlg=HOST.dlg, openDlg=HOST.openDlg, arm=HOST.arm, cleanName=HOST.cleanName, toast=HOST.toast, rcHelp=HOST.rcHelp, waShare=HOST.waShare;
 function dcUrl(code){ try{ return new URL('card.html?c='+code,location.href).href; }catch(e){ return ''; } }
-function dcBrandNow(){ var b=HOST.brand(), l=(b&&b.l)||'icon-192.png'; return {t:(b&&b.t)||'Contact Reporter',g:'',l:l}; }
+function dcBrandNow(){ var b=HOST.brand(), l=(b&&b.l)||'icon-192.png'; return {t:(b&&b.t)||'Launch Reporter',g:'',l:l}; }
 function dcLogoAbs(l){ if(/^data:/.test(l)) return l; try{ return new URL(l,location.href).href; }catch(e){ return ''; } }
 async function dcBrandSave(old){ if(NEU) return {t:'',g:'',l:''}; var n=dcBrandNow(), hb={t:n.t,g:n.g,l:''};
   if(/^data:image\//.test(n.l)){ var k=n.l.length+':'+n.l.slice(-24); if(old&&old.k===k&&old.l){ hb.l=old.l; hb.k=k; } else { try{ var bl=await (await fetch(n.l)).blob(), u=await window.crCards.upload(bl,bl.type==='image/png'?'png':bl.type==='image/webp'?'webp':'jpg'); hb.l=u.url; hb.k=k; }catch(e){ hb.l=dcLogoAbs('icon-192.png'); } } }

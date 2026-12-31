@@ -1,6 +1,6 @@
 <!doctype html>
 <!-- (c) 2026 Oxygen Planterium. All rights reserved. Software by Chirag Dand. Copying, sharing or reselling without written permission is not allowed. -->
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#0F1713"><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-180.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Contact Reporter"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><title>Contact Reporter</title>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#0F1713"><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-180.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Launch Reporter"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><title>Launch Reporter</title>
 <script>(function(){ try{ if(localStorage.getItem('crHD')!=='0') document.documentElement.className+=' hd10'; }catch(e){} })();</script>
 <script>(function(){ var t=""; try{ t=localStorage.getItem("crTheme")||""; }catch(e){} if(t!=="light"&&t!=="dark") t=(window.matchMedia&&matchMedia("(prefers-color-scheme: light)").matches)?"light":"dark"; document.documentElement.setAttribute("data-theme",t); })();</script>
 <style>
@@ -525,7 +525,7 @@ html body #dlgRes input.prfu{width:190px;max-width:100%;height:40px;min-height:4
 #dlgRes input.prfu::-webkit-date-and-time-value{text-align:center;margin:0 auto}
 </style></head><body>
 <div class="wrap">
-  <div class="hdrbox"><div class="brand"><img src="icon-192.png" alt="" id="brandLogo"><div class="btxt"><h1 id="brandTitle">Contact Reporter</h1><p class="pmeta" id="brandTag" hidden></p></div><div class="whorow"><p class="pmeta" id="who"></p><button class="btn small" id="setBtn" type="button" aria-label="Settings" title="Settings" hidden>Settings</button><button class="btn small" id="themeBtn" type="button" aria-label="Switch dark or light mode"></button><button class="btn small" id="helpBtn" type="button" aria-label="Help for this screen">Help</button></div></div>
+  <div class="hdrbox"><div class="brand"><img src="icon-192.png" alt="" id="brandLogo"><div class="btxt"><h1 id="brandTitle">Launch Reporter</h1><p class="pmeta" id="brandTag" hidden></p></div><div class="whorow"><p class="pmeta" id="who"></p><button class="btn small" id="setBtn" type="button" aria-label="Settings" title="Settings" hidden>Settings</button><button class="btn small" id="themeBtn" type="button" aria-label="Switch dark or light mode"></button><button class="btn small" id="helpBtn" type="button" aria-label="Help for this screen">Help</button></div></div>
     <nav class="modes" aria-label="Mode" id="modes"><button class="btn" id="modeOwner" type="button" aria-pressed="false">Owner Mode</button><div id="modes2"><button class="btn" id="modeSu" type="button" aria-pressed="false">SuperUser Mode</button><button class="btn" id="modeSup" type="button" aria-pressed="false">User Mode</button></div></nav>
   <div class="aseg gap" id="seg"></div></div>
   <div class="card" id="vwCard" hidden style="padding:10px 12px"></div>
@@ -1587,7 +1587,7 @@ try{ (deskMq.addEventListener?deskMq.addEventListener('change',function(){ sig='
 /* ---------- user policy: shown once per phone before first use ---------- */
 var POLICY_V='1';
 var POLICY=[
- ['1. About This Policy','This policy explains the rules for using the Contact Reporter app ("the App"), which is provided by Oxygen Planterium ("the Owner") for business calling. By tapping "I Agree And Continue" you confirm that you have read, understood and accepted it. If you do not agree, you must not use the App.'],
+ ['1. About This Policy','This policy explains the rules for using the Launch Reporter app ("the App"), which is provided by Oxygen Planterium ("the Owner") for business calling. By tapping "I Agree And Continue" you confirm that you have read, understood and accepted it. If you do not agree, you must not use the App.'],
  ['2. Purpose Of The App','The App lets the Owner share business contacts with you, lets you call them through your phone dialer, and lets you record a short report of each call. It is for the Owner’s business work only.'],
  ['3. Contacts Given To You','The contacts shown to you belong to the Owner’s business and are confidential. Use them only for the work assigned to you. Do not copy, save to your own phone book, export, photograph, forward or share any contact, number, note or report with any other person, group or app, and do not use them for personal, commercial or other purposes.'],
  ['3A. After You Leave','When your access is removed or you stop working with the Owner, you must stop using the App and delete any contact details you hold from it. The duty to keep the contacts confidential continues after that.'],
@@ -1615,7 +1615,7 @@ function policyGate(){
   var card=mk('div','card'); card.style.cssText='width:100%;max-width:640px;flex:1 1 auto;min-height:0;display:flex;flex-direction:column;gap:10px';
   card.append(mk('h2',null,brandName()+' User Policy'), mk('p','pmeta','Please read this policy fully. You must agree to it before you can use the App on this phone.'));
   var sc=mk('div'); sc.style.cssText='flex:1 1 auto;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;display:flex;flex-direction:column;gap:10px;padding:10px;border:1px solid var(--line);border-radius:10px;background:var(--field)';
-  POLICY.forEach(function(x){ var h=mk('b',null,x[0].split('Contact Reporter').join(brandName())), t=mk('p',null,x[1].split('Contact Reporter').join(brandName())); t.style.cssText='margin:2px 0 0;text-transform:none;line-height:1.4;font-size:.92rem'; var w=mk('div'); w.append(h,t); sc.append(w); });
+  POLICY.forEach(function(x){ var h=mk('b',null,x[0].split('Launch Reporter').join(brandName())), t=mk('p',null,x[1].split('Launch Reporter').join(brandName())); t.style.cssText='margin:2px 0 0;text-transform:none;line-height:1.4;font-size:.92rem'; var w=mk('div'); w.append(h,t); sc.append(w); });
   var ck=document.createElement('input'); ck.type='checkbox'; ck.style.cssText='width:22px;height:22px;margin:0;flex:none';
   var cl=mk('label'); cl.style.cssText='display:flex;flex-direction:row;align-items:flex-start;gap:10px;margin:0;cursor:pointer'; cl.append(ck,mk('span',null,'I have read and understood this policy and I agree to follow it.'));
   var ok=mk('button','btn primary','I Agree And Continue'), no=mk('button','btn','I Do Not Agree'); ok.type=no.type='button'; ok.disabled=true; ok.style.minHeight='44px'; no.style.minHeight='40px';
@@ -1631,7 +1631,7 @@ window.__crBack=function(){
   if(!pgStack.length) return false;
   var q=pgStack.pop(); pgBack=true; sub=q.sub; capSel=q.cap; sig=''; try{ document.activeElement.blur(); }catch(e){} render(); try{ window.scrollTo(0,0); }catch(e){} return true;
 };
-function brandName(){ var b=brandOn()?settings.brand:null; return (b&&b.t)||'Contact Reporter'; }
+function brandName(){ var b=brandOn()?settings.brand:null; return (b&&b.t)||'Launch Reporter'; }
 function brandIcon(){ var b=brandOn()?settings.brand:null; return (b&&b.l)||'icon-192.png'; }
 var brandHomeSig='', brandHomeOrig=null;
 function brandHome(t,l,on){
@@ -1715,14 +1715,14 @@ function brandPdfPrep(){
   }catch(e){}
 }
 function brandOn(){ var b=settings&&settings.brand; return !!(b&&(b.all===true||accountOwner||isOwner)); }
-/* the line under the heading names the app that is open; Contact Reporter keeps the owner's own line */
+/* the line under the heading names the app that is open; Launch Reporter keeps the owner's own line */
 var brandBaseTag='';
 function tagFor(base){ try{ var k=appOf(sub); if(k==='at') return 'Attendance Tracker'; if(k==='mes') return 'Meeting Enrollment System'; if(k==='dc') return 'My Digital Card'; if(k==='aa') return 'App Access'; if(k==='soon'){ var x=SOON.filter(function(a){ return a[0]===soonApp; })[0]; if(x) return x[1]; } }catch(e){} return base; }
 function tagSync(){ try{ var tg=document.getElementById('brandTag'); if(!tg) return; var g=tagFor(brandBaseTag); if(tg.textContent===g&&tg.hidden===!g) return; tg.textContent=g; tg.hidden=!g; brandFitKey=''; brandFit(); }catch(e){} }
 function brandApply(){
   try{
     if(!settingsLoaded){ try{ if(localStorage.getItem('crBrandC')) return; }catch(e){} }
-    var b=brandOn()?settings.brand:null, t=(b&&b.t)||'Contact Reporter', g=(b&&b.g)||'', l=(b&&b.l)||'icon-192.png';
+    var b=brandOn()?settings.brand:null, t=(b&&b.t)||'Launch Reporter', g=(b&&b.g)||'', l=(b&&b.l)||'icon-192.png';
     var h=document.getElementById('brandTitle'), tg=document.getElementById('brandTag'), im=document.getElementById('brandLogo');
     try{ if(b) localStorage.setItem('crBrandC',JSON.stringify({t:t,g:g,l:l})); else if(settingsLoaded) localStorage.removeItem('crBrandC'); }catch(e){}
     if(h&&h.dataset.t!==t) brandTitleSet(h,t); brandBaseTag=g; if(tg){ var gn=tagFor(g); if(tg.textContent!==gn) tg.textContent=gn; tg.hidden=!gn; }
@@ -2204,7 +2204,7 @@ function accessHost(){
       var u=by[phone10(it[1].p)]; if(u&&has[u]) c.m[u]=1; });
     list.forEach(function(c){ c.ids=Object.keys(c.m); });
     return list; };
-  return { people:people, chapters:chapters, contacts:contacts, coordinators:coordinators, accCfg:accCfg, effFor:function(id){ var u=users[id]; return effAcc(id,u&&u.ph); }, appOn:appOn, dcOn:dcOn, dcEff:function(id){ return dcOn()&&dcEff(users[id]||{},dcCfg()); }, toast:toast,
+  return { rolePanel:H.rolePanel, people:people, chapters:chapters, contacts:contacts, coordinators:coordinators, accCfg:accCfg, effFor:function(id){ var u=users[id]; return effAcc(id,u&&u.ph); }, appOn:appOn, dcOn:dcOn, dcEff:function(id){ return dcOn()&&dcEff(users[id]||{},dcCfg()); }, toast:toast,
     /* side is 'to' for a tap and 'from' for Undo */
     write:async function(changes,side){
       var ppl={}; changes.forEach(function(c){ var o={}; Object.keys(c.ppl).forEach(function(k){ o[k]=c.ppl[k][side]; }); if(Object.keys(o).length) ppl[c.id]=(side==='from'&&!c.had)?null:o; });
@@ -2338,7 +2338,7 @@ var BNI_LOGO='/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAQDAwMDAgQDAwMEBAQFBgoGBgUFBgwICQ
 function catHead(doc,ch){ var r=BNI_RED; doc.title('BNI - Hubli Dharwad And Belgaum Region',{size:25,color:r,after:2}); doc.ctext('Proudly Announces The New Forming Chapter',{size:15,after:2}); doc.title('BNI '+chName(ch).toUpperCase(),{size:30,color:r,after:10,ul:true}); doc.starLine(); doc.gap(2); }
 function pdfHead(doc,title,withCh){
   var yTop=doc.y, lh=0; try{ lh=doc.imageTop(atob(BNI_LOGO),BNI_W,BNI_H,58,yTop); }catch(e){ lh=0; }
-  doc.text(brandName()==='Contact Reporter'?'BNI - Hubli Dharwad And Belgaum':brandName(),{size:11,bold:true,color:BNI_RED,after:1});
+  doc.text(brandName()==='Launch Reporter'?'BNI - Hubli Dharwad And Belgaum':brandName(),{size:11,bold:true,color:BNI_RED,after:1});
   doc.text(title,{size:18,bold:true,after:2,color:'0 0.4 0.15'});
   if(withCh) doc.text(chTitle(curCh),{size:11,bold:true,after:2});
   if(lh&&doc.y>yTop-lh-4) doc.y=yTop-lh-4;
@@ -2684,11 +2684,11 @@ async function abSaveFile(b){
 }
 function abRestoreDlg(){
   var r=dlg('dlgAbR'), d=r[0], b=r[1]; b.append(mk('h2',null,'Restore From Backup File'));
-  b.append(mk('p','pmeta','Choose a Contact Reporter backup file (.json). Every record in the file is written back and replaces the current copy of that record. Records not in the file stay as they are.'));
+  b.append(mk('p','pmeta','Choose a Launch Reporter backup file (.json). Every record in the file is written back and replaces the current copy of that record. Records not in the file stay as they are.'));
   var inp=document.createElement('input'); inp.type='file'; inp.accept='.json,application/json'; var er=mk('p','pmeta'); er.style.color='var(--warn)'; var go=btn('Restore Now',async function(){
     var f=inp.files&&inp.files[0]; if(!f){ er.textContent='Choose a backup file first.'; return; }
     var j; try{ j=JSON.parse(await f.text()); }catch(e){ er.textContent='This is not a valid backup file.'; return; }
-    if(!j||j.app!=='ContactReporter'||!Array.isArray(j.docs)){ er.textContent='This is not a Contact Reporter backup.'; return; }
+    if(!j||j.app!=='ContactReporter'||!Array.isArray(j.docs)){ er.textContent='This is not a Launch Reporter backup.'; return; }
     if(go.dataset.ok!==String(f.size)){ go.dataset.ok=String(f.size); go.textContent='Tap Again To Restore '+j.docs.length+' Records'; er.textContent='Backup of '+new Date(j.at).toLocaleString()+'. Tap the button again to confirm.'; return; }
     go.disabled=true; var n=0, bad=0; for(var i=0;i<j.docs.length;i++){ var x=j.docs[i]; if(!x||!/^cr\//.test(x.path)||/^cr\/online\//.test(x.path)||!x.data){ continue; } try{ await db.doc(x.path).set(x.data); n++; }catch(e){ bad++; } }
     go.disabled=false; d.close(); toast(n+' records restored'+(bad?', '+bad+' failed':''),4500);
@@ -2743,10 +2743,10 @@ function viewSetOwner(body){
 /* ---------- Share And Download Apks ---------- */
 function apkCard(body){
   var REL='https://github.com/oxygenplanterium-bit/Contact-Reporter/releases/download/', WEB='https://oxygenplanterium-bit.github.io/Contact-Reporter/';
-  var AP={cr:{n:'Contact Reporter',u:REL+'latest/ContactReporter.apk',w:WEB},dc:{n:'Digital Visiting Card',u:REL+'card-latest/DigitalVisitingCard.apk',w:WEB+'mycard.html'}};
+  var AP={cr:{n:'Launch Reporter',u:REL+'latest/ContactReporter.apk',w:WEB},dc:{n:'Digital Visiting Card',u:REL+'card-latest/DigitalVisitingCard.apk',w:WEB+'mycard.html'}};
   var go=function(u){ try{ window.open(u,'_blank','noopener'); }catch(e){ location.href=u; } };
   var share=async function(title,text,url){ if(navigator.share){ try{ await navigator.share({title:title,text:text,url:url}); return; }catch(e){ if(e&&e.name==='AbortError') return; } } waShare(text+(url?' '+url:'')); };
-  var rows=[['Contact Reporter',['cr']],['Digital Visiting Card',['dc']],['Both Apps Together',['cr','dc']]];
+  var rows=[['Launch Reporter',['cr']],['Digital Visiting Card',['dc']],['Both Apps Together',['cr','dc']]];
   [['Android App (APK)','Download and install the APK on an Android phone.','u'],['Web App','Opens in any phone browser. On iPhone use Add To Home Screen.','w']].forEach(function(sec){
     var c=mk('div','card'); c.style.cssText='display:flex;flex-direction:column;gap:8px;margin-top:10px'; c.append(mk('b',null,sec[0]),mk('p','pmeta',sec[1]));
     rows.forEach(function(r){ var ks=r[1], urls=ks.map(function(k){ return AP[k][sec[2]]; }), names=ks.map(function(k){ return AP[k].n; });
@@ -2792,7 +2792,7 @@ async function runSync(){ if(accBusy||!attSheets) return; if(!liveOk()||!navigat
 function appOn(k){ if(k==='dc') return dcOn(); var v=(accCfg().app||{})[k]; return v===undefined?true:v===true; }
 function attOk(){ attWatch(); if(accountOwner||isOwner) return true; if(!appOn('at')) return false; var a=myAcc(); if(a&&a.at<1) return false; return !!attSheets&&Object.keys(attSheets).some(function(k){ var t=attSheets[k], o=(t&&t.ob)||{}; return !!t&&(t.co===uid||o.pr===uid||o.vp===uid||o.st===uid||(t.au||[]).indexOf(uid)>=0||(t.mu||[]).indexOf(uid)>=0||(t.rd||[]).indexOf(uid)>=0); }); }
 function appOf(s){ return (s==='dc'||s==='dcs')?'dc':s==='at'?'at':s==='mes'?'mes':s==='aa'?'aa':s==='soon'?'soon':'cr'; }
-function appList(){ var ac=myAcc(), at=attOk(), ow=accountOwner||isOwner, a=[]; if(ow||(appOn('cr')&&!(ac&&ac.cr<1&&at))) a.push(['cr','Contact Reporter']); if(at) a.push(['at','Attendance Tracker']); if(mesOk()) a.push(['mes','Meeting Enrollment System']); if(dcAllowed()&&!(ac&&ac.dc<1)) a.push(['dc','My Digital Card']); if(ow) a.push(['aa','App Access']); return a; }
+function appList(){ var ac=myAcc(), at=attOk(), ow=accountOwner||isOwner, a=[]; if(ow||(appOn('cr')&&!(ac&&ac.cr<1&&at))) a.push(['cr','Launch Reporter']); if(at) a.push(['at','Attendance Tracker']); if(mesOk()) a.push(['mes','Meeting Enrollment System']); if(dcAllowed()&&!(ac&&ac.dc<1)) a.push(['dc','My Digital Card']); if(ow) a.push(['aa','App Access']); return a; }
 /* after an app is chosen the My Apps buttons leave the screen; the small arrow in the header brings them back */
 function appsSet(v){ appsOpen=v; try{ localStorage.setItem('crAppsOpen',v?'1':'0'); }catch(e){} }
 function appGo(k){ navNone=false; try{ document.activeElement.blur(); }catch(e){} appsSet(false); var sg=$('#seg'); if(sg) appsSync(sg); window.__dcPg=''; window.__atPg=''; if(k==='dc'){ dcEdit(); return; } if(k==='cr'){ if(appOf(sub)==='cr') return; sub='hm'; } else sub=k; sig=''; render(); try{ window.scrollTo(0,0); }catch(e){} }
@@ -2825,7 +2825,7 @@ function navDraw(){ var br=document.querySelector('.hdrbox'); if(!br||typeof app
   var at=sub==='hm'?'':sub==='soon'?soonApp:sub==='mes'?'mes':(sub==='at'||sub==='aa')?'at':(sub==='dc'||sub==='dcs')?'dc':'cr';
   if(at&&at!==navApp){ navApp=at; navApps=false; ar.hidden=false; }
   document.querySelector('.wrap').classList.toggle('noapp',!navApp&&approved()&&subOk()&&sub==='hm'&&started);
-  var names={cr:'Contact Reporter',at:'Attendance Tracker',mes:'MES',dc:'Digital Card'};
+  var names={cr:'Launch Reporter',at:'Attendance Tracker',mes:'MES',dc:'Digital Card'};
   var items=!(accountOwner||approved())?[]:(!navApp||navApps||sub==='aa')?appList().filter(function(a){ return names[a[0]]; }).map(function(a){ return [a[0],names[a[0]],function(){ navApp=a[0]; navApps=false; navDc=0; appGo(a[0]); navDraw(); },navApp===a[0]]; }):navSubs();
   var all=!!items.length&&(!navApp||navApps||sub==='aa');
   if(all) SOON.forEach(function(a){ if(trkLv(a[0])) items.push([a[0],a[1],function(){ soonGo(a[0]); },sub==='soon'&&soonApp===a[0]]); });
@@ -2880,7 +2880,7 @@ function viewSoon(body){ window.__atPg='trk-'+soonApp; var w=mk('div'); body.app
 function soonGo(k){ try{ document.activeElement.blur(); }catch(e){} soonApp=k; navApp=k; navApps=false; window.__dcPg=''; window.__atPg=''; trk().home(k); sub='soon'; sig=''; render(); navDraw(); try{ window.scrollTo(0,0); }catch(e){} }
 function viewMes(body){ window.__atPg='mes'; var w=mk('div'); body.append(w); if(!MESm) MESm=window.Mes(mesHost()); MESm.mount(w); }
 var MESm=null, mesSeen={}, mesAt=0;
-/* MES forms: kept in the same file library as the other PDFs under ch 'mes', so Contact Reporter's own lists never show them */
+/* MES forms: kept in the same file library as the other PDFs under ch 'mes', so Launch Reporter's own lists never show them */
 function formsRedraw(){ try{ if(sub==='mes'&&MESm&&MESm.redraw) MESm.redraw(); if(sub==='soon'&&TRKm) TRKm.redraw(); }catch(e){} }
 /* set 'mes' is the MES card; set 'rt' is the Renewal Tracker card, with its own forms and files and the same people allowed to upload */
 function mesForms(set){ set=set||'mes';
@@ -2952,10 +2952,10 @@ function dcUserCard(body){
 }
 function dcAccessDlg(){
   var r=dlg('dlgDcAcc'), d=r[0], b=r[1]; d.style.maxWidth='520px'; d.style.width='96vw'; b.append(mk('h2',null,'App Access'));
-  b.append(mk('p','pmeta','Choose what each person gets after login. Contact Reporter: the app as it is. Both: the app plus My Digital Card. Digital Card: only a separate Digital Card app with no BNI or Contact Reporter branding.'));
+  b.append(mk('p','pmeta','Choose what each person gets after login. Launch Reporter: the app as it is. Both: the app plus My Digital Card. Digital Card: only a separate Digital Card app with no BNI or Launch Reporter branding.'));
   var ln=btn('Copy Digital Card App Link',function(){ var u=''; try{ u=new URL('mycard.html',location.href).href; }catch(e){} try{ navigator.clipboard.writeText(u); toast('Link copied. Send it to Digital Card people.',4000); }catch(e){ prompt('Copy this link:',u); } },''); ln.className+=' bigbtn'; b.append(ln);
   var q=mkIn('search','Search name'); q.style.cssText='width:100%;box-sizing:border-box;margin:6px 0'; b.append(q); var w=mk('div'); w.style.cssText='display:flex;flex-direction:column;gap:6px'; b.append(w);
-  var L={cr:'Contact Reporter',both:'Both',dc:'Digital Card'};
+  var L={cr:'Launch Reporter',both:'Both',dc:'Digital Card'};
   function paint(){ w.textContent=''; var f=q.value.trim().toLowerCase(), cf=dcCfg(); okUsers().filter(function(it){ return !f||String(it[1].n||'').toLowerCase().indexOf(f)>=0; }).sort(function(a,b){ return String(a[1].n||'').localeCompare(String(b[1].n||'')); }).forEach(function(it){ var id=it[0], u=it[1], row=mk('div'); row.style.cssText='padding:8px 0;border-top:1px solid var(--line)'; row.append(mk('b',null,u.n||'No Name'),mk('div','pmeta',u.rl==='su'?'Super User':u.mn===true?'Captain':'User')); var cur=modeOf(u,cf), sg=mk('div'), xs={}, mq=Promise.resolve(); sg.style.cssText='display:flex;gap:6px;margin-top:6px'; var shw=function(){ ['cr','both','dc'].forEach(function(k){ xs[k].setAttribute('aria-pressed',cur===k); xs[k].style.outline=cur===k?'3px solid #2E8B57':'none'; }); };
     ['cr','both','dc'].forEach(function(k){ var x=btn(L[k],function(){ if(cur===k) return; var was=cur; cur=k; shw(); mq=mq.then(async function(){ if(await putDoc('cr/users/'+id,{pk:k,dc:null})){ u.pk=k; delete u.dc; toast((u.n||'Person')+': '+L[k]); } else { cur=was; shw(); } }); },''); x.style.flex='1'; x.style.fontSize='.78rem'; xs[k]=x; sg.append(x); }); shw(); row.append(sg); var parts=[['l','Layout'],['c','Colours'],['f','Fonts']], pc=(dcPerm[id]=dcPerm[id]||{ok:{l:u.dz!==false&&u.dzl!==false,c:u.dz!==false&&u.dzc!==false,f:u.dz!==false&&u.dzf!==false},q:Promise.resolve()}), sws={}, allInp=null;
     var sync=function(){ parts.forEach(function(p){ sws[p[0]].checked=!!pc.ok[p[0]]; }); allInp.checked=pc.ok.l&&pc.ok.c&&pc.ok.f; };
