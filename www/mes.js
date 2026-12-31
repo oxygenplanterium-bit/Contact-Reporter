@@ -164,24 +164,24 @@ window.Mes=function(H){
   function askName(title,start,done){ var d=el('dialog','ms-dlg'), i=el('input'), er=el('div','ms-m'); i.type='text'; i.value=start; i.maxLength=60; i.setAttribute('aria-label','File name'); i.style.cssText='min-height:44px;width:100%;box-sizing:border-box;font:inherit;text-transform:none';
     var save=btn('Save',function(){ var v=i.value.replace(/\s+/g,' ').trim(); if(!v){ er.textContent='Type a name for this file.'; return; } d.close(); done(v); },'primary'), no=btn('Cancel',function(){ d.close(); });
     d.append(card(el('b','',title),i,er,save,no)); d.style.cssText='border:0;padding:0;background:transparent;color:inherit;width:min(92vw,380px)'; d.addEventListener('close',function(){ d.remove(); }); document.body.append(d); H.openDlg(d); }
-  function forms(w){ var F=H.forms; if(!F) return; var edit=F.canEdit(), list=F.list(), c=card(el('div','rr-title','Forms')); c.classList.add('rr-forms');
+  function forms(w,F,again,swap){ F=F||H.forms; if(!F) return; var draw2=again||draw; var edit=F.canEdit(), list=F.list(), c=card(el('div','rr-title','Forms')); c.classList.add('rr-forms');
     if(edit){ var fi=el('input'); fi.type='file'; fi.accept='.docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/pdf,image/jpeg,image/png,image/webp'; fi.hidden=true;
       var up=btn(S.upBusy?'Uploading...':'Upload File',function(){ fi.value=''; fi.click(); },'primary rr-up'); up.disabled=!!S.upBusy;
       fi.onchange=function(){ var f=fi.files&&fi.files[0]; if(!f) return;
         /* a Word file replaces one of the RR or RM forms; a PDF can do that or be kept as a file; pictures are kept as files */
-        var replace=function(){ window.RRReplace.start(H,F,f,function(){ if(S.root&&S.root.isConnected&&!document.querySelector('dialog[open]')) draw(); }); };
+        var replace=function(){ window.RRReplace.start(H,F,f,function(){ if(again) again(); else if(S.root&&S.root.isConnected&&!document.querySelector('dialog[open]')) draw(); }); };
         if(/\.docx$/i.test(f.name)){ replace(); return; }
         if(!/^(application\/pdf|image\/(jpeg|png|webp))$/.test(f.type)){ H.toast('Only Word (.docx), PDF Or Picture Files Can Be Uploaded'); return; } if(f.size>20*1024*1024){ H.toast('This file is larger than 20 MB'); return; }
-        var keep=function(){ askName('Name This File',f.name.replace(/\.[^.]+$/,'').slice(0,60),async function(n){ S.upBusy=true; draw(); var ok=await F.add(n,f); S.upBusy=false; H.toast(ok?'File saved':'Could not upload. Check your internet and try again.'); draw(); }); };
+        var keep=function(){ askName('Name This File',f.name.replace(/\.[^.]+$/,'').slice(0,60),async function(n){ S.upBusy=true; draw2(); var ok=await F.add(n,f); S.upBusy=false; H.toast(ok?'File saved':'Could not upload. Check your internet and try again.'); draw2(); }); };
         if(f.type!=='application/pdf'){ keep(); return; }
         var d=el('dialog','ms ms-dlg rr-dlg'); document.body.append(d); d.addEventListener('close',function(){ d.remove(); }); H.openDlg(d);
         d.append(el('h2','','What Should This PDF Do?'),el('div','rr-mut',f.name),
-          btn('Replace An RR Or RM Form',function(){ d.close(); replace(); },'primary'),btn('Add As A File',function(){ d.close(); keep(); }),btn('Cancel',function(){ d.close(); })); };
+          btn(swap||'Replace An RR Or RM Form',function(){ d.close(); replace(); },'primary'),btn('Add As A File',function(){ d.close(); keep(); }),btn('Cancel',function(){ d.close(); })); };
       c.append(up,fi); }
     var grp='';
     F.builtIn().forEach(function(x){ if(x.group!==grp){ grp=x.group; c.append(el('b','',grp)); } c.append(btn(x.label,function(){ F.openBuiltIn(x.id); }));
       var r=F.current(x.id); if(!r) return; var row=el('div','rr-upd'); row.append(el('span','','Updated From '+r.file));
-      if(edit){ var back=btn('Restore Original',async function(){ if(back.textContent!=='Sure? Tap Again'){ back.textContent='Sure? Tap Again'; return; } back.disabled=true; if(!(await F.restore(x.id))){ back.disabled=false; H.toast('Not Saved. Check Your Internet And Try Again.'); return; } draw(); }); row.append(back); }
+      if(edit){ var back=btn('Restore Original',async function(){ if(back.textContent!=='Sure? Tap Again'){ back.textContent='Sure? Tap Again'; return; } back.disabled=true; if(!(await F.restore(x.id))){ back.disabled=false; H.toast('Not Saved. Check Your Internet And Try Again.'); return; } draw2(); }); row.append(back); }
       c.append(row); });
     w.append(c);
     list.forEach(function(x){ var meta=[x.ty==='application/pdf'?'PDF':'Image', x.sz?Math.max(1,Math.round(x.sz/1024))+' KB':'', x.at?new Date(x.at).toLocaleDateString('en-IN',{day:'numeric',month:'short',year:'numeric'}):''].filter(Boolean).join(' \u2022 ');
@@ -414,6 +414,6 @@ window.Mes=function(H){
 
   /* the four header buttons: which screens this person has, and which one is showing */
   window.MesTabs={ state:function(){ if(!S.d) return {page:S.pg.v,add:false,rep:false}; return {page:S.pg.v,add:mySids().length>0,rep:canReport()}; }, go:function(v){ go(v); } };
-  return { askPush:askPush, alerts:alerts, redraw:function(){ if(S.root&&S.root.isConnected&&!document.querySelector('dialog[open]')) draw(); }, mount:function(root){ css(); S.root=root; var u=H.uid(); if(S.u!==u){ S.u=u; S.d=null; S.draft={}; S.pg={v:'home'}; PN={state:'',asked:false}; } if(!S.d) S.d=cached(); draw(); refresh(); if(!S.d) setTimeout(function(){ if(!S.d&&!S.err){ S.slow=true; show(); } },8000);
+  return { formsCard:function(box,F,again){ css(); box.classList.add('ms'); forms(box,F,again,'Replace A Renewal Form'); }, askPush:askPush, alerts:alerts, redraw:function(){ if(S.root&&S.root.isConnected&&!document.querySelector('dialog[open]')) draw(); }, mount:function(root){ css(); S.root=root; var u=H.uid(); if(S.u!==u){ S.u=u; S.d=null; S.draft={}; S.pg={v:'home'}; PN={state:'',asked:false}; } if(!S.d) S.d=cached(); draw(); refresh(); if(!S.d) setTimeout(function(){ if(!S.d&&!S.err){ S.slow=true; show(); } },8000);
     if(!S.timer) S.timer=setInterval(function(){ if(S.root&&S.root.isConnected&&document.visibilityState==='visible') refresh(); },20000); } };
 };
