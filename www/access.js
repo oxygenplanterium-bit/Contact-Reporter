@@ -2,9 +2,9 @@
    It only writes what is chosen; nothing changes by opening it. */
 window.AccessScreen=function(H){
   var S={view:'give',mode:'',grp:{},ppl:{},want:{},exp:{},only:false,q:'',who:'',open:{},sec:{},undo:[],note:'',busy:false,rem:null,remNote:''}, root=null, remRoot=null;
-  var APPS=[['cr','Contact Reporter'],['at','Attendance Tracker'],['mes','Meeting Enrollment System'],['dc','My Digital Card'],['gt','Growth Tracker'],['rt','Renewal Tracker'],['gg','Go Green Tracker'],['dn','Dance Card']];
+  var APPS=[['cr','Launch Reporter'],['at','Attendance Tracker'],['mes','Meeting Enrollment System'],['dc','My Digital Card'],['gt','Growth Tracker'],['rt','Renewal Tracker'],['gg','Go Green Tracker'],['dn','Dance Card']];
   var TRKS=['gt','rt','gg','dn'], LIVE_APPS=['cr','at','mes','dc'].concat(TRKS), ATS=[['tw','This Week'],['hi','History'],['su','Summary'],['me','Medical']];
-  /* Contact Reporter permissions that are on or off: v = it is for seeing, e = it is for changing */
+  /* Launch Reporter permissions that are on or off: v = it is for seeing, e = it is for changing */
   var PERMS=[['cts','All Contacts','v'],['logs','All Call Logs','v'],['grp','Group Call Logs Report','v'],['sum','Daily And Weekly Summary','v'],['dash','Dashboard','v'],['rep','Download Full Report','v'],['frm','Received Forms','v'],['both','View Both Chapters','v'],
     ['cadd','Add Contacts','e'],['cimp','Import Contacts','e'],['casg','Assign Contacts','e'],['tgasg','Assign Contacts By Tag','e'],['cats','Edit Categories','e'],['pdf','Add PDF Or JPG Files','e'],['apr','Approve New Users','e'],['shts','Sheets','e']];
   var LATER={cr:['Home','Today Card','My Conversion','Contacts Conversion','Contacts','Call Log','Prospects','Activity Alerts'],
@@ -49,7 +49,7 @@ window.AccessScreen=function(H){
     return d;
   }
   var LBL=['Off','View','Edit'];
-  /* f = [key, label, choices]. Perms are Contact Reporter's on/off permissions; the rest are screens inside an app */
+  /* f = [key, label, choices]. Perms are Launch Reporter's on/off permissions; the rest are screens inside an app */
   var FEATS={ cr:PERMS.map(function(x){ return ['perm:'+x[0],x[1],x[2]==='e'?[0,2]:[0,1]]; }).concat([['pros','Add Prospect',[0,1]]]),
     at:ATS.map(function(x){ return [x[0],x[1],[0,1,2]]; }),
     mes:[['new','New Request',[0,1]],['forms','Interview Forms',[0,1]],['rep','Report',[0,1]],['list','Regional List',[0,1]]],
