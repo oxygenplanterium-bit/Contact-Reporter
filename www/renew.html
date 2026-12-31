@@ -4,7 +4,7 @@
 @media (prefers-color-scheme:dark){:root{--bg:#0F1713;--card:#1A2620;--ink:#E9F1EB;--mut:#A8BBAE;--line:#2F4237}}
 *{box-sizing:border-box}body{margin:0;font-family:system-ui,Roboto,Arial,sans-serif;background:var(--bg);color:var(--ink)}main{max-width:480px;margin:0 auto;padding:12px;display:flex;flex-direction:column;gap:10px}h1{background:#1F4D36;color:#F4EBD0;border-radius:14px;padding:14px;font-size:1.2rem;margin:0;text-align:center}
 .c{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:8px}.m{color:var(--mut);font-size:.92rem}.p{white-space:pre-wrap;font-size:.92rem}
-button{font:700 1rem system-ui,sans-serif;min-height:52px;border-radius:12px;border:2px solid #1F4D36;background:#F4EBD0;color:#1F4D36;padding:8px 10px}button.s{background:#1F4D36;color:#F4EBD0;border-color:#F4EBD0;box-shadow:0 0 0 2px #1F4D36}button:disabled{opacity:.45}
+button{font:700 1rem system-ui,sans-serif;min-height:52px;border-radius:12px;border:2px solid #1F4D36;background:#F4EBD0;color:#1F4D36;padding:8px 10px}button.s{background:#1F4D36;color:#F4EBD0;border-color:#F4EBD0;box-shadow:0 0 0 2px #1F4D36}button:disabled{opacity:.45}a.a{display:flex;align-items:center;justify-content:center;text-align:center;font-weight:700;min-height:52px;border-radius:12px;border:2px solid #1F4D36;background:#F4EBD0;color:#1F4D36;padding:8px 10px;text-decoration:none}.t{display:flex;gap:10px;align-items:center;min-height:44px;font-weight:700}.t input{width:26px;height:26px;flex:none}
 footer{font-size:.72rem;color:var(--mut);text-align:center;padding:12px}</style></head>
 <body><main id="m"><h1>BNI - HDB<br>Membership Renewal</h1><div class="c" id="s">Opening...</div></main>
 <footer>&copy; 2026 Oxygen Planterium. All Rights Reserved. Copying, Sharing Or Reselling This Software Without Written Permission Is Not Allowed.</footer>
@@ -24,20 +24,24 @@ rpc('rf_link_get',{p_token:t}).then(function(d){
   if(!d) return say('This link has closed. Please contact your Renewal Coordinator.');
   try{ var defs=JSON.parse(d.defs||'{}'); Object.keys(defs).forEach(function(k){ window.RRForms.set(k,JSON.parse(defs[k])); }); }catch(e){}
   var today=new Date(Date.now()-new Date().getTimezoneOffset()*60000).toISOString().slice(0,10), m=document.getElementById('m');
+  var need=d.need==null?['rf1','rf2','app']:String(d.need).split(','), asks=function(x){ return need.indexOf(x)>=0; }, forms=['rf1','rf2'].filter(asks), BNI='https://www.bniindia.li/Icons-hub-ma';
+  var NAMES={rf1:'Renewal Form - 1 (Assessment)',rf2:'Renewal Form - 2 (Self Appraisal)'};
   var pre={rf1:{name:d.n,chap:d.ch},rf2:{name:d.n,chap:d.ch,date:today,rdate:d.due,pay:d.pay,rmn:d.n}};
-  Object.keys(pre).forEach(function(id){ var D=read(id); Object.keys(pre[id]).forEach(function(k){ if(!D[k]) D[k]=pre[id][k]; }); try{ localStorage.setItem('crRR|'+t+'|'+id,JSON.stringify(D)); }catch(e){} });
+  forms.forEach(function(id){ var D=read(id); Object.keys(pre[id]).forEach(function(k){ if(!D[k]) D[k]=pre[id][k]; }); try{ localStorage.setItem('crRR|'+t+'|'+id,JSON.stringify(D)); }catch(e){} });
   s.textContent=''; s.append(el('b','',d.n+' \u2022 '+d.ch),el('div','m','Renewal Due '+dname(d.due)));
   var fees=el('div','c'); fees.append(el('b','','Renewal Fees'),el('div','p',d.fees||''));
-  var box=el('div','c'); box.append(el('b','','Please Fill And Sign'));
+  var box=el('div','c'); box.append(el('b','',need.join('')?'Please Complete':'Nothing Is Pending. Thank You.'));
   var send=el('button','s','Send To Renewal Coordinator'), hint=el('div','m',''), made=[];
   function filled(id){ var D=read(id); return !!(id==='rf1'?D.sig:D.rms); }
-  function refresh(){ made.forEach(function(x){ x[1].textContent=(filled(x[0])?'\u2713 ':'')+x[2]; }); var ok=filled('rf1')&&filled('rf2'); send.disabled=!ok; hint.textContent=ok?'':'Sign both forms to turn the Send button on.'; }
-  window.RRForms.list('rt').forEach(function(f){ var b=el('button','',f.label); made.push([f.id,b,f.label]); b.onclick=function(){ window.RRForms.open(f.id,host); var x=document.getElementById('dlgRR'); if(!x) return;
+  var tick=el('input'), key='crRFbni|'+t; tick.type='checkbox'; try{ tick.checked=localStorage.getItem(key)==='1'; }catch(e){}
+  function refresh(){ made.forEach(function(x){ x[1].textContent=(filled(x[0])?'\u2713 ':'')+x[2]; }); var ok=forms.every(filled)&&(!asks('app')||tick.checked); send.disabled=!ok; hint.textContent=ok?'':'Sign the forms'+(asks('app')?' and tick the online form':'')+' to turn the Send button on.'; }
+  window.RRForms.list('rt').filter(function(f){ return asks(f.id); }).forEach(function(f){ var label=NAMES[f.id]||f.label, b=el('button','',label); made.push([f.id,b,label]); b.onclick=function(){ window.RRForms.open(f.id,host); var x=document.getElementById('dlgRR'); if(!x) return;
       /* the committee and the DC fill their own parts later, on the coordinator's phone */
       var sh=x.firstChild.shadowRoot; Array.prototype.forEach.call(sh.querySelectorAll('.c'),function(c){ var h=c.querySelector('h2'); if(h&&/committee use|by dc/i.test(h.textContent)) c.hidden=true; });
       x.addEventListener('close',refresh); }; box.append(b); });
-  send.onclick=function(){ send.disabled=true; rpc('rf_link_send',{p_token:t,p_body:{rf1:read('rf1'),rf2:read('rf2')}}).then(function(ok){ if(!ok){ send.disabled=false; return alert('Not sent. Please contact your Renewal Coordinator.'); } hint.textContent='Sent. Thank you.'; send.textContent='\u2713 Sent'; },function(){ send.disabled=false; alert('Not sent. Check your internet and try again.'); }); };
-  m.append(fees,box,send,hint); refresh();
+  send.onclick=function(){ send.disabled=true; var one=read('rf1'); if(asks('app')) one._bni='yes'; rpc('rf_link_send',{p_token:t,p_body:{rf1:one,rf2:read('rf2')}}).then(function(ok){ if(!ok){ send.disabled=false; return alert('Not sent. Please contact your Renewal Coordinator.'); } hint.textContent='Sent. Thank you.'; send.textContent='\u2713 Sent'; },function(){ send.disabled=false; alert('Not sent. Check your internet and try again.'); }); };
+  if(asks('app')){ var a=el('a','a','BNI\u2019s Online Application Form \u2197'); a.href=BNI; a.target='_blank'; a.rel='noopener'; var lab=el('label','t'); lab.append(tick,el('span','','I Have Submitted BNI\u2019s Online Application Form')); tick.onchange=function(){ try{ localStorage.setItem(key,tick.checked?'1':''); }catch(e){} refresh(); }; box.append(a,lab); }
+  if(need.join('')){ m.append(fees,box,send,hint); refresh(); } else m.append(fees,box);
 },function(){ say('Could not open. Check your internet and try again.'); });
 </script>
 </body></html>

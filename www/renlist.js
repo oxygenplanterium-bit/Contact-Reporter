@@ -100,7 +100,11 @@
   function near(a,b){ if(Math.abs(a.length-b.length)>2) return false; var p=[],i,j; for(j=0;j<=b.length;j++) p[j]=j; for(i=1;i<=a.length;i++){ var d=p[0]; p[0]=i; for(j=1;j<=b.length;j++){ var t=p[j]; p[j]=Math.min(p[j]+1,p[j-1]+1,d+(a[i-1]===b[j-1]?0:1)); d=t; } } return p[b.length]<=2; }
   window.RegList={fromLines:fromLines,excel:excel,pdf:pdf,photo:photo};
 
-  var ITEMS=['Cheque / NEFT','Application Form','RF-2 Self Appraisal','RF-1 Assessment','System Renewal'];
+  /* in the order the list keeps them; ORDER is the order they are shown in */
+  var ITEMS=['Cheque/NEFT','BNI\u2019s Online Application Form','Renewal Form - 2 (Self Appraisal)','Renewal Form - 1 (Assessment)','System Renewal'], ORDER=[3,2,1,0,4];
+  var APP='https://www.bniindia.li/Icons-hub-ma';
+  /* a form a member sent counts only when it is signed */
+  var signed=function(f){ return { rf1:!!(f&&f.rf1&&f.rf1.sig), rf2:!!(f&&f.rf2&&f.rf2.rms) }; };
   /* Renewing members, W.E.F. 1 April 2026: fee, GST, total */
   var FEE={1:[41559,7481,49040],2:[66494,11969,78463]}, LATE=1180;
   var done=function(s){ return /^done$|years?$/i.test(s||''); };
@@ -109,17 +113,19 @@
 
   window.RenList=function(C){
     var H=C.H, S=C.S, el=C.el, add=C.add, btn=C.btn, card=C.card, line=C.line, head=C.head, row=C.row, fd=C.fd;
-    var reading=false, page=null, subs={}, links={}, loaded='', ready=false, kind='remind', filter='pending', busy=false;
+    var reading=false, page=null, subs={}, links={}, loaded='', ready=false, edit=null, kind='remind', filter='pending', busy=false;
     function css(){ if(document.getElementById('rgCss')) return; var s=el('style'); s.id='rgCss';
       s.textContent='html body .tk .btn.rg-up.small{display:block;width:calc(100% - 24px);margin:2px 12px!important;min-height:52px!important;font-size:1rem!important;font-weight:700!important;border-radius:14px!important;box-sizing:border-box;background:#1F4D36!important;color:#F4EBD0!important;border:2px solid #F4EBD0!important;box-shadow:0 0 0 2px #1F4D36!important}'
       +'.rg-chips{display:flex;flex-wrap:wrap;gap:6px}.tk button.rg-chip{border:0;border-radius:999px;min-height:40px;padding:4px 12px;font:700 .8rem system-ui,sans-serif;cursor:pointer}html body .tk button.rg-chip.rg-G{background:#CFEBD6!important;color:#14502B!important}html body .tk button.rg-chip.rg-R{background:#F9D5D5!important;color:#8A1015!important}html body .tk button.rg-chip.rg-A{background:#FFE9B0!important;color:#6B4700!important}'
-      +'.rg-bub{white-space:pre-wrap;background:#dcf8c6;color:#14251b;border-radius:10px;padding:10px 12px;font-size:.85rem;overflow-wrap:anywhere;text-transform:none!important}.rg-bub,.rg-bub *{text-transform:none!important}.rg-pre{white-space:pre-wrap;font-size:.85rem;overflow-wrap:anywhere}';
+      +'.rg-bub{white-space:pre-wrap;background:#dcf8c6;color:#14251b;border-radius:10px;padding:10px 12px;font-size:.85rem;overflow-wrap:anywhere;text-transform:none!important}.rg-bub,.rg-bub *{text-transform:none!important}.rg-pre{white-space:pre-wrap;font-size:.85rem;overflow-wrap:anywhere}'
+      +'.rg-box{position:relative}.rg-box div.rg-bub{padding-top:50px}html body .tk .rg-box .btn.rg-pen.small{position:absolute;top:6px;right:6px;width:auto!important;margin:0!important;min-height:38px!important;border-radius:999px!important;padding:4px 14px!important;background:#1F4D36!important;color:#F4EBD0!important;border:2px solid #F4EBD0!important}'
+      +'.tk textarea.rg-bub{display:block;width:100%;box-sizing:border-box;min-height:260px;border:3px solid #1F4D36;font:.95rem/1.4 system-ui,sans-serif;background:#dcf8c6!important;color:#14251b!important;resize:vertical}';
       document.head.append(s); }
     function main(){ return S.trk.main||{}; }
     function rec(id){ return ((main().ren||{})[id])||{}; }
     function got(id){ var best=null; Object.keys(subs).forEach(function(t){ var x=subs[t]; if(x&&x.sid===S.sid&&x.mid===id&&(!best||x.at>best.at)) best=Object.assign({token:t},x); }); return best; }
-    function states(id){ var g=rec(id).rg; if(!g) return null; var s=String(g.s||'').split('|'), f=got(id); return ITEMS.map(function(t,i){ return (f&&(i===2||i===3)&&!done(s[i]))?'DONE':(s[i]||'NR'); }); }
-    function pending(id){ var s=states(id); return s?ITEMS.filter(function(t,i){ return !done(s[i]); }):[]; }
+    function states(id){ var g=rec(id).rg; if(!g) return null; var s=String(g.s||'').split('|'), f=got(id), has=signed(f&&f.at>(g.t||0)?f:null); return ITEMS.map(function(t,i){ return (((i===3&&has.rf1)||(i===2&&has.rf2))&&!done(s[i]))?'DONE':(s[i]||'NR'); }); }
+    function pending(id){ var s=states(id); return s?ORDER.filter(function(i){ return !done(s[i]); }).map(function(i){ return ITEMS[i]; }):[]; }
     function stage(id){ var g=rec(id).rg, t=C.today(); if(rec(id).s==='Renewed'||!pending(id).length) return ['G','Complete'];
       if(t>g.last) return ['R','Deadline Passed']; if(t>=g.lf&&t<=g.lt) return ['R','Late Fee Now']; if(t>g.lt) return ['R','Late Fee Applies']; if(t>g.pay) return ['A','Fees Overdue']; return ['N','Pay By '+fd(g.pay).replace(/ \d{4}$/,'')]; }
     function listed(){ return C.members().filter(function(m){ return rec(m.id).rg; }).sort(function(a,b){ return rec(a.id).rg.due.localeCompare(rec(b.id).rg.due); }); }
@@ -127,11 +133,39 @@
     function coord(){ if(main().rcn) return main().rcn; var sh=C.sheet(), out=[]; (Array.isArray(sh.rl)?sh.rl:[]).forEach(function(r){ if(r.k==='rn') (r.m||[]).forEach(function(p){ if(p.n) out.push(p.n); }); }); return out.join(', '); }
     function feeLines(id){ var g=rec(id).rg, late=C.today()>=g.lf?LATE:0, two=/2 years?/i.test(String(g.s).split('|')[0]);
       return (two?[2]:[1,2]).map(function(y){ return y+(y>1?' Years: ':' Year: ')+rs(FEE[y][2]+late)+' ('+rs(FEE[y][0])+' + GST '+rs(FEE[y][1])+(late?' + Late Fee '+rs(late):'')+')'; }).join('\n'); }
-    function message(m,k,link){ var g=rec(m.id).rg, t=C.today(), c=coord(), p=pending(m.id), first='Dear '+m.n+',\n\nYour BNI Membership Renewal Is Due On '+fd(g.due)+'.', sign='\n\nRegards,\n'+(c?c+'\n':'')+'Renewal Coordinator';
+    function need(id){ var s=states(id); return { rf1:!done(s[3]), rf2:!done(s[2]), app:!done(s[1]) }; }
+    /* the words of the message; the links are added separately so they always follow the ticks */
+    function wording(m,k){ var g=rec(m.id).rg, t=C.today(), c=coord(), p=pending(m.id), n=need(m.id), first='Dear '+m.n+',\n\nYour BNI Membership Renewal Is Due On '+fd(g.due)+'.', sign='\n\nRegards,\n'+(c?c+'\n':'')+'Renewal Coordinator';
       if(k==='fee') return first+'\n\nRenewal Fees (W.E.F. 1 April 2026)\n'+feeLines(m.id)+(t>=g.lf?'':'\n\nA Late Fee Of '+rs(LATE)+' Applies From '+fd(g.lf)+'.')+sign;
-      if(k==='form') return first+'\n\nPlease Fill And Sign RF-1 And RF-2'+(link?' Here:\n'+link:' And Send Them To Me.')+(t<=g.docs?'\n\nPlease Do This Before '+fd(g.docs)+'.':'')+sign;
+      if(k==='form') return first+(n.rf1||n.rf2||n.app?'\n\nPlease Fill The Forms Given Below.'+(t<=g.docs?'\n\nPlease Do This Before '+fd(g.docs)+'.':''):'\n\nWe Have All Your Forms. Thank You.')+sign;
+      if(!p.length) return first+'\n\nEverything Is Complete. Thank You.'+sign;
       var when=t>g.last?'The Deadline Of '+fd(g.last)+' Has Passed. Please Contact Me Today.':t>=g.lf?'A Late Fee Of '+rs(LATE)+' Now Applies. Last Date To Complete The Renewal Is '+fd(g.last)+'.':'Please Submit The Documents And Fees By '+fd(g.pay)+'. A Late Fee Of '+rs(LATE)+' Applies From '+fd(g.lf)+'.';
-      return first+(p.length?'\n\nStill Pending:\n'+p.map(function(x,i){ return (i+1)+'. '+x; }).join('\n'):'')+'\n\n'+when+(done(String(g.s).split('|')[0])?'':'\n\nRenewal Fees\n'+feeLines(m.id))+(link?'\n\nForms Link:\n'+link:'')+sign; }
+      return first+'\n\nStill Pending:\n'+p.map(function(x,i){ return (i+1)+'. '+x; }).join('\n')+'\n\n'+when+(done(String(g.s).split('|')[0])?'':'\n\nRenewal Fees\n'+feeLines(m.id))+sign; }
+    function linkText(id,link){ var n=need(id), o=''; if(link&&(n.rf1||n.rf2)) o+='\n\nRenewal Forms 1 And 2 Link:\n'+link; if(n.app) o+='\n\nBNI\u2019s Online Application Form:\n'+APP; return o; }
+    function full(id,words,link){ var i=words.lastIndexOf('\n\nRegards'), l=linkText(id,link); return i<0?words+l:words.slice(0,i)+l+words.slice(i); }
+    function mine(id,k){ return (((main().msg||{})[id])||{})[k]||null; }
+    function mark(id){ return states(id).join('|')+'|'+stage(id)[1]; }
+    function again(){ var a=document.activeElement; if(a&&a.blur) a.blur(); C.redraw(); }
+    /* the green box: the message, its Edit button, and Save once something has changed */
+    function box(r,m,link){ var id=m.id, k=kind, own=mine(id,k), words=own?own.t:wording(m,k), msg=full(id,words,link);
+      var put=function(v,note){ var o={msg:{}}; o.msg[id]={}; o.msg[id][k]=v; edit=null; var a=document.activeElement; if(a&&a.blur) a.blur(); C.save('main',o,note); };
+      var send=function(){ if(!C.ten(m.ph)){ H.waShare(msg); return; } try{ window.open('https://wa.me/'+C.full(m.ph)+'?text='+encodeURIComponent(msg),'_blank','noopener'); }catch(e){} };
+      var copy=function(){ try{ navigator.clipboard.writeText(msg).then(function(){ H.toast('Copied'); },function(){ window.prompt('Copy this',msg); }); }catch(e){ window.prompt('Copy this',msg); } };
+      var c=card();
+      if(edit&&edit.id===id&&edit.k===k){
+        var t=el('textarea','rg-bub'); t.value=edit.t; t.setAttribute('aria-label','Message');
+        var save=btn('Save',function(){ put(t.value===wording(m,k)?null:{t:t.value,s:mark(id)},'Message Saved'); },'primary'); save.hidden=edit.t===words;
+        t.oninput=function(){ edit.t=t.value; save.hidden=t.value===words; };
+        add(c,t,line('The links are added by the app, so they are not in this box.'),save,btn('Cancel',function(){ edit=null; again(); }));
+      } else {
+        var w=el('div','rg-box'); w.append(el('div','rg-bub',msg),btn('\u270E Edit',function(){ edit={id:id,k:k,t:words}; again(); },'rg-pen')); c.append(w);
+        if(own){ add(c,line('\u2713 Your edited message is saved for this member.'),own.s!==mark(id)?el('b','tk-m','Something changed since you saved. The links are updated, but check your wording.'):null,btn('Back To Original Message',function(){ put(null,'Saved'); })); }
+      }
+      var name=C.input(coord(),'text','Renewal Coordinator Name'); name.onchange=function(){ C.save('main',{rcn:name.value.trim()||null},'Saved'); };
+      c.append(C.field('Renewal Coordinator Name',name));
+      if(!(edit&&edit.id===id&&edit.k===k)) add(c,btn('Send On WhatsApp',send,'primary'),btn('Copy Message',copy));
+      else c.append(line('Save or cancel your edit to send.'));
+      r.append(c); }
 
     /* ---- forms sent by members, and each member's link ---- */
     async function load(force){ var sid=S.sid; if(busy||(!force&&loaded===sid)) return; busy=true;
@@ -140,7 +174,7 @@
     /* made (or brought up to date) when the member's screen opens, so it is ready at the tap */
     function linkFor(m){ var g=rec(m.id).rg; if(!ready||window.crPreview) return '';
       var t=Object.keys(links).filter(function(k){ var l=links[k]; return l&&l.sid===S.sid&&l.mid===m.id; })[0]||token();
-      var want={sid:S.sid,mid:m.id,n:m.n,ch:C.sheet().n||'',due:g.due,pay:g.pay,fees:feeLines(m.id),defs:H.rfDefs()};
+      var want={sid:S.sid,mid:m.id,n:m.n,ch:C.sheet().n||'',due:g.due,pay:g.pay,fees:feeLines(m.id),need:(function(n){ return ['rf1','rf2','app'].filter(function(x){ return n[x]; }).join(','); })(need(m.id)),defs:H.rfDefs()};
       var old=links[t]; if(!old||Object.keys(want).some(function(k){ return old[k]!==want[k]; })||Date.now()-old.at>150*864e5){ links[t]=Object.assign({},want,{at:Date.now()}); H.put('cr/rfl/'+t,links[t],{}); }
       return BASE+t; }
 
@@ -168,7 +202,7 @@
     function check(r){ css(); var d=page.d, miss=d.rows.filter(function(x){ return !match(x)||(x.n in page.pick); });
       r.append(btn('\u2190 Back',function(){ page=null; C.redraw(); }));
       r.append(card(el('b','',(d.title||'Regional List')+' \u2022 '+d.rows.length+' Members Found'),line(page.file),page.matched?null:line('Please check that the chapter above is right.'),page.pic?line('Read from a photo. Please check that no member is missing, and check every name and what is pending.'):null));
-      d.rows.forEach(function(x){ var p=x.s.filter(function(v){ return !done(v); }).length; r.append(card(row(el('b','',x.n),el('span','',match(x)?'\u2713':'?')),line('Renewal '+fd(x.due)+' \u2022 '+(p?p+' Pending':'Complete')),page.pic&&p?line(ITEMS.filter(function(t,i){ return !done(x.s[i]); }).join(', ')):null)); });
+      d.rows.forEach(function(x){ var p=x.s.filter(function(v){ return !done(v); }).length; r.append(card(row(el('b','',x.n),el('span','',match(x)?'\u2713':'?')),line('Renewal '+fd(x.due)+' \u2022 '+(p?p+' Pending':'Complete')),page.pic&&p?line(ORDER.filter(function(i){ return !done(x.s[i]); }).map(function(i){ return ITEMS[i]; }).join(', ')):null)); });
       if(miss.length){ var c=card(el('b','','Name Not Found In This Chapter'),line('Pick each person, or leave as Skip.'));
         miss.forEach(function(x){ c.append(C.field(x.n,C.select([['','Skip']].concat(C.members().map(function(m){ return [m.id,m.n]; })),page.pick[x.n]||'',function(v){ page.pick[x.n]=v; C.redraw(); },x.n))); }); r.append(c); }
       if(d.bad.length) r.append(card(el('b','','Rows Not Read ('+d.bad.length+')'),el('div','rg-pre',d.bad.join('\n'))));
@@ -184,21 +218,18 @@
         if(k!==month){ month=k; box=card(el('b','','Renewals '+k)); r.append(box); }
         var st=stage(m.id), p=pending(m.id), w=el('span','tk-w'); add(w,el('b','',m.n),line(p.length?p.length+' Pending':'Everything Is Done'),got(m.id)?line('\u2713 Forms Received'):null);
         box.append(C.tap(row(w,C.pill(st[0],st[1])),function(){ C.go(2,m.id); })); }); }
-    function chips(m){ var g=el('div','rg-chips'), s=states(m.id); ITEMS.forEach(function(t,i){ var ok=done(s[i]), x=/years|refill/i.test(s[i])?' ('+s[i]+')':'';
+    function chips(m){ var g=el('div','rg-chips'), s=states(m.id); ORDER.forEach(function(i){ var t=ITEMS[i], ok=done(s[i]), x=/years|refill/i.test(s[i])?' ('+s[i]+')':'';
         var b=el('button','rg-chip rg-'+(ok?'G':/refill/i.test(s[i])?'A':'R'),(ok?'\u2713 ':'\u2715 ')+t+x); b.type='button'; b.setAttribute('aria-pressed',ok);
-        b.onclick=function(){ var a=String(rec(m.id).rg.s).split('|'); a[i]=ok?'NOT DONE':'DONE'; var o={ren:{}}; o.ren[m.id]={rg:{s:a.join('|')}}; C.save('main',o,'Saved'); }; g.append(b); }); return g; }
+        b.onclick=function(){ var a=states(m.id).slice(); a[i]=ok?'NOT DONE':'DONE'; var o={ren:{}}; o.ren[m.id]={rg:{s:a.join('|'),t:Date.now()}}; C.save('main',o,'Saved'); }; g.append(b); }); return g; }
     function follow(r,m){ css(); var g=rec(m.id).rg, f=got(m.id);
       if(g){ var st=stage(m.id); r.append(card(row(el('b','','Renewal Checklist'),C.pill(st[0],st[1])),line('Tap an item to mark it done or not done'),chips(m)));
         var d=card(el('b','','Dates From The List')); [['Interview',g.iv],['Checklist And Forms',g.docs],['Documents And Fees To RO',g.pay],['Late Fee From',g.lf],['Late Fee Till',g.lt],['Final Deadline',g.last]].forEach(function(x){ d.append(row(el('span','',x[0]),el('b','',fd(x[1])))); }); r.append(d);
-        var link=linkFor(m), k=el('div','tk-two'); [['remind','Pending Reminder'],['fee','Fee Details'],['form','Form Link']].forEach(function(x){ var b=btn(x[1],function(){ kind=x[0]; C.redraw(); },kind===x[0]?'tk-on':''); b.setAttribute('aria-pressed',kind===x[0]); k.append(b); });
-        var name=C.input(coord(),'text','Renewal Coordinator Name'); name.onchange=function(){ C.save('main',{rcn:name.value.trim()||null},'Saved'); };
-        var msg=message(m,kind,link);
-        r.append(head('WhatsApp Message'),k,card(el('div','rg-bub',msg),C.field('Renewal Coordinator Name',name),
-          btn('Send On WhatsApp',function(){ if(!C.ten(m.ph)){ H.waShare(msg); return; } try{ window.open('https://wa.me/'+C.full(m.ph)+'?text='+encodeURIComponent(msg),'_blank','noopener'); }catch(e){} },'primary'),
-          btn('Copy Message',function(){ try{ navigator.clipboard.writeText(msg).then(function(){ H.toast('Copied'); },function(){ window.prompt('Copy this',msg); }); }catch(e){ window.prompt('Copy this',msg); } })));
+        var link=linkFor(m), k=el('div','tk-two'); [['remind','Pending Reminder'],['fee','Fee Details'],['form','Form Link']].forEach(function(x){ var b=btn(x[1],function(){ kind=x[0]; edit=null; again(); },kind===x[0]?'tk-on':''); b.setAttribute('aria-pressed',kind===x[0]); k.append(b); });
+        r.append(head('WhatsApp Message'),k); box(r,m,link);
         if(!ready&&loaded===S.sid) r.append(card(el('b','','Form Link Needs One Setup Step'),line('Run the Renewal Link script once in Supabase. Until then, messages go without a link.'))); }
       var c=card(el('b','','Forms From Member'),line(f?'Received on '+fd(C.iso(new Date(f.at))):'Nothing received yet.'));
-      if(f){ c.append(btn('Open RF-1',function(){ H.openForm('rf1',S.sid+'-'+m.id,f.rf1,f.at); }),btn('Open RF-2',function(){ H.openForm('rf2',S.sid+'-'+m.id,f.rf2,f.at); })); }
+      if(f){ var has=signed(f); if(has.rf1) c.append(btn('Open Renewal Form - 1',function(){ H.openForm('rf1',S.sid+'-'+m.id,f.rf1,f.at); })); if(has.rf2) c.append(btn('Open Renewal Form - 2',function(){ H.openForm('rf2',S.sid+'-'+m.id,f.rf2,f.at); }));
+        if(f.rf1&&f.rf1._bni) c.append(line('BNI\u2019s Online Application Form: member says it is submitted')); }
       c.append(btn('Check Again',function(){ load(true); })); r.append(c); }
 
     return { upload:upload, list:list, follow:follow, load:load, check:check, checking:function(){ return !!page; }, reset:function(){ page=null; loaded=''; } };
