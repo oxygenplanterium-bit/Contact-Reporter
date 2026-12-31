@@ -210,7 +210,22 @@
 
     /* ---- screens ---- */
     function upload(r){ css(); var fi=el('input'); fi.type='file'; fi.hidden=true; fi.accept='image/*,.xlsx,.xlsm,.pdf,application/pdf,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'; fi.onchange=function(){ var f=fi.files&&fi.files[0]; if(f) take(f,b); fi.value=''; };
-      var b=btn('Upload Regional File For Renewal',function(){ fi.click(); },'rg-up'); r.append(b,fi); }
+      var b=btn('Upload Regional File For Renewal',function(){ fi.click(); },'rg-up'); r.append(b,fi);
+      if(H.limited) return; var x=btn('Remove The Uploaded Regional File',function(){ remove(x); },'rg-up'); if(!listed().length){ x.disabled=true; x.style.opacity='.45'; } r.append(x); }
+    /* takes out the uploaded list of this chapter with everything that came from it: check lists, saved messages, member links and returned forms */
+    async function remove(b){
+      if(window.crPreview){ H.toast('View Only: Nothing Is Removed.'); return; }
+      if(!window.confirm('Remove The Uploaded Regional File?\n\nThis removes the renewal list, check lists, form links sent to members, forms received back and saved messages of this chapter. This cannot be undone.')) return;
+      var sid=S.sid, label=b.textContent; b.disabled=true; b.textContent='Removing...';
+      try{ var a=await Promise.all([H.list('cr/rfl/'),H.list('cr/rfs/'),H.list('cr/rfx/')]), paths=[];
+        ['rfl','rfs'].forEach(function(p,i){ var m=a[i]||{}; Object.keys(m).forEach(function(k){ if(m[k]&&m[k].sid===sid) paths.push('cr/'+p+'/'+k); }); });
+        Object.keys(a[2]||{}).forEach(function(k){ if(k.indexOf(sid+'_')===0) paths.push('cr/rfx/'+k); });
+        /* a returned form is stored under its link's token even when the link record is already gone */
+        for(var i=0;i<paths.length;i++) if(!(await H.del(paths[i]))) throw new Error('not removed');
+        var patch={ren:{},msg:{}}, ren=main().ren||{}; Object.keys(ren).forEach(function(id){ if(ren[id]&&ren[id].rg){ patch.ren[id]={rg:null}; patch.msg[id]=null; } });
+        if(S.sid!==sid) return;
+        if(await C.save('main',patch,'The Uploaded Regional File Is Removed')){ subs={}; links={}; loaded=''; edit=null; if(C.cleared) C.cleared(); C.redraw(); window.scrollTo(0,0); } }
+      catch(e){ b.disabled=false; b.textContent=label; H.toast('Not Removed. Check Your Internet And Try Again.'); } }
     function list(r){ css(); var all=listed(); if(!all.length) return; var open=all.filter(function(m){ return stage(m.id)[1]!=='Complete'; });
       r.append(head('Regional Renewal List: '+open.length+' Pending Of '+all.length));
       var g=el('div','tk-two'); [['pending','Pending'],['all','All Members']].forEach(function(x){ var b=btn(x[1],function(){ filter=x[0]; C.redraw(); },filter===x[0]?'tk-on':''); b.setAttribute('aria-pressed',filter===x[0]); g.append(b); }); r.append(g);

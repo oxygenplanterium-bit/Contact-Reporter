@@ -74,7 +74,7 @@ const db = {
     return () => { dead = true; clearInterval(timer); sb.removeChannel(ch); };
   },
   async rpc(name, args) {
-    if (name !== 'approve_user' && name !== 'reject_user' && name !== 'rf_mine' && name !== 'rf_submit') throw new Error('not allowed');
+    if (name !== 'approve_user' && name !== 'reject_user' && name !== 'rf_mine' && name !== 'rf_submit' && name !== 'mf_make' && name !== 'mf_status') throw new Error('not allowed');
     const r = await sb.rpc(name, args || {});
     if (r.error) throw mapErr(r.error);
     return r.data;

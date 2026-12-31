@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="no-referrer"><title>Member Review Form</title>
+<style>:root{--bg:#EDF2EC;--card:#fff;--ink:#14241A;--mut:#4E6155}
+@media (prefers-color-scheme:dark){:root{--bg:#0F1713;--card:#1A2620;--ink:#E9F1EB;--mut:#A8BBAE}}
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,Roboto,Arial,sans-serif;background:var(--bg);color:var(--ink)}main{max-width:480px;margin:0 auto;padding:12px;display:flex;flex-direction:column;gap:10px}h1{background:#1F4D36;color:#F4EBD0;border-radius:14px;padding:14px;font-size:1.2rem;margin:0;text-align:center}
+.c{background:var(--card);border:2px solid #1F4D36;border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:8px}.m{color:var(--mut);font-size:.92rem}
+button{font:700 1rem system-ui,sans-serif;min-height:52px;border-radius:12px;border:2px solid #F4EBD0;box-shadow:0 0 0 2px #1F4D36;background:#1F4D36;color:#F4EBD0;padding:8px 10px}
+footer{font-size:.72rem;color:var(--mut);text-align:center;padding:12px}</style></head>
+<body><main id="m"><h1>BNI - HDB<br>Member Review Form</h1><div class="c" id="s">Opening...</div></main>
+<footer>&copy; 2026 Oxygen Planterium. All Rights Reserved. Copying, Sharing Or Reselling This Software Without Written Permission Is Not Allowed.</footer>
+<script src="rrforms.js"></script>
+<script type="module">
+import { URL as SB, KEY } from './renew-config.js';
+var t=new URLSearchParams(location.search).get('t')||'', s=document.getElementById('s');
+function el(n,c,x){ var e=document.createElement(n); if(c) e.className=c; if(x!=null) e.textContent=x; return e; }
+function rpc(f,b){ return fetch(SB+'/rest/v1/rpc/'+f,{method:'POST',headers:{apikey:KEY,'Content-Type':'application/json'},body:JSON.stringify(b)}).then(function(r){ if(!r.ok) throw 0; return r.json(); }); }
+function say(x){ s.textContent=x; }
+var store='';
+function read(){ try{ return JSON.parse(localStorage.getItem(store)||'{}')||{}; }catch(e){ return {}; } }
+function write(D){ try{ localStorage.setItem(store,JSON.stringify(D)); }catch(e){} }
+async function save(bytes,name){ var a=el('a'); a.href=window.URL.createObjectURL(new File([bytes],name,{type:'application/pdf'})); a.download=name; document.body.append(a); a.click(); a.remove(); return true; }
+rpc('mf_get',{p_token:t}).then(function(d){
+  if(!d) return say('This link has closed. Please contact your MES Coordinator.');
+  try{ if(d.def) window.RRForms.set(d.form,JSON.parse(d.def)); }catch(e){}
+  var me=d.role, other=me==='m'?'x':'m';
+  store='crRR|'+t+'|'+d.form;
+  var D=read(), ans=d.ans||{};
+  Object.keys(ans).forEach(function(k){ if(!D[k]||d[other]||d[me]) D[k]=ans[k]; });
+  if(!D.name) D.name=d.n; if(!D.chap) D.chap=d.ch; if(!D.iv&&d.coord) D.iv=d.coord; write(D);
+  s.textContent=''; var who=el('div','m',''); s.append(el('b','',d.n+' \u2022 '+d.code),el('div','m',d.ch+(d.coord?' \u2022 With '+d.coord:'')),who);
+  var b=el('button','',''), hint=el('div','m',''); s.append(b,hint);
+  function show(){ who.textContent='You are filling this as: '+(me==='m'?'Member':d.label.replace(/^Submit \(|\)$/g,'')); b.textContent=(d[me]?'\u2713 View ':'Open ')+'The '+d.code+' Form';
+    hint.textContent=d[me]?'Submitted to the MES Coordinator. Thank you.':'Open the form, sign it and tick '+(me==='m'?'Submit (Member)':d.label)+' at the bottom.'; }
+  b.onclick=function(){
+    var ticks={m:d.m?1:0,x:d.x?1:0};
+    window.RRForms.open(d.form,{ uid:function(){ return t; }, save:save, role:me, ticks:ticks, boxes:[['m','Submit (Member)'],['x',d.label]], need:[['sig','Signature']],
+      submit:function(F){ var body={}; Object.keys(F).forEach(function(k){ if(k.charAt(0)!=='_'&&F[k]!=null&&F[k]!=='') body[k]=F[k]; }); write(F); d[me]=true; show(); hint.textContent='Sending...';
+        rpc('mf_send',{p_token:t,p_ans:body}).then(function(ok){ if(!ok) throw new Error('closed'); show(); },null).catch(function(e){ d[me]=false; show(); alert(e&&e.message==='closed'?'Not sent. Please contact your MES Coordinator.':'Not sent. Check your internet and try again.'); }); } });
+  };
+  show();
+},function(){ say('Could not open. Check your internet and try again.'); });
+</script>
+<script src="cream.js"></script>
+</body></html>

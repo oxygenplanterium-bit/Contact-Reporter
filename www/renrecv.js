@@ -94,7 +94,7 @@
       if(!list.length) box.append(card(line('No forms have been received yet.')));
       box.append(btn('Check Again',function(){ loaded=''; if(C.reload) C.reload(); load(true); }));
       r.append(box); }
-    return { show:show, view:function(m,f,g){ css(); (async function(){ if(loaded!==S.sid) await load(true); var c=cases[key(m.id)], p=fresh(m,g,c);
+    return { reset:function(){ cases={}; loaded=''; loadedAt=0; }, show:show, view:function(m,f,g){ css(); (async function(){ if(loaded!==S.sid) await load(true); var c=cases[key(m.id)], p=fresh(m,g,c);
           if(p&&ready&&!window.crPreview) await put(m.id,c?p:strip(p));
           if(cases[key(m.id)]) view(m,f); else { var v={sid:S.sid,defs:H.rfDefs(),sub:{}}; v[f]=g&&g[f]; open(host,withTicks(v,f),f,key(m.id),'rc',{closed:function(){}}); } })(); },
       reset:function(){ loaded=''; } };
