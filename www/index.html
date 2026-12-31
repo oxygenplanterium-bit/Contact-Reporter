@@ -1260,7 +1260,7 @@ function groupSel(cur,withAll){
 }
 var removedU={};
 function removedPut(id,u){ try{ var g=groups['u'+id], nc=g&&g.ct?Object.keys(g.ct).length:0; putDoc('cr/removed/'+id,{n:u.n||'',ph:u.ph||'',rl:u.rl||'',sp:u.sp||'',pm:u.pm||'',nc:nc,by:'Owner',at:Date.now()},{}); }catch(e){} }
-function remWatch(){ if(remWatch.d) return; remWatch.d=1; try{ watchPrefix('cr/removed/',function(list){ removedU=listToMap(list,'cr/removed/'); sig=''; render(); }); }catch(e){} }
+function remWatch(){ if(remWatch.d) return; remWatch.d=1; try{ watchPrefix('cr/removed/',function(list){ removedU=listToMap(list,'cr/removed/'); if(fresh('removed',removedU)) sig=''; render(); }); }catch(e){} }
 function removedCard(body,team){
   remWatch();
   var l=Object.keys(removedU).map(function(k){ return removedU[k]; }).filter(function(e){ return e&&e.at; }).sort(function(a,b){ return b.at-a.at; });
@@ -1774,7 +1774,7 @@ function render(){
   var fb=$('#fab'); if(!fb){ fb=mk('button','fab','+'); fb.id='fab'; fb.type='button'; fb.setAttribute('aria-label','Add new contact'); fb.addEventListener('click',function(){ ctEdit(''); }); var ar=$('#fabRow'); if(!ar){ ar=mk('div','addrow'); ar.id='fabRow'; var bt0=document.querySelector('.bot'); bt0.insertBefore(ar,bt0.firstChild); ar.append(fb); } }
   var fl=$('#fabLbl'); if(!fl){ fl=mk('button','fablbl','Add Contact'); fl.id='fabLbl'; fl.type='button'; fl.addEventListener('click',function(){ ctEdit(''); }); $('#fabRow').append(fl); }
   fb.hidden=true; fl.hidden=true; $('#fabRow').hidden=true;
-  var seg=$('#seg'), body=$('#body'); ACC.hold.append(ACC.ref,ACC.out,ACC.ver); seg.textContent=''; body.textContent='';
+  var seg=$('#seg'), body=$('#body'); ACC.hold.append(ACC.ref,ACC.out,ACC.ver); seg.textContent=''; body.style.minHeight=body.offsetHeight+'px'; requestAnimationFrame(function(){ body.style.minHeight=''; }); body.textContent='';
   if(!approved()){
     seg.hidden=true; $('#dateCard').hidden=true; $('#rngRow').hidden=true; $('#vwCard').hidden=true;
     var w=mk('div','card'); w.style.cssText='display:flex;flex-direction:column;gap:8px';
@@ -3044,6 +3044,7 @@ async function lgLoad(day,light){
     if(!light||!lgc.hist||Date.now()-(lgc.hat||0)>60000){ lgc.hat=Date.now(); var h=await db.list('cr/log/','lg'), cut=dayKey(Date.now()-29*DAY), hm={}; (h||[]).forEach(function(x){ var q=String(x.path).split('/'), g=x.data&&x.data.lg; if(!g||!g.f||q[2]<cut) return; var o=hm[q[3]]=hm[q[3]]||{n:0,m:0}; o.n++; o.m+=Number(g.m)||0; }); lgc.hist=hm; } }
   catch(e){ lgc.rows=lgc.rows||{}; lgc.hist=lgc.hist||{}; }
   lgc.key=day; lgc.busy=false;
+  var lgNew=fresh('lg',[day,lgc.rows,lgc.hist]); if(!lgNew) return;
   var ae=document.activeElement; if(light&&ae&&/^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName)) return;
   sig=''; render();
 }
@@ -4677,7 +4678,10 @@ document.addEventListener('focusin',function(e){ var t=e.target; if(!t||!/^(INPU
   document.addEventListener('focusout',function(){ setTimeout(fit,200); });
 })();
 /* ---------- start ---------- */
-function watchCats(){ if(watchCats.done||!(accountOwner||(me&&me.st==='ok'))) return; watchCats.done=true; try{ db.doc('cr/cats').onSnapshot(function(sn){ var d=sn.exists&&sn.data(); cats={c:(d&&d.c)||{},o:(d&&d.o)||{},kc:(d&&d.kc)||{},ko:(d&&d.ko)||{},u:(d&&d.u)||0,amb:(d&&d.amb)||null,ambs:(d&&d.ambs)||{},kambs:(d&&d.kambs)||{},launch:(d&&d.launch)||'',klaunch:(d&&d.klaunch)||''}; sig=''; render(); },function(){}); }catch(e){} }
+/* The sync checks send the same data again every few seconds. Redrawing the page for that made it jump while scrolling, so redraw only when something changed. */
+var dataSeen={};
+function fresh(k,v){ var s; try{ s=JSON.stringify(v); }catch(e){ return true; } if(dataSeen[k]===s) return false; dataSeen[k]=s; return true; }
+function watchCats(){ if(watchCats.done||!(accountOwner||(me&&me.st==='ok'))) return; watchCats.done=true; try{ db.doc('cr/cats').onSnapshot(function(sn){ var d=sn.exists&&sn.data(); cats={c:(d&&d.c)||{},o:(d&&d.o)||{},kc:(d&&d.kc)||{},ko:(d&&d.ko)||{},u:(d&&d.u)||0,amb:(d&&d.amb)||null,ambs:(d&&d.ambs)||{},kambs:(d&&d.kambs)||{},launch:(d&&d.launch)||'',klaunch:(d&&d.klaunch)||''}; if(fresh('cats',cats)) sig=''; render(); },function(){}); }catch(e){} }
 function watchUsers(){ if(watchUsers.done||!(accountOwner||isSuAcct()||acView())) return; watchUsers.done=true; watchPrefix('cr/users/',function(list){ users=listToMap(list,'cr/users/'); alertCheck(); render(); }); }
 function normName(x){ return String(x||'').toLowerCase().replace(/\s+/g,' ').trim(); }
 function capName(){ return accountOwner?((viewAs&&users[viewAs]&&users[viewAs].n)||callerName()):callerName(); }
@@ -4713,12 +4717,12 @@ function startData(){
   presenceStart();
   watchPrefix('cr/g/',function(list){ groups=listToMap(list,'cr/g/'); groupsLoaded=true; var v=listToMap((list||[]).filter(function(x){ return String(x.path).indexOf('cr/g/_sheet/')===0; }),'cr/g/_sheet/'); if(shStable(v)!==shStable(sheetViews)){ sheetViews=v; sig=''; } render(); sheetShareSoon(); });
   watchUsers(); watchCaptains();
-  try{ watchPrefix('cr/sent/',function(list){ sentLog=listToMap(list,'cr/sent/'); sig=''; render(); }); }catch(e){}
-  if(accountOwner){ try{ watchPrefix('cr/policy/',function(list){ policyLog=listToMap(list,'cr/policy/'); sig=''; render(); }); }catch(e){} } else { try{ var pr=db.doc('cr/policy/'+uid); pr.get().then(function(s){ if(!s.exists&&policyOk()) policyRecord(); }).catch(function(){}); }catch(e){} }
+  try{ watchPrefix('cr/sent/',function(list){ sentLog=listToMap(list,'cr/sent/'); if(fresh('sent',sentLog)) sig=''; render(); }); }catch(e){}
+  if(accountOwner){ try{ watchPrefix('cr/policy/',function(list){ policyLog=listToMap(list,'cr/policy/'); if(fresh('policy',policyLog)) sig=''; render(); }); }catch(e){} } else { try{ var pr=db.doc('cr/policy/'+uid); pr.get().then(function(s){ if(!s.exists&&policyOk()) policyRecord(); }).catch(function(){}); }catch(e){} }
   watchCats(); formsPollStart();
-  try{ db.doc('cr/pdfs').onSnapshot(function(sn){ var d=sn.exists&&sn.data(); pdfLib=(d&&d.l)||{}; sig=''; render(); },function(){}); }catch(e){}
+  try{ db.doc('cr/pdfs').onSnapshot(function(sn){ var d=sn.exists&&sn.data(); pdfLib=(d&&d.l)||{}; if(fresh('pdfs',pdfLib)) sig=''; render(); },function(){}); }catch(e){}
   if(accountOwner) remWatch();
-  if(accountOwner){ try{ watchPrefix('cr/aplog/',function(list){ aplog=listToMap(list,'cr/aplog/'); sig=''; render(); }); }catch(e){} }
+  if(accountOwner){ try{ watchPrefix('cr/aplog/',function(list){ aplog=listToMap(list,'cr/aplog/'); if(fresh('aplog',aplog)) sig=''; render(); }); }catch(e){} }
   if(accountOwner) watchPrefix('cr/pay/',function(list){ claims=listToMap(list,'cr/pay/'); alertCheck(); render(); });
   logSub();
 }
