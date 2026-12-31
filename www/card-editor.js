@@ -94,11 +94,11 @@ async function dcBuild(b,onClose,d){
   var s1=btn('Share Card Link',need(async function(){ if(navigator.share){ try{ await navigator.share({title:(E.n||'My')+' Digital Card',text:msg()}); }catch(e){} } else { try{ await navigator.clipboard.writeText(msg()); toast('Link copied'); }catch(e){ prompt('Copy this link:',url()); } } }),''),
       s2=btn('Share On WhatsApp',need(function(){ waShare(msg()); }),''), s3=btn('Show QR',need(function(){ var q=dlg('dlgCardQr'), qd=q[0], qb=q[1]; qb.append(mk('h2',null,'Scan To Save My Card')); var w=mk('div'); w.style.cssText='background:#fff;padding:14px;border-radius:12px;display:flex;justify-content:center'; w.innerHTML=CE.qrSvg(url(),'#111',250); qb.append(w,mk('p','pmeta','Ask them to open their phone camera and point it here.')); var cl=btn('Close',function(){ qd.close(); },''); cl.className+=' bigbtn'; qb.append(cl); openDlg(qd); }),''),
       s4=btn('NFC Tap Guide',function(){ rcHelp('Share By NFC',['Ask the owner to write your card link onto an NFC card or tag. When someone holds their phone near it, your card opens.','Most phones read NFC cards by themselves. Some iPhones need the NFC reader switched on in Control Center.','Phone to phone sharing is not supported. Use the QR code, Share Card Link or WhatsApp for that.']); },'');
-  shw.append(s1,s2,s3,s4); b.append(shw);
+  shw.append(s1,s2,s3,s4); if(!HOST.allow||HOST.allow('share')) b.append(shw);
 
   var cl2=btn(d?'Close':'Back To Home',function(){ onClose(); },''); cl2.className+=' bigbtn';
   var st=btn('Settings',function(){ if(HOST.settingsPage&&!d){ HOST.settingsPage(); return; } dcSettings(function(){ b.textContent=''; dcBuild(b,onClose,d); }); },'primary'); st.className+=' bigbtn'; st.style.cssText+=';width:100%;min-height:50px;margin-top:12px';
-  b.append(st,cl2); cl2.style.marginTop='8px';
+  if(!HOST.allow||HOST.allow('edit')) b.append(st); b.append(cl2); cl2.style.marginTop='8px';
   if(d) openDlg(d); setTimeout(function(){ if(pv) pv.fit(); },60); setTimeout(function(){ if(pv) pv.fit(); },400);
 }
 

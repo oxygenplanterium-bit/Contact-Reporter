@@ -2229,7 +2229,7 @@ function accessCard(body){
     if(!accHost||!ATm.isAt(accHost)){ accHost=mk('div'); accHost.style.cssText='background:var(--card);color:var(--ink);border-radius:12px;padding:8px'; ATm.mount(accHost,{hub:true,inline:true}); }
     slot.append(accHost); }
   colCard(c,'access',false);
-  addInfo(c,'Access',['Open an app, tick people, then tap Hide, View or Edit. Nothing changes until you tap a button.']);
+  addInfo(c,'Access',['Choose who, then what they can use, then tap Save Access. Nothing changes until you save.']);
   var sw=c.querySelector('input[role=switch]'); sw.addEventListener('change',function(){ if(sw.checked) fill(); }); if(sw.checked) fill();
   body.append(c);
 }
@@ -2796,8 +2796,8 @@ function navSubs(){
   if(navApp==='cr') return Array.prototype.map.call(document.querySelectorAll('#seg>button'),function(x){ var t=x.textContent.trim(); return [t==='Home'?'home':t==='Contacts'?'phone':t==='Call Log'?'list':t==='Prospects'?'pros':'gear',t,function(){ navHit(x); },x.getAttribute('aria-pressed')==='true']; }).map(function(a){ if(a[1]==='Contacts') a[0]='cr'; if(a[1]==='Call Log') a[0]='phone'; return a; });
   if(navApp==='at') return Array.prototype.map.call(document.querySelectorAll('#body .at-nav>button'),function(x){ var t=x.textContent.trim(); return [{'This Week':'week',History:'hist',Summary:'sum',Manage:'mng'}[t]||'list',t,function(){ navHit(x); },x.getAttribute('aria-pressed')==='true']; });
   if(navApp==='mes'){ var st=window.MesTabs?MesTabs.state():{page:'home'}, at={'new':'new',forms:'forms',rep:'rep'}[st.page]||'home';
-    return [['home','Home','home',true],['plus','New Request','new',st.add],['forms','Forms','forms',true],['sum','Report','rep',st.rep]].filter(function(a){ return a[3]; }).map(function(a){ return [a[0],a[1],function(){ navMesGo(a[2]); },at===a[2]]; }); }
-  if(navApp==='dc') return [['dc','My Card',0],['edit','Edit Card',1],['gear','Design',2],['share','Share',3]].map(function(a){ return [a[0],a[1],function(){ navDcGo(a[2]); },navDc===a[2]]; });
+    return [['home','Home','home',true],['plus','New Request','new',st.add],['forms','Forms','forms',st.forms!==false],['sum','Report','rep',st.rep]].filter(function(a){ return a[3]; }).map(function(a){ return [a[0],a[1],function(){ navMesGo(a[2]); },at===a[2]]; }); }
+  if(navApp==='dc') return [['dc','My Card',0],['edit','Edit Card',1],['gear','Design',2],['share','Share',3]].filter(function(a){ return a[2]===0||allow('dc',a[2]===3?'share':'edit'); }).map(function(a){ return [a[0],a[1],function(){ navDcGo(a[2]); },navDc===a[2]]; });
   return []; }
 function navDcGo(n){ navDc=n; var want=(n===1||n===2)?'dcs':'dc'; if(sub!==want){ sub=want; sig=''; render(); }
   setTimeout(function(){ var el=n===1?navByText('#body b,#body h3,#body h2,#body span,#body div.pmeta','Your Details'):n===3?navByText('#body button','Share Card Link'):null; if(el) el.scrollIntoView({block:'center'}); else window.scrollTo(0,0); },300); setTimeout(navDraw,60); }
@@ -2843,7 +2843,10 @@ function viewAa(body){ window.__atPg='at'; var w=mk('div'); body.append(w); if(!
 var SOON=[['gt','Growth Tracker'],['rt','Renewal Tracker'],['gg','Go Green Tracker'],['dn','Dance Card']], soonApp='gt', TRKm=null;
 /* 2 = edit, 1 = view, 0 = hidden. The Owner's ticks under Settings > Access decide it for everyone else */
 function trkLv(k){ if(accountOwner) return isOwner?2:0; if(!uid||!approved()) return 0; return Number(((accCfg().ppl||{})[uid]||{})[k]||0); }
-function trk(){ if(!TRKm){ var h=atHost(); h.limited=!accountOwner; h.viewOnly=function(){ return trkLv(soonApp)<2; }; h.navDraw=navDraw; h.pdf=mesHost().pdf; h.formsCard=function(){ var box=mk('div'); if(!MESm) MESm=window.Mes(mesHost()); MESm.formsCard(box,mesForms('rt'),function(){ TRKm.redraw(); }); return box; }; rfHost(h); TRKm=window.Trackers(h); } return TRKm; }
+/* one screen inside an app, as ticked under Settings > Access; dflt when nothing was set for it */
+function fLv(app,f,dflt){ if(accountOwner) return 2; var v=((accCfg().ppl||{})[uid]||{})['f_'+app+'_'+f]; return v===undefined?dflt:Number(v); }
+function allow(app,f){ return fLv(app,f,1)>0; }
+function trk(){ if(!TRKm){ var h=atHost(); h.limited=!accountOwner; h.tabLv=function(app,i){ if(accountOwner) return 2; var a=trkLv(app); return Math.min(a,fLv(app,i,a)); }; h.navDraw=navDraw; h.pdf=mesHost().pdf; h.formsCard=function(){ var box=mk('div'); if(!MESm) MESm=window.Mes(mesHost()); MESm.formsCard(box,mesForms('rt'),function(){ TRKm.redraw(); }); return box; }; rfHost(h); TRKm=window.Trackers(h); } return TRKm; }
 /* the renewing member's form link and the forms sent back through it */
 function rfHost(h){
   h.waShare=h.waShare||waShare;
@@ -2886,7 +2889,7 @@ function mesForms(set){ set=set||'mes';
     remove:async function(id){ var d=pdfLib[id]; if(!d) return false; var ok=await put(id,null); if(ok&&d.p){ try{ var fs=await window.claude.use('files'); await fs.remove(d.p); }catch(e){} } return ok; }
   };
 }
-function mesHost(){ var h=atHost(); h.forms=mesForms(); h.fn=function(body){ return window.crFn?window.crFn('mes-push',body):Promise.reject(new Error('off')); }; h.openMes=function(){ sub='mes'; sig=''; render(); try{ window.scrollTo(0,0); }catch(e){} }; h.usersPh=function(){ return okUsers().map(function(it){ return [it[0],it[1].n,it[1].ph||'']; }); }; h.file=saveFile;
+function mesHost(){ var h=atHost(); h.allow=function(f){ return allow('mes',f); }; h.forms=mesForms(); h.fn=function(body){ return window.crFn?window.crFn('mes-push',body):Promise.reject(new Error('off')); }; h.openMes=function(){ sub='mes'; sig=''; render(); try{ window.scrollTo(0,0); }catch(e){} }; h.usersPh=function(){ return okUsers().map(function(it){ return [it[0],it[1].n,it[1].ph||'']; }); }; h.file=saveFile;
   h.pdf=async function(title,rows,name){ try{ var doc=new PDF.Doc(); pdfHead(doc,title,false); rows.forEach(function(r){ doc.text(r[0],{size:10,bold:true,before:6}); doc.text(r[1],{size:10}); }); await savePdf(doc.build(title),name,true); }catch(e){ toast('Could not make the PDF'); } }; return h; }
 /* MES shows in My Apps for the owner, the MES Coordinator of a chapter and anyone with a meeting request, unless switched off in App Access */
 function mesOk(){ if(accountOwner||isOwner) return true; if((accCfg().app||{}).mes===false) return false; var mo=((accCfg().ppl||{})[uid]||{}).mes; if(mo===0) return false; if(mo>=1) return true; var k='crAt|mesok|'+uid, v=false; try{ v=localStorage.getItem(k)==='1'; }catch(e){} mesCheck(); return v||!!mesSeen[uid]; }
@@ -2900,12 +2903,12 @@ setTimeout(mesAlerts,4000); setInterval(mesAlerts,20000);
 var pushAsked='';
 function pushAsk(){ try{ if(!uid||!approved()||window.crPreview||pushAsked===uid) return; if(!MESm) MESm=window.Mes(mesHost()); pushAsked=uid; MESm.askPush(); }catch(e){} }
 setTimeout(pushAsk,3000); setInterval(pushAsk,5000);
-function viewDcs(body){ window.__dcPg='dcs'; var w=mk('div'); w.style.cssText='display:flex;flex-direction:column;gap:6px'; body.append(w); var back=function(){ window.__dcPg=''; sub='dc'; sig=''; render(); try{ window.scrollTo(0,0); }catch(e){} }; ced().settingsPage(w,back,back); }
+function viewDcs(body){ if(!allow('dc','edit')){ window.__dcPg=''; sub='dc'; viewDc(body); return; } window.__dcPg='dcs'; var w=mk('div'); w.style.cssText='display:flex;flex-direction:column;gap:6px'; body.append(w); var back=function(){ window.__dcPg=''; sub='dc'; sig=''; render(); try{ window.scrollTo(0,0); }catch(e){} }; ced().settingsPage(w,back,back); }
 function viewDc(body){ window.__dcPg='dc'; var w=mk('div'); w.style.cssText='display:flex;flex-direction:column;gap:8px'; body.append(w); ced().mount(w,function(){ window.__dcPg=''; sub='hm'; sig=''; render(); }); }
 function dcAllowed(){ if(!dcOn()) return false; if(accountOwner||isOwner) return true; return dcEff(me||{},dcCfg()); }
 function dcUrl(code){ try{ return new URL('card.html?c='+code,location.href).href; }catch(e){ return ''; } }
 var CEd=null;
-function ced(){ return CEd||(CEd=window.CardEditor({mk:mk,mkIn:mkIn,fld:fld,btn:btn,dlg:dlg,openDlg:openDlg,arm:arm,cleanName:cleanName,toast:toast,rcHelp:rcHelp,waShare:waShare,neutral:false, designOk:function(k){ return isOwner||accountOwner||!(me&&(me.dz===false||(k&&me['dz'+k]===false))); }, settingsPage:function(){ window.__dcPg=''; sub='dcs'; sig=''; render(); try{ window.scrollTo(0,0); }catch(e){} },
+function ced(){ return CEd||(CEd=window.CardEditor({allow:function(f){ return allow('dc',f); },mk:mk,mkIn:mkIn,fld:fld,btn:btn,dlg:dlg,openDlg:openDlg,arm:arm,cleanName:cleanName,toast:toast,rcHelp:rcHelp,waShare:waShare,neutral:false, designOk:function(k){ return isOwner||accountOwner||!(me&&(me.dz===false||(k&&me['dz'+k]===false))); }, settingsPage:function(){ window.__dcPg=''; sub='dcs'; sig=''; render(); try{ window.scrollTo(0,0); }catch(e){} },
   me:function(){ return me; }, brand:function(){ return brandOn()?settings.brand:null; }, getMine:function(){ return dcMine; }, setMine:function(m){ dcMine=m; }, refresh:function(){ sig=''; try{ render(); }catch(e){} }})); }
 function dcEdit(){ if(dcAllowed()){ try{ document.activeElement.blur(); }catch(e){} window.__dcPg=''; sub='dc'; sig=''; render(); try{ window.scrollTo(0,0); }catch(e){} return; } return ced().edit(); }
 var dcPerm={};
