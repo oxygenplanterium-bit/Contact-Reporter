@@ -80,7 +80,7 @@ window.Trackers=function(H){
 
   /* ---- save ---- */
   function merge(a,b){ var r=Object.assign({},a||{}); Object.keys(b).forEach(function(k){ var v=b[k]; if(v===null) delete r[k]; else if(v&&typeof v==='object') r[k]=merge(r[k]&&typeof r[k]==='object'?r[k]:{},v); else r[k]=v; }); return r; }
-  async function save(part,patch,msg){ var sid=S.sid, ok=false; try{ ok=await H.put('cr/trk/'+sid+'/'+part,patch,{}); }catch(e){}
+  async function save(part,patch,msg){ if(H.viewOnly&&H.viewOnly()){ H.toast('View Only: Nothing Is Saved.'); return false; } var sid=S.sid, ok=false; try{ ok=await H.put('cr/trk/'+sid+'/'+part,patch,{}); }catch(e){}
     if(!ok){ H.toast(window.crPreview?'View only: nothing is saved.':'Not saved. Check your internet and try again.'); return false; }
     if(S.sid===sid){ S.trk[part]=merge(S.trk[part],patch); if(msg) H.toast(msg); draw(); } return true; }
 
@@ -281,7 +281,7 @@ window.Trackers=function(H){
     add(r,head('Who Has Met Whom'),pick,c,share('One-To-Ones Of '+m.n,rest.map(function(x){ return [x.n,met[x.id]?'Met':'Pending']; }))); }
 
   var RG=window.RenList?window.RenList({H:H,S:S,el:el,add:add,btn:btn,card:card,line:line,head:head,row:row,pill:pill,field:field,input:input,select:select,fd:fd,iso:iso,pdate:pdate,today:today,ten:ten,full:full,tap:tap,save:save,members:members,sheet:sheet,go:go,chapter:pickSheet,redraw:function(){ if(live()&&!typing()&&!document.querySelector('dialog[open]')) draw(); },openCase:function(m,f,g){ if(RX) RX.view(m,f,g); }}):null;
-  var RX=window.RenRecv?window.RenRecv({H:H,S:S,members:members,sheet:sheet,rec:function(id){ return (main().ren||{})[id]||{}; },redraw:function(){ if(live()&&!typing()&&!document.querySelector('dialog[open]')) draw(); },reload:function(){ if(RG) RG.load(true); }}):null;
+  var RX=window.RenRecv&&!H.limited?window.RenRecv({H:H,S:S,members:members,sheet:sheet,rec:function(id){ return (main().ren||{})[id]||{}; },redraw:function(){ if(live()&&!typing()&&!document.querySelector('dialog[open]')) draw(); },reload:function(){ if(RG) RG.load(true); }}):null;
   var VIEWS={gt:[gtHome,gtTeams,gtVisitors,gtSum],rt:[rtHome,rtDue,rtFollow,rtSum],gg:[ggHome,ggCard,ggPlan,ggSum],dn:[dnHome,dnPlan,dnGains,dnSum]};
   function draw(){ var r=S.root; if(!r||!r.isConnected) return; css(); var y=window.scrollY; r.textContent=''; r.className='tk';
     if(S.err) r.append(card(line(S.err),btn('Try Again',function(){ S.err=''; S.loaded=''; S.sheets=null; open(); })));

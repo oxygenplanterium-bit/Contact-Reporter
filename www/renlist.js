@@ -168,11 +168,11 @@
       r.append(c); }
 
     /* ---- forms sent by members, and each member's link ---- */
-    async function load(force){ var sid=S.sid; if(busy||(!force&&loaded===sid)) return; busy=true;
+    async function load(force){ var sid=S.sid; if(H.limited||busy||(!force&&loaded===sid)) return; busy=true;
       try{ ready=await H.rfReady(); var a=await Promise.all([H.list('cr/rfs/'),H.list('cr/rfl/')]); subs=a[0]||{}; links=a[1]||{}; loaded=sid; busy=false; C.redraw(); }catch(e){ busy=false; loaded=sid; } }
     function token(){ var a=new Uint8Array(16); crypto.getRandomValues(a); return Array.prototype.map.call(a,function(x){ return ('0'+x.toString(16)).slice(-2); }).join(''); }
     /* made (or brought up to date) when the member's screen opens, so it is ready at the tap */
-    function linkFor(m){ var g=rec(m.id).rg; if(!ready||window.crPreview) return '';
+    function linkFor(m){ var g=rec(m.id).rg; if(H.limited||!ready||window.crPreview) return '';
       var t=Object.keys(links).filter(function(k){ var l=links[k]; return l&&l.sid===S.sid&&l.mid===m.id; })[0]||token();
       var want={sid:S.sid,mid:m.id,n:m.n,ch:C.sheet().n||'',due:g.due,pay:g.pay,fees:feeLines(m.id),need:(function(n){ return ['rf1','rf2','app'].filter(function(x){ return n[x]; }).join(','); })(need(m.id)),defs:H.rfDefs()};
       var old=links[t]; if(!old||Object.keys(want).some(function(k){ return old[k]!==want[k]; })||Date.now()-old.at>150*864e5){ links[t]=Object.assign({},want,{at:Date.now()}); H.put('cr/rfl/'+t,links[t],{}); }
@@ -226,11 +226,11 @@
         var d=card(el('b','','Dates From The List')); [['Interview',g.iv],['Checklist And Forms',g.docs],['Documents And Fees To RO',g.pay],['Late Fee From',g.lf],['Late Fee Till',g.lt],['Final Deadline',g.last]].forEach(function(x){ d.append(row(el('span','',x[0]),el('b','',fd(x[1])))); }); r.append(d);
         var link=linkFor(m), k=el('div','tk-two'); [['remind','Pending Reminder'],['fee','Fee Details'],['form','Form Link']].forEach(function(x){ var b=btn(x[1],function(){ kind=x[0]; edit=null; again(); },kind===x[0]?'tk-on':''); b.setAttribute('aria-pressed',kind===x[0]); k.append(b); });
         r.append(head('WhatsApp Message'),k); box(r,m,link);
-        if(!ready&&loaded===S.sid) r.append(card(el('b','','Form Link Needs One Setup Step'),line('Run the Renewal Link script once in Supabase. Until then, messages go without a link.'))); }
+        if(!H.limited&&!ready&&loaded===S.sid) r.append(card(el('b','','Form Link Needs One Setup Step'),line('Run the Renewal Link script once in Supabase. Until then, messages go without a link.'))); }
       var c=card(el('b','','Forms From Member'),line(f?'Received on '+fd(C.iso(new Date(f.at))):'Nothing received yet.'));
       if(f){ var has=signed(f); if(has.rf1) c.append(btn('Open Renewal Form - 1',function(){ C.openCase(m,'rf1',f); })); if(has.rf2) c.append(btn('Open Renewal Form - 2',function(){ C.openCase(m,'rf2',f); }));
         if(f.rf1&&f.rf1._bni) c.append(line('BNI\u2019s Online Application Form: member says it is submitted')); }
-      c.append(btn('Check Again',function(){ load(true); })); r.append(c); }
+      c.append(btn('Check Again',function(){ load(true); })); if(!H.limited) r.append(c); }
 
     return { got:got, upload:upload, list:list, follow:follow, load:load, check:check, checking:function(){ return !!page; }, reset:function(){ page=null; loaded=''; } };
   };
