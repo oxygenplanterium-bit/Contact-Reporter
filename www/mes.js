@@ -103,7 +103,7 @@ window.Mes=function(H){
   /* ---- the Regional Office list ---- */
   var ML=null;
   function listSids(){ return H.isOwner()?Object.keys(S.d.sheets).filter(function(k){ return S.d.sheets[k]&&S.d.sheets[k].n; }):mySids(); }
-  function mlist(){ if(!ML) ML=window.MesList({H:H,S:S,el:el,btn:btn,card:card,line:line,ten:ten,select:select,field:field,picker:picker,people:people,chName:chName,wa:wa,preview:function(){ return !!window.crPreview; },redraw:function(){ if(S.root&&S.root.isConnected&&S.pg.v==='list') draw(); }}); return ML; }
+  function mlist(){ if(!ML) ML=window.MesList({waiting:function(sid){ return reqs().filter(function(q){ return q.sid===sid&&q.st==='wait'; }); },link:function(q){ return linkFor(q,'c'); },makeRequests:function(){ S.draft.nr=null; go('new'); window.scrollTo(0,0); },H:H,S:S,el:el,btn:btn,card:card,line:line,ten:ten,select:select,field:field,picker:picker,people:people,chName:chName,wa:wa,preview:function(){ return !!window.crPreview; },redraw:function(){ if(S.root&&S.root.isConnected&&S.pg.v==='list') draw(); }}); return ML; }
   function regional(w){ mlist().view(w,listSids()); }
 
   /* ---- phone notifications ---- */

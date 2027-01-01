@@ -1,7 +1,7 @@
 /* MES: the Regional Office list (Excel) turned into messages for each coordinator and each member. */
 (function(){
   var ROLES=[['pr','President',1],['mt','Mentor Coordinator',2],['vp','Vice President',3],['ga','Growth Ambassador',4],['me','MES Coordinator',5],['rn','Renewal Coordinator',6],['gd','Growth DC',7]];
-  var F1='Meeting Appointments Shall Be Scheduled Very Soon With List Of Members\n\nA Link Will Be Shared Very Soon To Select Your Preferred Free Schedule Time To Fix The Appointment With The Members', F2='Meeting Appointments Shall Be Scheduled Very Soon With The Coordinator\n\nA Link Will Be Shared To You Very Soon To Select Your Matching Schedule Time To Fix The Appointment With The Coordinator';
+  var F2='Meeting Appointments Shall Be Scheduled Very Soon With The Coordinator\n\nA Link Will Be Shared To You Very Soon To Select Your Matching Schedule Time To Fix The Appointment With The Coordinator';
   var tidy=function(s){ return String(s==null?'':s).replace(/\s+/g,' ').trim(); };
   var same=function(s){ return tidy(s).toLowerCase().replace(/[.\s]+/g,' ').trim(); };
 
@@ -40,6 +40,9 @@
     return {title:title,rows:rows,left:left};
   }
 
+  /* the coordinator message; words in { } are filled in for each coordinator */
+  var TPL='Hi {name}\n\nList Of Members To Be Interviewed By {role} - {code}\n\n{list}\n\nMeeting Appointments Shall Be Scheduled Very Soon With List Of Members\n\nA Free Time Scheduler Link Has Been Shared Below To You And The Member To Select The Preferred Times To Schedule A Meeting Between Both\n\nA Free Time Link Is Shared Below\nThe Free Time Scheduler Link :\n{links}\n\nPlease Open The Free Time Scheduler Link And Mark Your Preferred Times Or Select The Time Slots Shared By Us To Fix The Appointments To Both Of You\n\nThank You For Your Support\n{mes}\nMES Coordinator';
+
   window.MesGrid=grid; /* the Renewal Tracker reads its Excel file the same way */
   window.MesList=function(C){
     var H=C.H, el=C.el, btn=C.btn, card=C.card, line=C.line, ten=C.ten;
@@ -65,12 +68,11 @@
       return out; }
     function codes(no){ var rm=no>=4||L.rows.some(function(m){ return m.code==='RM'+no; }); return rm?'RR'+no+' And RM'+no:'RR'+no; }
     function group(no){ return L.rows.filter(function(m){ return m.no===no; }).sort(function(a,b){ return (a.code.slice(0,2)==='RM')-(b.code.slice(0,2)==='RM'); }); }
-    function listText(role){ var g=group(role[2]); return 'List Of Members To Be Interviewed By '+role[1]+' - '+codes(role[2])+'\n\n'+(g.length?g.map(function(m,i){ return ('0'+(i+1)).slice(-Math.max(2,String(i+1).length))+'. '+m.n+' - '+m.code; }).join('\n'):'01. No Member Assigned')+'\n\n'+F1; }
     function memberText(role){ var hs=holders(role[0]); return F2+'\n\n'+role[1]+'\n'+(hs.length?hs.map(function(p){ return p.n; }).join(', '):''); }
     /* coordinators first, then members, in the order of the roles */
     function queue(){ var out=[];
-      ROLES.forEach(function(r){ var hs=holders(r[0]); if(!hs.length) out.push({id:'c|'+r[0],who:'No '+r[1]+' chosen',sub:r[1],role:r,coord:true,ph:'',msg:listText(r),none:true});
-        hs.forEach(function(p){ out.push({id:'c|'+r[0]+'|'+ten(p.ph),who:p.n,sub:r[1],role:r,coord:true,ph:ten(p.ph).length===10?p.ph:'',msg:listText(r)}); }); });
+      ROLES.forEach(function(r){ if(!group(r[2]).length) return; var hs=holders(r[0]); if(!hs.length) out.push({id:'c|'+r[0],who:'No '+r[1]+' chosen',sub:r[1],role:r,coord:true,ph:'',msg:'',none:true});
+        hs.forEach(function(p){ out.push({id:'c|'+r[0]+'|'+ten(p.ph),who:p.n,sub:r[1],role:r,coord:true,ph:ten(p.ph).length===10?p.ph:'',msg:''}); }); });
       ROLES.forEach(function(r){ group(r[2]).forEach(function(m){ var has=holders(r[0]).length>0; out.push({id:'m|'+m.n+'|'+m.code,who:m.n,sub:'Member \u2022 '+m.code,role:r,m:m,ph:memberPhone(m),msg:memberText(r),wait:!has}); }); });
       return out; }
     function ready(x){ return !!x.ph&&!x.wait&&!x.none; }
@@ -99,7 +101,33 @@
       if(x.coord){ var list=group(x.role[2]).filter(function(y){ return linkOf(y,'x'); });
         return list.length?'\n\nForm Links To Fill:\n'+list.map(function(y){ return y.n+' ('+y.code+'):\n'+linkOf(y,'x'); }).join('\n')+'\n\nPlease Fill Each Form, Sign It And Tick '+label(x.role[2])+'. It Comes Back To The MES Coordinator.':''; }
       var u=linkOf(x.m,'m'); return u?'\n\nYour Form Link ('+x.m.code+'):\n'+u+'\n\nPlease Fill The Form, Sign It And Tick Submit (Member). It Comes Back To The MES Coordinator.':''; }
-    function words(x){ return (L.edit&&L.edit[x.id])||x.msg; }
+    /* ---- the coordinator message and its free time links ---- */
+    var FL={}, flBusy=false;
+    function tplKey(){ return 'crAt|meslist|tpl|'+H.uid(); }
+    function tpl(){ try{ return localStorage.getItem(tplKey())||TPL; }catch(e){ return TPL; } }
+    function setTpl(t){ try{ if(t==null||t===TPL) localStorage.removeItem(tplKey()); else localStorage.setItem(tplKey(),t); }catch(e){ H.toast('This phone is out of space'); } }
+    /* the waiting meeting request of one member with this coordinator */
+    function reqOf(m,coord){ return C.waiting(L.sid).filter(function(q){ return same(q.m.n)===same(m.n)&&same(q.c.n)===same(coord); })[0]; }
+    function needed(x){ return x.coord&&!x.none?group(x.role[2]).map(function(m){ return reqOf(m,x.who); }).filter(Boolean):[]; }
+    function pending(x){ return !C.preview()&&needed(x).some(function(q){ return FL[q.key]===undefined; }); }
+    async function freeLinks(){
+      if(!L||C.preview()||flBusy) return;
+      var todo=[]; queue().forEach(function(x){ needed(x).forEach(function(q){ if(FL[q.key]===undefined&&!todo.some(function(z){ return z.key===q.key; })) todo.push(q); }); });
+      if(!todo.length) return;
+      flBusy=true;
+      for(var i=0;i<todo.length;i++){ try{ FL[todo[i].key]=await C.link(todo[i])||''; }catch(e){ FL[todo[i].key]=''; } }
+      flBusy=false; if(!ed) C.redraw();
+    }
+    function fill(x,t){
+      var g=group(x.role[2]), mes=holders('me').map(function(p){ return p.n; }).join(', ');
+      var list=g.map(function(m,i){ return ('0'+(i+1)).slice(-Math.max(2,String(i+1).length))+'. '+m.n+' - '+m.code; }).join('\n');
+      var free=g.map(function(m){ var q=x.none?null:reqOf(m,x.who); return m.n+' :\n'+((q&&FL[q.key])||'Link Will Be Shared Soon'); }).join('\n');
+      if(t.indexOf('{links}')<0) t+='\n\nThe Free Time Scheduler Link :\n{links}';
+      var map={name:x.none?'Coordinator':x.who,role:x.role[1],code:codes(x.role[2]),list:list,links:free,mes:mes};
+      if(!mes) t=t.split('{mes}\n').join('');
+      return t.replace(/\{(name|role|code|list|links|mes)\}/g,function(a,k){ return map[k]; });
+    }
+    function words(x){ return x.coord?fill(x,tpl()):(L.edit&&L.edit[x.id])||x.msg; }
     function whole(x){ return words(x)+links(x); }
 
     /* ---- forms sent back ---- */
@@ -165,7 +193,7 @@
       if(miss.length){ var mc=card(el('b','','Number Not Found ('+miss.length+')'),line('Pick each person once. Nothing goes to them until you do.'));
         miss.forEach(function(m){ mc.append(C.picker(m.n+' \u2022 '+m.code,'Number For '+m.n,'',pool(),[],function(v){ m.ph=v.p.ph; keep(); C.redraw(); })); }); w.append(mc); }
       if(L.left.length) w.append(card(el('b','','Without An RR / RM Number'),line(L.left.join(', ')+'. No message is made for them.')));
-      w.append(btn('Looks Right: Notify And Make Messages',function(){ L.step='send'; keep(); C.redraw(); window.scrollTo(0,0); makeLinks().then(notify); },'primary'));
+      w.append(btn('Looks Right: Notify And Make Messages',function(){ L.step='send'; keep(); C.redraw(); window.scrollTo(0,0); makeLinks().then(freeLinks).then(notify); },'primary'));
       w.append(btn('Remove This List',function(){ L=null; keep(); C.redraw(); }));
     }
 
@@ -173,28 +201,33 @@
       var c=el('div'), bub='white-space:pre-wrap;overflow-wrap:anywhere;background:#dcf8c6;color:#14251b;border:2px solid #1F4D36;border-radius:10px;padding:10px 12px;font-size:.85rem;text-transform:none';
       if(ed&&ed.id===x.id){
         var t=el('textarea'); t.value=ed.t; t.setAttribute('aria-label','Message'); t.style.cssText=bub+';display:block;width:100%;box-sizing:border-box;min-height:240px;margin:0';
-        var save=btn('Save',function(){ L.edit=L.edit||{}; if(t.value===x.msg) delete L.edit[x.id]; else L.edit[x.id]=t.value; ed=null; t.blur(); keep(); C.redraw(); H.toast('Message Saved'); },'primary'); save.hidden=ed.t===words(x);
-        t.oninput=function(){ ed.t=t.value; save.hidden=t.value===words(x); };
-        c.append(t,line('The form links are added by the app, so they are not in this box.'),save,btn('Cancel',function(){ ed=null; t.blur(); C.redraw(); }));
+        var start=x.coord?tpl():words(x);
+        var save=btn('Save',function(){ if(x.coord) setTpl(t.value); else { L.edit=L.edit||{}; if(t.value===x.msg) delete L.edit[x.id]; else L.edit[x.id]=t.value; } ed=null; t.blur(); keep(); C.redraw(); H.toast('Message Saved'); },'primary'); save.hidden=ed.t===start;
+        t.oninput=function(){ ed.t=t.value; save.hidden=t.value===start; };
+        c.append(t,line(x.coord?'Words in { } are filled in by the app for each coordinator. Saving changes it for all coordinators.':'The form links are added by the app, so they are not in this box.'),save,btn('Cancel',function(){ ed=null; t.blur(); C.redraw(); }));
       } else {
         var wrap=el('div'); wrap.style.position='relative';
         var p=el('div','',whole(x)); p.style.cssText=bub+';padding-top:52px';
-        var pen=btn('\u270E Edit',function(){ ed={id:x.id,t:words(x)}; C.redraw(); },'small'); pen.style.cssText='position:absolute;top:6px;right:6px;width:auto;margin:0;min-height:38px;border-radius:999px;padding:4px 14px;background:#1F4D36;color:#F4EBD0;border:2px solid #F4EBD0';
+        var pen=btn('\u270E Edit',function(){ ed={id:x.id,t:x.coord?tpl():words(x)}; C.redraw(); },'small'); pen.style.cssText='position:absolute;top:6px;right:6px;width:auto;margin:0;min-height:38px;border-radius:999px;padding:4px 14px;background:#1F4D36;color:#F4EBD0;border:2px solid #F4EBD0';
         wrap.append(p,pen); c.append(wrap);
-        if(L.edit&&L.edit[x.id]) c.append(line('\u2713 Your edited message is saved.'),btn('Back To Original Message',function(){ delete L.edit[x.id]; keep(); C.redraw(); }));
+        if(x.coord?tpl()!==TPL:L.edit&&L.edit[x.id]) c.append(line('\u2713 Your edited message is saved.'),btn('Back To Original Message',function(){ if(x.coord) setTpl(null); else delete L.edit[x.id]; keep(); C.redraw(); }));
       }
       return c; }
 
     function send(w){
       var q=queue(), can=q.filter(ready), done=can.filter(function(x){ return L.sent[x.id]; }).length, next=can.filter(function(x){ return !L.sent[x.id]; })[0];
       var cur=can.filter(function(x){ return x.id===L.cur; })[0]||next;
-      var open=function(x){ if(C.preview()) return H.toast('View only: nothing is sent while viewing as someone else'); C.wa(x.ph,whole(x)); L.sent[x.id]=Date.now(); L.cur=''; keep(); C.redraw(); };
+      var open=function(x){ if(C.preview()) return H.toast('View only: nothing is sent while viewing as someone else'); if(pending(x)) return H.toast('Still getting the free time links'); C.wa(x.ph,whole(x)); L.sent[x.id]=Date.now(); L.cur=''; keep(); C.redraw(); };
       var n=card(el('b','','App Notifications'),line(L.note||'Not sent yet.')); if(!L.noteOk) n.append(btn('Send App Notifications',notify)); w.append(n);
       if(L.making) w.append(card(line('Making the form links...')));
       else if(!L.links||L.linkErr) w.append(card(el('b','','Form Links'),line(L.linkErr||'The form links are not made yet.'),btn('Try Again',makeLinks)));
+      freeLinks();
+      var miss={}; q.forEach(function(x){ if(x.coord&&!x.none) group(x.role[2]).forEach(function(m){ if(!reqOf(m,x.who)) miss[same(m.n)+'|'+m.code]=1; }); }); var noReq=Object.keys(miss).length;
+      if(noReq) w.append(card(el('b','','Free Time Links'),line(noReq+(noReq===1?' member has':' members have')+' no waiting meeting request with their coordinator, so there is no free time link for them yet.'),btn('Make Requests From This List',function(){ C.makeRequests(); },'primary')));
+      if(Object.keys(FL).some(function(k){ return FL[k]===''; })) w.append(card(line('Some free time links could not be made. Check your internet.'),btn('Try The Links Again',function(){ Object.keys(FL).forEach(function(k){ if(!FL[k]) delete FL[k]; }); C.redraw(); })));
       var top=card(el('b','','WhatsApp: '+done+' of '+can.length+' opened'));
       if(cur){ top.append(line('Message For '+cur.who+' \u2022 '+cur.sub),box(cur));
-        if(!(ed&&ed.id===cur.id)) top.append(btn((cur===next?'Send Next: ':'Send On WhatsApp: ')+cur.who,function(){ open(cur); },'primary'),line('Press send in WhatsApp, then come back here.')); }
+        if(!(ed&&ed.id===cur.id)) if(pending(cur)) top.append(line('Getting the free time links...')); else top.append(btn((cur===next?'Send Next: ':'Send On WhatsApp: ')+cur.who,function(){ open(cur); },'primary'),line('Press send in WhatsApp, then come back here.')); }
       else top.append(line(can.length?'All messages have been opened in WhatsApp.':'No message is ready. Go back and pick the numbers.'));
       w.append(top);
       var lc=card(el('b','','All Messages'),line('Tap one to see, edit or send it.'));
