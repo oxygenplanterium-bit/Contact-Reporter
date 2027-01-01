@@ -46,8 +46,8 @@
   var MTPL='Hi {name}\n\nMeeting Appointments Shall Be Scheduled Very Soon With The Coordinator\n\nA Free Time Link Is Shared To You Below Please Open The Link And Select Your Preferred Time Slots Or Scheduled Time Slots Given By Us To Fix The Appointment With The Coordinator\n\nThe Free Time Scheduler Link :\n{link}\n\n{role}\n{coordinator}';
 
   /* the request screen messages: one common form link for the member and the coordinator, no free time link */
-  var RQM='Hi {name}\n\nYour Meeting Is With The {role}, {coordinator}\n\nA Form Link Is Shared Below Please Open The Link, Fill The {code} Form, Sign It And Tick Submit (Member)\n\nThe Form Link :\n{link}\n\nThank You For Your Support\n{mes}\nMES Coordinator';
-  var RQC='Hi {name}\n\nYour Meeting Is With The Member, {member}\n\nA Form Link Is Shared Below Please Open The Link, Fill The {code} Form, Sign It And Tick {submit}\n\nThe Form Link :\n{link}\n\nThank You For Your Support\n{mes}\nMES Coordinator';
+  var RQM='Hi {name}\n\nYour Meeting Is With The {role}, {coordinator}\n\nA Form Link Is Shared Below. The {role} Will Choose Who Fills The {code} Form. If It Is You, Fill It, Sign It And Tick Submit (Member). If Not, Read It And Only Tick Submit (Member)\n\nThe Form Link :\n{link}\n\nThank You For Your Support\n{mes}\nMES Coordinator';
+  var RQC='Hi {name}\n\nYour Meeting Is With The Member, {member}\n\nA Form Link Is Shared Below. Please Open The Link And Choose Who Fills The {code} Form. The One Who Fills It Signs And Ticks Submit, The Other Only Reads It And Ticks. Your Box Is {submit}\n\nThe Form Link :\n{link}\n\nThank You For Your Support\n{mes}\nMES Coordinator';
 
   window.MesGrid=grid; /* the Renewal Tracker reads its Excel file the same way */
   window.MesList=function(C){
@@ -295,13 +295,14 @@
       var id=formOf(x); if(!id){ out.note='No form link: there is no '+x.code+' form yet.'; return out; }
       if(C.preview()||!H.rpc){ out.note='No form link while viewing as someone else.'; return out; }
       var mine=L, k=rowKey(x), got=mine.rlinks&&mine.rlinks[k];
-      if(!got||!got.b){
+      if(!got||!got.m||!got.x){
         var d=window.RRForms.def(id);
         try{ var res=await H.rpc('mf_make',{p_sid:mine.sid,p_rows:[{key:k,form:id,n:x.n,code:x.code,coord:q.c.n,ch:C.chName(mine.sid),label:label(x.no),msk:d.member?'sig':'msig',xsk:d.member?'osig':'sig',def:H.formDef?H.formDef(id):''}]}); got=res&&res[k]; }catch(e){ got=null; }
-        if(!got||!got.b){ out.note='Form link could not be made. Run the new MES Form Links script in Supabase and check your internet.'; out.retry=true; return out; }
+        if(!got||!got.m||!got.x){ out.note='Form link could not be made. Run the new MES Form Links script in Supabase and check your internet.'; out.retry=true; return out; }
         mine.rlinks=mine.rlinks||{}; mine.rlinks[k]=got; if(L===mine) keep();
       }
-      out.link=BASE+got.b; return out;
+      /* each person has their own link to the one form, so each can tick only their own box */
+      out.linkM=BASE+got.m; out.linkX=BASE+got.x; out.link=out.linkX; return out;
     }
 
     return { formInfo:formInfo, tpl:tpl, setTpl:setTpl, base:base, requests:requests, view:function(w,sids){ load(); if(L&&sids.indexOf(L.sid)<0) L=null;
