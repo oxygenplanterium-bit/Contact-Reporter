@@ -167,10 +167,13 @@ window.Mes=function(H){
       i.onclick=function(e){ e.stopPropagation(); }; i.onkeydown=function(e){ e.stopPropagation(); }; i.onchange=function(){ set(i.checked); draw(); }; return i; };
     if(mine.length){ var all=el('label'); all.style.cssText='display:flex;gap:10px;align-items:center;min-height:44px;font-weight:800';
       all.append(tick('Select all requests',picked().length===mine.length,function(on){ S.pick={}; if(on) mine.forEach(function(q){ S.pick[q.key]=1; }); }),el('span','','Select All')); w.append(all); }
-    list.forEach(function(q){ var top=el('div','ms-r'), n=el('b','',q.m.n); n.style.flex='1';
+    S.open=S.open||{};
+    list.forEach(function(q){ var top=el('div','ms-r'), open=!!S.open[q.key];
       if(boss(q.sid)) top.append(tick('Select request of '+q.m.n,!!S.pick[q.key],function(on){ if(on) S.pick[q.key]=1; else delete S.pick[q.key]; }));
-      top.append(n,el('span','ms-tag',status(q)));
-      var c=card(top,line('With '+q.c.n+' \u2022 '+chName(q.sid)),q.st==='fixed'&&q.slot?line(slotName(q.slot)):null); c.style.cursor='pointer'; c.setAttribute('role','button'); c.tabIndex=0; c.onclick=function(){ go('req',q.key); }; c.onkeydown=function(e){ if(e.key==='Enter') c.onclick(); }; w.append(c); });
+      var t=el('button','',(open?'\u25BE ':'\u25B8 ')+q.m.n); t.type='button'; t.setAttribute('aria-expanded',String(open)); t.style.cssText='flex:1;min-width:0;min-height:44px;border:0;background:transparent;color:inherit;font:inherit;font-weight:800;font-size:1.05rem;text-align:left;padding:0';
+      t.onclick=function(){ if(open) delete S.open[q.key]; else S.open[q.key]=1; draw(); };
+      top.append(t,el('span','ms-tag',cardTag(q)));
+      var c=card(top); if(open) details(c,q); w.append(c); });
     if(mine.length){ var k=picked().length;
       var ds=btn('Delete Selected ('+k+')',function(){ delMany(picked(),'Delete '+picked().length+' selected? Their forms and free time links are deleted too. This cannot be undone.'); },'ms-big'); ds.disabled=!k||!!S.deleting;
       var da=btn(S.deleting?'Deleting...':'Delete All Requests',function(){ delMany(mine.slice(),'Delete all '+mine.length+' requests? All forms and free time links are deleted too. This cannot be undone.'); },'ms-big'); da.disabled=!!S.deleting;
@@ -438,7 +441,27 @@ window.Mes=function(H){
     if(found.indexOf(D.slot)<0) D.slot='';
     var s=select([['','Choose']].concat(found.map(function(x){ return [x,slotName(x)]; })),D.slot); s.onchange=function(){ D.slot=s.value; }; c.append(field('Meeting Time',s));
     var md=select(MODES.map(function(m){ return [m,m]; }),D.mode); md.onchange=function(){ D.mode=md.value; }; var ln=input(D.link); ln.oninput=function(){ D.link=ln.value; };
-    c.append(field('How Will You Meet?',md),field('Paste Link Or Place',ln),btn('Fix Appointment',async function(){ var slot=D.slot; if(!slot) return H.toast('Choose the meeting time'); var busy=clash(q,slot); if(busy) return H.toast(busy); if(await save('cr/mes/'+q.key,{st:'fixed',slot:slot,mode:D.mode,link:D.link.trim(),fby:H.uid()})){ delete S.draft[k]; refresh(true); H.fn({action:'notify',sid:q.sid,rid:q.rid}).then(function(r){ if(r&&r.sent) H.toast('Notification sent to '+r.sent+(r.sent===1?' phone':' phones')); }).catch(function(){}); } },'primary')); w.append(c); }
+    c.append(field('How Will You Meet?',md),field('Paste Link Or Place',ln),btn('Fix Appointment',function(){ return fixMeeting(q,D,k); },'primary')); w.append(c); }
+  async function fixMeeting(q,D,k){ var slot=D.slot; if(!slot) return H.toast('Choose the meeting time'); var busy=clash(q,slot); if(busy) return H.toast(busy);
+    if(await save('cr/mes/'+q.key,{st:'fixed',slot:slot,mode:D.mode,link:D.link.trim(),fby:H.uid()})){ delete S.draft[k]; refresh(true); H.fn({action:'notify',sid:q.sid,rid:q.rid}).then(function(r){ if(r&&r.sent) H.toast('Notification sent to '+r.sent+(r.sent===1?' phone':' phones')); }).catch(function(){}); } }
+
+  /* the open part of a request card on Home: who has sent free times, the common slots, and fixing one */
+  function details(c,q){ c.append(line('With '+q.c.n+' \u2022 '+chName(q.sid)));
+    if(q.st==='fixed'||q.st==='done'){ if(q.slot) c.append(el('b','','Meeting Fixed'),line(slotName(q.slot)+(q.mode?' \u2022 '+q.mode:''))); }
+    else if(q.st==='wait'&&boss(q.sid)){
+      [['m','Member'],['c','Coordinator']].forEach(function(p){ var v=av(q,p[0]), t=line(v.at?'\u2713 Link Received From '+p[1]+': '+q[p[0]].n+(v.none?' (None of the times suit)':''):'Waiting For '+p[1]+': '+q[p[0]].n); if(v.at) t.style.fontWeight='800'; c.append(t); if(said(v)) c.append(line('Suggests: '+said(v))); });
+      var found=common(q);
+      if(found.length){ var k='fix'+q.key, D=S.draft[k]||(S.draft[k]={slot:'',mode:MODES[0],link:''});
+        if(found.indexOf(D.slot)<0) D.slot=found.length===1?found[0]:'';
+        c.append(el('b','','Common Slots ('+found.length+')'));
+        found.forEach(function(x){ var on=D.slot===x, b=btn(slotName(x),function(){ D.slot=x; draw(); }); b.setAttribute('aria-pressed',String(on)); if(on) b.style.cssText+=';background:#1F4D36;color:#F4EBD0'; c.append(b); });
+        var md=select(MODES.map(function(m){ return [m,m]; }),D.mode); md.onchange=function(){ D.mode=md.value; }; var ln=input(D.link); ln.oninput=function(){ D.link=ln.value; };
+        var fx=btn('Fix Meeting',function(){ return fixMeeting(q,D,k); },'primary'); fx.disabled=!D.slot; c.append(field('How Will You Meet?',md),field('Paste Link Or Place',ln),fx); }
+      else if(noMatch(q)){ [['m','Member'],['c','Coordinator']].forEach(function(p){ var l=chosen(av(q,p[0])).sort(); if(l.length) c.append(line(p[1]+' chose: '+l.map(slotName).join('; '))); }); noMatchCard(c,q); } }
+    c.append(btn('Open Full Request',function(){ go('req',q.key); })); }
+  /* the tag on a home card */
+  function cardTag(q){ var s=status(q); if(q.st!=='wait'||s==='Forms In'||s==='Correction') return s; if(common(q).length) return 'Choose Slot'; var a=!!av(q,'m').at, b=!!av(q,'c').at; if(a&&b) return q.nmAt?'New Times Asked':'No Match'; return a||b?'1 Of 2 Links':s; }
+
   function invite(q){ return 'Meeting fixed: '+q.m.n+' with '+q.c.n+' on '+slotName(q.slot)+' ('+q.len+' minutes). '+q.mode+(q.link?': '+q.link:''); }
   function ics(q){ var p=q.slot.split(/[-|:]/).map(Number), a=new Date(p[0],p[1]-1,p[2],p[3],p[4]), z=function(d){ return d.toISOString().replace(/[-:]|\.\d{3}/g,''); }, t=function(s){ return String(s||'').replace(/([\\,;])/g,'\\$1').replace(/\r?\n/g,' '); };
     var v=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Oxygen Planterium//MES//EN','BEGIN:VEVENT','UID:'+q.rid+'@mes','DTSTAMP:'+z(new Date()),'DTSTART:'+z(a),'DTEND:'+z(new Date(+a+q.len*60000)),'SUMMARY:'+t('Meeting: '+q.m.n+' and '+q.c.n),'DESCRIPTION:'+t(invite(q)),'BEGIN:VALARM','TRIGGER:-PT30M','ACTION:DISPLAY','DESCRIPTION:Meeting','END:VALARM','END:VEVENT','END:VCALENDAR'].join('\r\n');
