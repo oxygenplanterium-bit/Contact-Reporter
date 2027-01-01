@@ -33,8 +33,10 @@
     var h=-1, nc=-1, rc=-1, title='';
     for(var r=0;r<g.length&&h<0;r++){ var row=g[r]||[]; nc=-1; rc=-1; for(var c=0;c<row.length;c++){ var x=String(row[c]||''); if(nc<0&&/name/i.test(x)) nc=c; else if(rc<0&&/\b(rr|rm)\b|form/i.test(x)) rc=c; } if(nc>=0&&rc>=0) h=r; else if(!title){ title=row.filter(Boolean)[0]||''; } }
     if(h<0) throw new Error('columns');
+    var pc=-1; (g[h]||[]).forEach(function(x,c){ if(pc<0&&c!==nc&&c!==rc&&/phone|mobile|whats ?app|contact *(no|num)|\bph\b/i.test(String(x||''))) pc=c; });
+    var phoneIn=function(v){ var t=tidy(v); if(/^\d+(\.\d+)?e\+?\d+$/i.test(t)) t=String(Number(t)); t=t.replace(/\D/g,''); return t.length>=10?t.slice(-10):''; };
     var rows=[], left=[];
-    for(var i=h+1;i<g.length;i++){ var n=tidy((g[i]||[])[nc]); if(!n) continue; var m=/^(RR|RM)\s*-?\s*([1-7])$/i.exec(tidy((g[i]||[])[rc])); if(m) rows.push({n:n,code:m[1].toUpperCase()+m[2],no:+m[2]}); else left.push(n); }
+    for(var i=h+1;i<g.length;i++){ var n=tidy((g[i]||[])[nc]); if(!n) continue; var m=/^(RR|RM)\s*-?\s*([1-7])$/i.exec(tidy((g[i]||[])[rc])); if(m) { var row_={n:n,code:m[1].toUpperCase()+m[2],no:+m[2]}, ph_=pc<0?'':phoneIn((g[i]||[])[pc]); if(ph_) row_.ph=ph_; rows.push(row_); } else left.push(n); }
     if(!rows.length) throw new Error('empty');
     return {title:title,rows:rows,left:left};
   }
@@ -90,29 +92,37 @@
     var rowKey=function(x){ return same(x.n)+'|'+x.code; };
     var formOf=function(x){ var id=x.code.toLowerCase(); return window.RRForms&&window.RRForms.def(id)?id:''; };
     /* ---- the coordinator message and its free time links ---- */
-    var FL={}, flRun=null;
+    var FL={}, flRun=null, making=false, TRIED={};
     var base=function(kind){ return {c:TPL,m:MTPL,rqm:RQM,rqc:RQC}[kind]; };
     function tplKey(kind){ return 'crAt|meslist|'+({c:'tpl',m:'mtpl'}[kind]||kind)+'|'+H.uid(); }
     function tpl(kind){ try{ return localStorage.getItem(tplKey(kind))||base(kind); }catch(e){ return base(kind); } }
     function setTpl(kind,t){ try{ if(t==null||t===base(kind)) localStorage.removeItem(tplKey(kind)); else localStorage.setItem(tplKey(kind),t); }catch(e){ H.toast('This phone is out of space'); } }
     var kindOf=function(x){ return x.coord?'c':'m'; };
     /* the waiting meeting request of one member with this coordinator */
-    /* by name, or else by mobile number, so a person picked in the Member Picker matches even when the spelling differs */
-    function isSame(p,n,ph){ return same(p.n)===same(n)||(ten(ph).length===10&&ten(p.ph)===ten(ph)); }
+    /* mobile numbers decide who is who; spelling matters only when a number is missing */
+    function isSame(p,n,ph){ return ten(ph).length===10&&ten(p.ph).length===10?ten(p.ph)===ten(ph):same(p.n)===same(n); }
     function reqOf(m,coord,cph){ var list=C.waiting(L.sid), mph=memberPhone(m);
-      return list.filter(function(q){ return same(q.m.n)===same(m.n)&&same(q.c.n)===same(coord); })[0]||list.filter(function(q){ return isSame(q.m,m.n,mph)&&isSame(q.c,coord,cph); })[0]; }
+      return list.filter(function(q){ return isSame(q.m,m.n,mph)&&isSame(q.c,coord,cph); })[0]; }
     function memberReq(x){ return holders(x.role[0]).map(function(p){ return reqOf(x.m,p.n,p.ph); }).filter(Boolean)[0]; }
     function needed(x){
       if(x.none) return [];
       if(x.coord) return group(x.role[2]).map(function(m){ return reqOf(m,x.who,x.ph); }).filter(Boolean).map(function(q){ return {q:q,side:'c',k:q.key+'|c'}; });
       var q=memberReq(x); return q?[{q:q,side:'m',k:q.key+'|m'}]:[]; }
-    function pending(x){ return !C.preview()&&needed(x).some(function(n){ return FL[n.k]===undefined; }); }
+    function pending(x){ return !C.preview()&&(making&&!x.none||needed(x).some(function(n){ return FL[n.k]===undefined; })); }
     /* one run at a time; a second caller waits for the same run */
     function freeLinks(){ if(!flRun) flRun=makeLinks().then(function(){ flRun=null; },function(){ flRun=null; }); return flRun; }
+    /* member and coordinator pairs that have both numbers but no waiting request */
+    function unmade(){ var out=[]; ROLES.forEach(function(r){ holders(r[0]).forEach(function(c){ group(r[2]).forEach(function(m){ var mp=memberPhone(m), k=L.sid+'|'+ten(mp)+'|'+ten(c.ph);
+      if(ten(mp).length!==10||ten(c.ph).length!==10||ten(mp)===ten(c.ph)||TRIED[k]||reqOf(m,c.n,c.ph)) return;
+      if(!out.some(function(z){ return z.k===k; })) out.push({k:k,m:{n:m.n,ph:mp},c:{n:c.n,ph:c.ph}}); }); }); }); return out; }
     async function makeLinks(){
       if(!L||C.preview()) return;
+      var miss=unmade();
+      if(miss.length){ making=true; miss.forEach(function(z){ TRIED[z.k]=1; });
+        var ok=false; try{ ok=await C.ensure(L.sid,miss); }catch(e){}
+        making=false; if(!ok) miss.forEach(function(z){ delete TRIED[z.k]; }); if(!L) return; }
       var todo=[]; queue().forEach(function(x){ needed(x).forEach(function(n){ if(FL[n.k]===undefined&&!todo.some(function(z){ return z.k===n.k; })) todo.push(n); }); });
-      if(!todo.length) return;
+      if(!todo.length){ if(miss.length&&!ed) C.redraw(); return; }
       for(var i=0;i<todo.length;i++){ try{ FL[todo[i].k]=await C.link(todo[i].q,todo[i].side)||''; }catch(e){ FL[todo[i].k]=''; } }
       if(!ed) C.redraw();
     }
@@ -261,7 +271,7 @@
       if(WHO.old&&WHO.sid===L.sid) w.append(card(line('Who has the app cannot be shown. Check your internet, and that the notification function in Supabase is updated.')));
       freeLinks(); who();
       var miss={}; q.forEach(function(x){ if(x.coord&&!x.none) group(x.role[2]).forEach(function(m){ if(!reqOf(m,x.who,x.ph)) miss[same(m.n)+'|'+m.code]=1; }); }); var noReq=Object.keys(miss).length;
-      if(noReq) w.append(card(el('b','','Free Time Links'),line(noReq+(noReq===1?' member has':' members have')+' no waiting meeting request with their coordinator, so there is no free time link for them yet.'),btn('Make Requests From This List',function(){ C.makeRequests(); },'primary')));
+      if(noReq&&!making) w.append(card(el('b','','Free Time Links'),line(noReq+(noReq===1?' member has':' members have')+' no waiting meeting request with their coordinator, so there is no free time link for them yet.'),btn('Make Requests From This List',function(){ C.makeRequests(); },'primary')));
       if(Object.keys(FL).some(function(k){ return FL[k]===''; })) w.append(card(line('Some free time links could not be made. Check your internet.'),btn('Try The Links Again',function(){ Object.keys(FL).forEach(function(k){ if(!FL[k]) delete FL[k]; }); C.redraw(); })));
       var top=card(el('b','','WhatsApp: '+done+' of '+can.length+' opened'));
       if(cur){ top.append(line('Message For '+cur.who+' \u2022 '+cur.sub),box(cur));
@@ -291,7 +301,7 @@
       var out={link:'',code:'RR / RM',role:'Coordinator',submit:'Submit (Coordinator)',mes:'',note:''};
       if(!L||L.sid!==q.sid){ out.note='No form link: upload your Regional List on this phone first.'; return out; }
       out.mes=holders('me').map(function(p){ return p.n; }).join(', ');
-      var x=L.rows.filter(function(y){ return same(y.n)===same(q.m.n); })[0]||L.rows.filter(function(y){ return isSame(q.m,y.n,memberPhone(y)); })[0];
+      var x=L.rows.filter(function(y){ return isSame(q.m,y.n,memberPhone(y)); })[0];
       if(!x){ out.note='No form link: '+q.m.n+' is not in your Regional List.'; return out; }
       var role=ROLES.filter(function(r){ return r[2]===x.no; })[0];
       out.code=x.code; out.role=role?role[1]:'Coordinator'; out.submit=label(x.no);
