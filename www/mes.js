@@ -156,10 +156,26 @@ window.Mes=function(H){
     var list=reqs();
     if(H.isOwner()) w.append(btn('Set Up MES Coordinators',function(){ go('setup'); },'ms-big ms-out'));
     if(may('list')&&(mySids().length||(H.isOwner()&&listSids().length))) w.append(btn('Upload Regional List (Excel)',function(){ go('list'); },'primary ms-big ms-out'));
+    if(may('list')&&(mySids().length||(H.isOwner()&&listSids().length))){ var f=mlist().file();
+      var cf=btn('Clear The Uploaded Regional File',function(){ if(!confirm('Clear the Regional File? The uploaded list and its messages are removed from this phone. Meeting requests stay.')) return; mlist().clearFile(); H.toast('Regional File cleared'); draw(); },'ms-big ms-out'); cf.disabled=!f;
+      w.append(cf,line(f?'Uploaded: '+f.name+' ('+f.rows+' members)':'No Regional File uploaded.')); }
     w.append(pushCard());
     if(!list.length) w.append(card(line(mySids().length?'No meeting requests yet.':(H.isOwner()?'Start with Set Up MES Coordinators.':'No meeting has been requested for you yet.'))));
-    list.forEach(function(q){ var top=el('div','ms-r'), n=el('b','',q.m.n); top.append(n,el('span','ms-tag',status(q)));
-      var c=card(top,line('With '+q.c.n+' \u2022 '+chName(q.sid)),q.st==='fixed'&&q.slot?line(slotName(q.slot)):null); c.style.cursor='pointer'; c.setAttribute('role','button'); c.tabIndex=0; c.onclick=function(){ go('req',q.key); }; c.onkeydown=function(e){ if(e.key==='Enter') c.onclick(); }; w.append(c); }); }
+    var mine=list.filter(function(q){ return boss(q.sid); }), old=S.pick||{}; S.pick={}; mine.forEach(function(q){ if(old[q.key]) S.pick[q.key]=1; });
+    var picked=function(){ return mine.filter(function(q){ return S.pick[q.key]; }); };
+    var tick=function(label,on,set){ var i=el('input'); i.type='checkbox'; i.checked=on; i.disabled=!!S.deleting; i.setAttribute('aria-label',label); i.style.cssText='width:24px;height:24px;flex:none;accent-color:#1F4D36';
+      i.onclick=function(e){ e.stopPropagation(); }; i.onkeydown=function(e){ e.stopPropagation(); }; i.onchange=function(){ set(i.checked); draw(); }; return i; };
+    if(mine.length){ var all=el('label'); all.style.cssText='display:flex;gap:10px;align-items:center;min-height:44px;font-weight:800';
+      all.append(tick('Select all requests',picked().length===mine.length,function(on){ S.pick={}; if(on) mine.forEach(function(q){ S.pick[q.key]=1; }); }),el('span','','Select All')); w.append(all); }
+    list.forEach(function(q){ var top=el('div','ms-r'), n=el('b','',q.m.n); n.style.flex='1';
+      if(boss(q.sid)) top.append(tick('Select request of '+q.m.n,!!S.pick[q.key],function(on){ if(on) S.pick[q.key]=1; else delete S.pick[q.key]; }));
+      top.append(n,el('span','ms-tag',status(q)));
+      var c=card(top,line('With '+q.c.n+' \u2022 '+chName(q.sid)),q.st==='fixed'&&q.slot?line(slotName(q.slot)):null); c.style.cursor='pointer'; c.setAttribute('role','button'); c.tabIndex=0; c.onclick=function(){ go('req',q.key); }; c.onkeydown=function(e){ if(e.key==='Enter') c.onclick(); }; w.append(c); });
+    if(mine.length){ var k=picked().length;
+      var ds=btn('Delete Selected ('+k+')',function(){ delMany(picked(),'Delete '+picked().length+' selected? Their forms and free time links are deleted too. This cannot be undone.'); },'ms-big'); ds.disabled=!k||!!S.deleting;
+      var da=btn(S.deleting?'Deleting...':'Delete All Requests',function(){ delMany(mine.slice(),'Delete all '+mine.length+' requests? All forms and free time links are deleted too. This cannot be undone.'); },'ms-big'); da.disabled=!!S.deleting;
+      ds.style.cssText+=';border:2px solid #9B1C1C;color:#9B1C1C;background:#fff'; da.style.cssText+=';border:2px solid #9B1C1C;color:#fff;background:#9B1C1C';
+      w.append(ds,da); } }
 
   function canReport(){ return !!(H.isOwner()||mySids().length); }
   function reportPage(w){ w.append(el('h2','','Report'));
@@ -389,7 +405,12 @@ window.Mes=function(H){
     if(q.st!=='cancel'){ if(b||roles.indexOf('c')>=0) formCard(w,q,roles,b); if(roles.indexOf('m')>=0||b) detailsCard(w,q,roles,b); }
     if(b){ if(q.st!=='cancel'&&q.st!=='done') w.append(card(btn('Cancel Meeting',function(){ if(confirm('Cancel this meeting?')) save('cr/mes/'+q.key,{st:'cancel'}).then(function(){ refresh(true); }); })));
       if(!H.isOwner()) w.append(btn('Delete Request',function(){ delReq(q); },'small')); } }
-  async function delReq(q){ if(!confirm('Delete this request and its forms for good?')) return; var paths=['cr/mes/'+q.key,'cr/mesa/'+q.key+'_m','cr/mesa/'+q.key+'_c','cr/mesf/'+q.key,'cr/mesd/'+q.key]; Object.keys(S.d.link).forEach(function(t){ if(S.d.link[t].rid===q.rid) paths.push('cr/mesl/'+t); }); for(var i=paths.length-1;i>=0;i--) await H.del(paths[i]); await load().catch(function(){}); go('home'); }
+  /* a request goes with its answers, forms and free time links; the list on this phone then stops remaking requests */
+  async function wipe(q){ var paths=['cr/mes/'+q.key,'cr/mesa/'+q.key+'_m','cr/mesa/'+q.key+'_c','cr/mesf/'+q.key,'cr/mesd/'+q.key]; Object.keys(S.d.link).forEach(function(t){ if(S.d.link[t].rid===q.rid) paths.push('cr/mesl/'+t); }); for(var i=paths.length-1;i>=0;i--) await H.del(paths[i]); }
+  async function delReq(q){ if(!confirm('Delete this request and its forms for good?')) return; mlist().stopMaking(); await wipe(q); await load().catch(function(){}); go('home'); }
+  async function delMany(l,ask){ if(S.deleting||!l.length||!confirm(ask)) return; S.deleting=true; mlist().stopMaking(); draw(); var n=0;
+    try{ for(;n<l.length;n++) await wipe(l[n]); }catch(e){}
+    S.deleting=false; S.pick={}; await load().catch(function(){}); H.toast(n<l.length?'Not all requests were deleted. Check your internet and try again.':n+(n===1?' request deleted':' requests deleted')); draw(); }
   /* each person's free times on their own, and a button for the ones both chose; for the owner and the MES Coordinator */
   function timesCard(w,q){ var a=av(q,'m'), b=av(q,'c'), c=card(el('b','','Free Time Slots'));
     function chips(list){ var g=el('div'); g.style.cssText='display:flex;flex-wrap:wrap;gap:6px'; list.slice().sort().forEach(function(s){ var x=el('span','ms-tag',slotName(s)+(q.slot===s?' (Fixed)':'')); if(q.slot===s) x.style.cssText='background:#2E8B57;color:#fff'; g.append(x); }); return g; }
