@@ -483,14 +483,25 @@ window.Mes=function(H){
       if(info.note&&!(sent.m&&sent.c)) c.append(line(info.note)); if(info.retry) c.append(btn('Try Form Link Again',function(){ delete FI[q.key]; draw(); }));
       if(sent.m||sent.c) c.append(btn('Send Again',function(){ patch(q,{fsent:{}}); },'small'));
     }
+    var mine=mesSteps(c,q,info);
     var x=q.fx; if(!x||!(sent.m||sent.c)) return;
     var row=formRow(q);
-    [['m','m','Member'],['x','c','Coordinator']].forEach(function(p){ if(!sent[p[1]]) return; var got=row&&row[p[0]], t=line(got?'\u2713 Forms : '+x.code+' Received From '+p[2]+': '+q[p[1]].n:'Waiting For Forms From '+p[2]+': '+q[p[1]].n); if(got) t.style.fontWeight='800'; c.append(t); });
+    [['m','m','Member'],['x','c','Coordinator']].forEach(function(p){ if(!sent[p[1]]) return; var got=row&&row[p[0]], t=line(mine?(got?'\u2713 Submit Ticked By ':'Waiting For Submit Tick From ')+p[2]+': '+q[p[1]].n:got?'\u2713 Forms : '+x.code+' Received From '+p[2]+': '+q[p[1]].n:'Waiting For Forms From '+p[2]+': '+q[p[1]].n); if(got) t.style.fontWeight='800'; c.append(t); });
     if(!(row&&row.m&&row.x)){ c.append(btn('Check For Forms',function(){ mlist().back(q.sid,true); },'small')); return; }
     c.append(btn(q.fgot?'Download Filled Forms (PDF) Again':'Download Filled Forms (PDF)',function(){ mlist().openBack(row,function(){ if(!q.fgot) patch(q,{fgot:Date.now()}); }); },'primary'),line('The form opens. Tap Save PDF in it.'));
     var fin=btn(q.st==='done'?'\u2713 Process Finished':'Finish The Process',function(){ if(confirm('Finish this process?')) patch(q,{st:'done',fin:Date.now()}); });
     if(q.st==='done'||!q.fgot) grey(fin); c.append(fin); }
-  function formRow(q){ var x=q.fx; if(!x) return null; var low=function(s){ return String(s||'').trim().toLowerCase(); };
+  /* the MES Coordinator's own choice to fill the one form. True once the MES Coordinator has filled it. */
+  function mesSteps(c,q,info){ var x=q.fx||info.row; if(!x) return false; var row=formRow(q,x);
+    if(!row){ if(!info.looked){ info.looked=true; mlist().back(q.sid,true); } return false; }
+    if(row.s){ var t=line('\u2713 '+x.code+' Filled By The MES Coordinator'); t.style.fontWeight='800'; c.append(t);
+      if(!(row.m&&row.x)) c.append(btn('View And Download The Form',function(){ mlist().openBack(row); }));
+      return true; }
+    if(row.m||row.x) return false;
+    if(row.by!=='s'){ c.append(btn('I Will Fill It',function(){ mlist().own(q.sid,row,true); })); return false; }
+    c.append(line('You are filling this form. The Member and Coordinator wait until you save it.'),btn('Open And Fill The Form',function(){ mlist().fillOwn(q.sid,row); },'primary'),btn('Hand It Back',function(){ mlist().own(q.sid,row,false); },'small'));
+    return false; }
+  function formRow(q,x){ x=x||q.fx; if(!x) return null; var low=function(s){ return String(s||'').trim().toLowerCase(); };
     return (mlist().back(q.sid)||[]).filter(function(r){ return low(r.n)===low(x.n)&&r.code===x.code; })[0]||null; }
   /* the tag on a home card */
   function cardTag(q){ var s=status(q); if(q.st==='fixed'&&q.fsent&&q.fsent.m&&q.fsent.c&&boss(q.sid)&&window.MesList){ var row=formRow(q); return row&&row.m&&row.x?'Forms In':'Forms Sent'; } if(q.st!=='wait'||s==='Forms In'||s==='Correction') return s; if(common(q).length) return 'Choose Slot'; var a=!!av(q,'m').at, b=!!av(q,'c').at; if(a&&b) return q.nmAt?'New Times Asked':'No Match'; return a||b?'1 Of 2 Links':s; }
