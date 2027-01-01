@@ -158,6 +158,25 @@
       try{ window.RRForms.set(r.form,r.def?JSON.parse(r.def):null); }catch(e){}
       window.RRForms.open(r.form,{uid:function(){ return k; },save:function(b,n,sh){ return Promise.resolve(H.pdfSave(b,n,sh)).then(function(ok){ if(ok&&after) after(); return ok; }); },role:'rc',ticks:{m:r.m?1:0,x:r.x?1:0},boxes:[['m','Submit (Member)'],['x',r.label||'Submit (Coordinator)']]});
     }
+    /* the MES Coordinator fills a form: take it (or hand it back), then fill and save it into the same one record */
+    var NOSQL='Not done. Check your internet, and that the new MES Form Links script has been run.';
+    async function own(sid,r,on){
+      if(C.preview()) return H.toast('View only: nothing is changed while viewing as someone else');
+      try{ if(!await H.rpc('mf_own',{p_sid:sid,p_doc:r.doc,p_on:on})) H.toast('Someone has already submitted this form'); }catch(e){ H.toast(NOSQL); }
+      back(sid,true); status(sid,true);
+    }
+    function fillOwn(sid,r){
+      if(C.preview()) return H.toast('View only: nothing is changed while viewing as someone else');
+      var k='mfs-'+r.doc, key='crRR|'+k+'|'+r.form;
+      try{ if(!localStorage.getItem(key)) localStorage.setItem(key,JSON.stringify({name:r.n,chap:C.chName(sid),iv:r.coord||''})); }catch(e){ H.toast('This phone is out of space for the form'); return; }
+      try{ window.RRForms.set(r.form,r.def?JSON.parse(r.def):null); }catch(e){}
+      window.RRForms.open(r.form,{uid:function(){ return k; },role:'s',ticks:{},boxes:[['s','Save The Form (MES Coordinator)']],need:[],
+        save:function(b,n,sh){ return H.pdfSave(b,n,sh); },
+        submit:async function(F){ var body={}; Object.keys(F).forEach(function(f){ if(f.charAt(0)!=='_'&&F[f]!=null&&F[f]!=='') body[f]=F[f]; });
+          try{ if(await H.rpc('mf_fill',{p_sid:sid,p_doc:r.doc,p_ans:body})) H.toast('Form saved'); else H.toast('Not saved: someone has already submitted this form'); }
+          catch(e){ H.toast('Not saved. What you typed stays on this phone. Check your internet and try again.'); }
+          back(sid,true); status(sid,true); }});
+    }
     function red(b,solid){ [['background',solid?'#9B1C1C':'#fff'],['color',solid?'#fff':'#9B1C1C'],['border','2px solid #9B1C1C']].forEach(function(p){ b.style.setProperty(p[0],p[1],'important'); }); return b; }
     /* deleting a form: its links stop working and its answers go, and this phone forgets the old links */
     async function drop(sid,list,ask){
@@ -172,11 +191,12 @@
     }
     function received(w,sid){
       status(sid); if(ST.sid!==sid||!ST.rows.length) return;
-      var got=ST.rows.filter(function(r){ return r.m||r.x; });
+      var got=ST.rows.filter(function(r){ return r.m||r.x||r.s; });
       var c=card(el('b','','Forms Received Back'));
       if(!got.length) c.append(line('No forms received yet.'));
       got.forEach(function(r){ var box=el('div'); box.style.cssText='border-top:1px solid var(--line,#ddd);padding:8px 0';
-        box.append(el('b','',r.n+' \u2022 '+r.code),line((r.m?'\u2713':'\u2715')+' Member   '+(r.x?'\u2713':'\u2715')+' '+String(r.label||'').replace(/^Submit \(|\)$/g,'')));
+        box.append(el('b','',r.n+' \u2022 '+r.code)); if(r.s) box.append(line('Filled by the MES Coordinator'));
+        box.append(line((r.m?'\u2713':'\u2715')+' Member   '+(r.x?'\u2713':'\u2715')+' '+String(r.label||'').replace(/^Submit \(|\)$/g,'')));
         box.append(btn('Open '+r.code+' Form',function(){ openBack(r); }),red(btn('Delete',function(){ drop(sid,[r],'Delete the form of '+r.n+'?'); }),false)); c.append(box); });
       if(got.length) c.append(red(btn('Delete All',function(){ drop(sid,got,'Delete all '+got.length+' received forms?'); }),true));
       c.append(btn('Check Again',function(){ status(sid,true); })); w.append(c);
@@ -365,7 +385,7 @@
         H.rpc('mf_status',{p_sid:sid}).then(function(rows){ rows=rows||[]; var ch=JSON.stringify(rows)!==JSON.stringify(b.rows); b.rows=rows; b.busy=false; b.at=Date.now(); if(ch||force) C.changed(); },
           function(){ b.busy=false; b.at=Date.now(); if(force) H.toast('Not loaded. Check your internet, and that the MES Form Links script has been run.'); }); }
       return b.rows; }
-    return { back:back, openBack:openBack, file:file, clearFile:clearFile, stopMaking:stopMaking, formInfo:formInfo, tpl:tpl, setTpl:setTpl, base:base, requests:requests, view:function(w,sids){ load(); if(L&&sids.indexOf(L.sid)<0) L=null;
+    return { back:back, own:own, fillOwn:fillOwn, openBack:openBack, file:file, clearFile:clearFile, stopMaking:stopMaking, formInfo:formInfo, tpl:tpl, setTpl:setTpl, base:base, requests:requests, view:function(w,sids){ load(); if(L&&sids.indexOf(L.sid)<0) L=null;
         w.append(el('h2','','Regional List'));
         if(!sids.length){ w.append(card(line('Set up a chapter sheet first.'))); return; }
         if(!L){ upload(w,sids); received(w,sids[0]); } else if(L.step==='send') send(w); else check(w,sids); },

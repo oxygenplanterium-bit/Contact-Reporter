@@ -303,7 +303,7 @@ function pages(){var P=[],x,y,dry=false,pend=null,starts=[];
   if(R==='rc')return;
   act.hidden=true;
   var own=host.boxes?cv:R==='m'?(two?PADS.rms&&PADS.rms.c:cv):(PADS[R+'s']&&PADS[R+'s'].c);
-  if(T[R])own=null;
+  if(T[R]||R==='s')own=null; /* the MES Coordinator fills but does not sign */
   sh.querySelectorAll('canvas.pad,canvas#sig').forEach(function(c){if(c===own){c.style.outline='4px solid #E0A100';return}c.style.pointerEvents='none';var x=c.parentNode.querySelector('button');if(x)x.hidden=true});
   var shut=function(e){if(!e)return;e.disabled=true;var m=e.parentNode.querySelector('.mic');if(m)m.hidden=true};
   if(host.readonly)sh.querySelectorAll('canvas.pad,canvas#sig').forEach(function(c){c.style.outline='';c.style.pointerEvents='none';var x=c.parentNode.querySelector('button');if(x)x.hidden=true});
