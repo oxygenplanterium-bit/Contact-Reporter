@@ -83,7 +83,7 @@ begin
   r := l ->> 'r';
   if q is null or q ->> 'st' = 'cancel' or (r in ('m','c') and q ->> 'st' <> 'wait') or (r = 'd' and q ->> 'st' = 'done') then return null; end if;
   return jsonb_build_object('role', r, 'name', case when r = 'c' then q -> 'c' ->> 'n' else q -> 'm' ->> 'n' end,
-    'member', q -> 'm' ->> 'n', 'coord', q -> 'c' ->> 'n', 'dates', q -> 'dates', 'times', q -> 'times');
+    'member', q -> 'm' ->> 'n', 'coord', q -> 'c' ->> 'n', 'dates', q -> 'dates', 'times', q -> 'times', 'at', q -> 'at');
 end $$;
 
 create or replace function public.mes_link_send(p_token text, p_body jsonb) returns boolean
