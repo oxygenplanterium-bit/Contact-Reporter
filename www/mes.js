@@ -103,7 +103,7 @@ window.Mes=function(H){
   /* ---- the Regional Office list ---- */
   var ML=null;
   function listSids(){ return H.isOwner()?Object.keys(S.d.sheets).filter(function(k){ return S.d.sheets[k]&&S.d.sheets[k].n; }):mySids(); }
-  function mlist(){ if(!ML) ML=window.MesList({waiting:function(sid){ return reqs().filter(function(q){ return q.sid===sid&&q.st==='wait'; }); },link:function(q){ return linkFor(q,'c'); },makeRequests:function(){ S.draft.nr=null; go('new'); window.scrollTo(0,0); },H:H,S:S,el:el,btn:btn,card:card,line:line,ten:ten,select:select,field:field,picker:picker,people:people,chName:chName,wa:wa,preview:function(){ return !!window.crPreview; },redraw:function(){ if(S.root&&S.root.isConnected&&S.pg.v==='list') draw(); }}); return ML; }
+  function mlist(){ if(!ML) ML=window.MesList({waiting:function(sid){ return reqs().filter(function(q){ return q.sid===sid&&q.st==='wait'; }); },link:function(q,side){ return linkFor(q,side); },makeRequests:function(){ S.draft.nr=null; go('new'); window.scrollTo(0,0); },H:H,S:S,el:el,btn:btn,card:card,line:line,ten:ten,select:select,field:field,picker:picker,people:people,chName:chName,wa:wa,preview:function(){ return !!window.crPreview; },redraw:function(){ if(S.root&&S.root.isConnected&&S.pg.v==='list') draw(); }}); return ML; }
   function regional(w){ mlist().view(w,listSids()); }
 
   /* ---- phone notifications ---- */
@@ -301,23 +301,24 @@ window.Mes=function(H){
     var p=q[r], k=q.key+'_'+r, c=el('div','ms'), u=null, form=null;
     var orig='Hello '+p.n+',\n\n'+(r==='m'?'Your meeting is with '+q.c.n+'.':'You are the coordinator for '+q.m.n+'.')+' Please mark your free time.';
     var bub='white-space:pre-wrap;overflow-wrap:anywhere;background:#dcf8c6;color:#14251b;border:2px solid #1F4D36;border-radius:10px;padding:10px 12px;font-size:.85rem;text-transform:none';
-    var words=function(){ var t=rqAll()[k]; return t!=null?t:orig; };
-    var whole=function(){ return words()+'\n\nFree Time Link:\n'+u+(form?form.text:''); };
+    var mem=r==='m'&&window.MesList?mlist():null; if(mem) orig=mem.memberBase;
+    var words=function(){ if(mem) return mem.memberTpl(); var t=rqAll()[k]; return t!=null?t:orig; };
+    var whole=function(){ return mem?mem.memberMsg(words(),q,u):words()+'\n\nFree Time Link:\n'+u+(form?form.text:''); };
     function paint(){
       c.textContent='';
       if(u===''){ c.append(line('The link could not be made. Check your internet.'),btn('Try Again',start)); return; }
       if(!u||!form){ c.append(line('Getting the message ready...')); return; }
       if(rqEd&&rqEd.k===k){
         var t=el('textarea'); t.value=rqEd.t; t.setAttribute('aria-label','Message'); t.style.cssText=bub+';display:block;width:100%;box-sizing:border-box;min-height:200px;margin:0';
-        var save=btn('Save',function(){ rqKeep(k,t.value===orig?null:t.value); rqEd=null; t.blur(); paint(); H.toast('Message Saved'); },'primary'); save.hidden=rqEd.t===words();
+        var save=btn('Save',function(){ if(mem) mem.setMemberTpl(t.value); else rqKeep(k,t.value===orig?null:t.value); rqEd=null; t.blur(); paint(); H.toast('Message Saved'); },'primary'); save.hidden=rqEd.t===words();
         t.oninput=function(){ rqEd.t=t.value; save.hidden=t.value===words(); };
-        c.append(t,line('The links are added by the app, so they are not in this box.'),save,btn('Cancel',function(){ rqEd=null; t.blur(); paint(); })); return; }
+        c.append(t,line(mem?'Words in { } are filled in by the app. Saving changes it for all members.':'The links are added by the app, so they are not in this box.'),save,btn('Cancel',function(){ rqEd=null; t.blur(); paint(); })); return; }
       var wrap=el('div'); wrap.style.position='relative';
       var bubble=el('div','',whole()); bubble.style.cssText=bub+';padding-top:52px';
       var pen=btn('\u270E Edit',function(){ rqEd={k:k,t:words()}; paint(); },'small'); pen.style.cssText='position:absolute;top:6px;right:6px;width:auto;margin:0;min-height:38px;border-radius:999px;padding:4px 14px;background:#1F4D36;color:#F4EBD0;border:2px solid #F4EBD0';
       wrap.append(bubble,pen); c.append(wrap);
       if(form.note) c.append(line(form.note)); if(form.retry) c.append(btn('Try Form Link Again',start));
-      if(rqAll()[k]!=null) c.append(btn('Back To Original Message',function(){ rqKeep(k,null); paint(); }));
+      if(mem?words()!==orig:rqAll()[k]!=null) c.append(btn('Back To Original Message',function(){ if(mem) mem.setMemberTpl(null); else rqKeep(k,null); paint(); }));
       var more=el('div','ms'); more.hidden=true;
       more.append(btn('SMS',function(){ openUrl('sms:+'+full(p.ph)+'?body='+encodeURIComponent(whole())); }),btn('Email',function(){ openUrl('mailto:?subject='+encodeURIComponent('Mark your free time')+'&body='+encodeURIComponent(whole())); }),btn('Copy Message',function(){ copy(whole()); }));
       c.append(btn('Send On WhatsApp',function(){ if(window.crPreview) return H.toast('View only: nothing is sent while viewing as someone else'); wa(p.ph,whole()); },'primary'),btn('Other Ways To Send',function(){ more.hidden=!more.hidden; }),more);
@@ -328,7 +329,7 @@ window.Mes=function(H){
       var lk=k+'|'+p.ph;
       if(!rqLink[lk]) rqLink[lk]=linkFor(q,r).then(function(x){ delete rqLink[lk]; return x; },function(){ delete rqLink[lk]; return ''; });
       rqLink[lk].then(function(x){ u=x||''; paint(); });
-      (window.MesList?mlist().formPart(q,r):Promise.resolve({text:'',note:''})).then(function(f){ form=f; paint(); },function(){ form={text:'',note:'Form link could not be made.',retry:true}; paint(); });
+      (window.MesList&&!mem?mlist().formPart(q,r):Promise.resolve({text:'',note:''})).then(function(f){ form=f; paint(); },function(){ form={text:'',note:'Form link could not be made.',retry:true}; paint(); });
     }
     start(); return c; }
   function askCard(q,r){ var p=q[r], a=av(q,r), got=a.at?(a.none?'Says none of the times suit':chosen(a).length+(chosen(a).length===1?' free time received':' free times received')):'No times received yet';

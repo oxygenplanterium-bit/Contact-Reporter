@@ -1,7 +1,6 @@
 /* MES: the Regional Office list (Excel) turned into messages for each coordinator and each member. */
 (function(){
   var ROLES=[['pr','President',1],['mt','Mentor Coordinator',2],['vp','Vice President',3],['ga','Growth Ambassador',4],['me','MES Coordinator',5],['rn','Renewal Coordinator',6],['gd','Growth DC',7]];
-  var F2='Meeting Appointments Shall Be Scheduled Very Soon With The Coordinator\n\nA Link Will Be Shared To You Very Soon To Select Your Matching Schedule Time To Fix The Appointment With The Coordinator';
   var tidy=function(s){ return String(s==null?'':s).replace(/\s+/g,' ').trim(); };
   var same=function(s){ return tidy(s).toLowerCase().replace(/[.\s]+/g,' ').trim(); };
 
@@ -43,6 +42,9 @@
   /* the coordinator message; words in { } are filled in for each coordinator */
   var TPL='Hi {name}\n\nList Of Members To Be Interviewed By {role} - {code}\n\n{list}\n\nMeeting Appointments Shall Be Scheduled Very Soon With List Of Members\n\nA Free Time Scheduler Link Has Been Shared Below To You And The Member To Select The Preferred Times To Schedule A Meeting Between Both\n\nA Free Time Link Is Shared Below\nThe Free Time Scheduler Link :\n{links}\n\nPlease Open The Free Time Scheduler Link And Mark Your Preferred Times Or Select The Time Slots Shared By Us To Fix The Appointments To Both Of You\n\nThank You For Your Support\n{mes}\nMES Coordinator';
 
+  /* the member message: the member's own free time link, and no form link */
+  var MTPL='Hi {name}\n\nMeeting Appointments Shall Be Scheduled Very Soon With The Coordinator\n\nA Free Time Link Is Shared To You Below Please Open The Link And Select Your Preferred Time Slots Or Scheduled Time Slots Given By Us To Fix The Appointment With The Coordinator\n\nThe Free Time Scheduler Link :\n{link}\n\n{role}\n{coordinator}';
+
   window.MesGrid=grid; /* the Renewal Tracker reads its Excel file the same way */
   window.MesList=function(C){
     var H=C.H, el=C.el, btn=C.btn, card=C.card, line=C.line, ten=C.ten;
@@ -68,12 +70,11 @@
       return out; }
     function codes(no){ var rm=no>=4||L.rows.some(function(m){ return m.code==='RM'+no; }); return rm?'RR'+no+' And RM'+no:'RR'+no; }
     function group(no){ return L.rows.filter(function(m){ return m.no===no; }).sort(function(a,b){ return (a.code.slice(0,2)==='RM')-(b.code.slice(0,2)==='RM'); }); }
-    function memberText(role){ var hs=holders(role[0]); return F2+'\n\n'+role[1]+'\n'+(hs.length?hs.map(function(p){ return p.n; }).join(', '):''); }
     /* coordinators first, then members, in the order of the roles */
     function queue(){ var out=[];
       ROLES.forEach(function(r){ if(!group(r[2]).length) return; var hs=holders(r[0]); if(!hs.length) out.push({id:'c|'+r[0],who:'No '+r[1]+' chosen',sub:r[1],role:r,coord:true,ph:'',msg:'',none:true});
         hs.forEach(function(p){ out.push({id:'c|'+r[0]+'|'+ten(p.ph),who:p.n,sub:r[1],role:r,coord:true,ph:ten(p.ph).length===10?p.ph:'',msg:''}); }); });
-      ROLES.forEach(function(r){ group(r[2]).forEach(function(m){ var has=holders(r[0]).length>0; out.push({id:'m|'+m.n+'|'+m.code,who:m.n,sub:'Member \u2022 '+m.code,role:r,m:m,ph:memberPhone(m),msg:memberText(r),wait:!has}); }); });
+      ROLES.forEach(function(r){ group(r[2]).forEach(function(m){ var has=holders(r[0]).length>0; out.push({id:'m|'+m.n+'|'+m.code,who:m.n,sub:'Member \u2022 '+m.code,role:r,m:m,ph:memberPhone(m),msg:'',wait:!has}); }); });
       return out; }
     function ready(x){ return !!x.ph&&!x.wait&&!x.none; }
     function draft(o,shown){ var p=el('div','',o); p.style.cssText='white-space:pre-wrap;background:#dcf8c6;color:#14251b;border-radius:10px;padding:8px 10px;font-size:.82rem;margin-top:6px;text-transform:none'+(shown?'':';display:none'); return p; }
@@ -100,35 +101,53 @@
     function links(x){
       if(x.coord){ var list=group(x.role[2]).filter(function(y){ return linkOf(y,'x'); });
         return list.length?'\n\nForm Links To Fill:\n'+list.map(function(y){ return y.n+' ('+y.code+'):\n'+linkOf(y,'x'); }).join('\n')+'\n\nPlease Fill Each Form, Sign It And Tick '+label(x.role[2])+'. It Comes Back To The MES Coordinator.':''; }
-      var u=linkOf(x.m,'m'); return u?'\n\nYour Form Link ('+x.m.code+'):\n'+u+'\n\nPlease Fill The Form, Sign It And Tick Submit (Member). It Comes Back To The MES Coordinator.':''; }
+      return ''; }
     /* ---- the coordinator message and its free time links ---- */
     var FL={}, flBusy=false;
-    function tplKey(){ return 'crAt|meslist|tpl|'+H.uid(); }
-    function tpl(){ try{ return localStorage.getItem(tplKey())||TPL; }catch(e){ return TPL; } }
-    function setTpl(t){ try{ if(t==null||t===TPL) localStorage.removeItem(tplKey()); else localStorage.setItem(tplKey(),t); }catch(e){ H.toast('This phone is out of space'); } }
+    var base=function(kind){ return kind==='c'?TPL:MTPL; };
+    function tplKey(kind){ return 'crAt|meslist|'+(kind==='c'?'tpl':'mtpl')+'|'+H.uid(); }
+    function tpl(kind){ try{ return localStorage.getItem(tplKey(kind))||base(kind); }catch(e){ return base(kind); } }
+    function setTpl(kind,t){ try{ if(t==null||t===base(kind)) localStorage.removeItem(tplKey(kind)); else localStorage.setItem(tplKey(kind),t); }catch(e){ H.toast('This phone is out of space'); } }
+    var kindOf=function(x){ return x.coord?'c':'m'; };
     /* the waiting meeting request of one member with this coordinator */
     function reqOf(m,coord){ return C.waiting(L.sid).filter(function(q){ return same(q.m.n)===same(m.n)&&same(q.c.n)===same(coord); })[0]; }
-    function needed(x){ return x.coord&&!x.none?group(x.role[2]).map(function(m){ return reqOf(m,x.who); }).filter(Boolean):[]; }
-    function pending(x){ return !C.preview()&&needed(x).some(function(q){ return FL[q.key]===undefined; }); }
+    function memberReq(x){ return holders(x.role[0]).map(function(p){ return reqOf(x.m,p.n); }).filter(Boolean)[0]; }
+    function needed(x){
+      if(x.none) return [];
+      if(x.coord) return group(x.role[2]).map(function(m){ return reqOf(m,x.who); }).filter(Boolean).map(function(q){ return {q:q,side:'c',k:q.key+'|c'}; });
+      var q=memberReq(x); return q?[{q:q,side:'m',k:q.key+'|m'}]:[]; }
+    function pending(x){ return !C.preview()&&needed(x).some(function(n){ return FL[n.k]===undefined; }); }
     async function freeLinks(){
       if(!L||C.preview()||flBusy) return;
-      var todo=[]; queue().forEach(function(x){ needed(x).forEach(function(q){ if(FL[q.key]===undefined&&!todo.some(function(z){ return z.key===q.key; })) todo.push(q); }); });
+      var todo=[]; queue().forEach(function(x){ needed(x).forEach(function(n){ if(FL[n.k]===undefined&&!todo.some(function(z){ return z.k===n.k; })) todo.push(n); }); });
       if(!todo.length) return;
       flBusy=true;
-      for(var i=0;i<todo.length;i++){ try{ FL[todo[i].key]=await C.link(todo[i])||''; }catch(e){ FL[todo[i].key]=''; } }
+      for(var i=0;i<todo.length;i++){ try{ FL[todo[i].k]=await C.link(todo[i].q,todo[i].side)||''; }catch(e){ FL[todo[i].k]=''; } }
       flBusy=false; if(!ed) C.redraw();
+    }
+    function fillMember(t,name,role,coord,link){
+      if(t.indexOf('{link}')<0) t+='\n\nThe Free Time Scheduler Link :\n{link}';
+      var map={name:name,role:role,coordinator:coord,link:link};
+      return t.replace(/\{(name|role|coordinator|link)\}/g,function(a,k){ return map[k]; });
     }
     function fill(x,t){
       var g=group(x.role[2]), mes=holders('me').map(function(p){ return p.n; }).join(', ');
       var list=g.map(function(m,i){ return ('0'+(i+1)).slice(-Math.max(2,String(i+1).length))+'. '+m.n+' - '+m.code; }).join('\n');
-      var free=g.map(function(m){ var q=x.none?null:reqOf(m,x.who); return m.n+' :\n'+((q&&FL[q.key])||'Link Will Be Shared Soon'); }).join('\n');
+      var free=g.map(function(m){ var q=x.none?null:reqOf(m,x.who); return m.n+' :\n'+((q&&FL[q.key+'|c'])||'Link Will Be Shared Soon'); }).join('\n');
       if(t.indexOf('{links}')<0) t+='\n\nThe Free Time Scheduler Link :\n{links}';
       var map={name:x.none?'Coordinator':x.who,role:x.role[1],code:codes(x.role[2]),list:list,links:free,mes:mes};
       if(!mes) t=t.split('{mes}\n').join('');
       return t.replace(/\{(name|role|code|list|links|mes)\}/g,function(a,k){ return map[k]; });
     }
-    function words(x){ return x.coord?fill(x,tpl()):(L.edit&&L.edit[x.id])||x.msg; }
+    function words(x){
+      if(x.coord) return fill(x,tpl('c'));
+      var q=memberReq(x), who=q?q.c.n:holders(x.role[0]).map(function(p){ return p.n; }).join(', ');
+      return fillMember(tpl('m'),x.m.n,x.role[1],who,(q&&FL[q.key+'|m'])||'Link Will Be Shared Soon'); }
     function whole(x){ return words(x)+links(x); }
+    /* the same member message, for the request screen */
+    function memberMsg(t,q,link){
+      load(); var m=L&&L.sid===q.sid&&L.rows.filter(function(y){ return same(y.n)===same(q.m.n); })[0], role=m&&ROLES.filter(function(r){ return r[2]===m.no; })[0];
+      return fillMember(t,q.m.n,role?role[1]:'Coordinator',q.c.n,link); }
 
     /* ---- forms sent back ---- */
     async function status(sid,force){
@@ -201,16 +220,16 @@
       var c=el('div'), bub='white-space:pre-wrap;overflow-wrap:anywhere;background:#dcf8c6;color:#14251b;border:2px solid #1F4D36;border-radius:10px;padding:10px 12px;font-size:.85rem;text-transform:none';
       if(ed&&ed.id===x.id){
         var t=el('textarea'); t.value=ed.t; t.setAttribute('aria-label','Message'); t.style.cssText=bub+';display:block;width:100%;box-sizing:border-box;min-height:240px;margin:0';
-        var start=x.coord?tpl():words(x);
-        var save=btn('Save',function(){ if(x.coord) setTpl(t.value); else { L.edit=L.edit||{}; if(t.value===x.msg) delete L.edit[x.id]; else L.edit[x.id]=t.value; } ed=null; t.blur(); keep(); C.redraw(); H.toast('Message Saved'); },'primary'); save.hidden=ed.t===start;
+        var kind=kindOf(x), start=tpl(kind);
+        var save=btn('Save',function(){ setTpl(kind,t.value); ed=null; t.blur(); C.redraw(); H.toast('Message Saved'); },'primary'); save.hidden=ed.t===start;
         t.oninput=function(){ ed.t=t.value; save.hidden=t.value===start; };
-        c.append(t,line(x.coord?'Words in { } are filled in by the app for each coordinator. Saving changes it for all coordinators.':'The form links are added by the app, so they are not in this box.'),save,btn('Cancel',function(){ ed=null; t.blur(); C.redraw(); }));
+        c.append(t,line('Words in { } are filled in by the app. Saving changes it for all '+(x.coord?'coordinators.':'members.')),save,btn('Cancel',function(){ ed=null; t.blur(); C.redraw(); }));
       } else {
         var wrap=el('div'); wrap.style.position='relative';
         var p=el('div','',whole(x)); p.style.cssText=bub+';padding-top:52px';
-        var pen=btn('\u270E Edit',function(){ ed={id:x.id,t:x.coord?tpl():words(x)}; C.redraw(); },'small'); pen.style.cssText='position:absolute;top:6px;right:6px;width:auto;margin:0;min-height:38px;border-radius:999px;padding:4px 14px;background:#1F4D36;color:#F4EBD0;border:2px solid #F4EBD0';
+        var pen=btn('\u270E Edit',function(){ ed={id:x.id,t:tpl(kindOf(x))}; C.redraw(); },'small'); pen.style.cssText='position:absolute;top:6px;right:6px;width:auto;margin:0;min-height:38px;border-radius:999px;padding:4px 14px;background:#1F4D36;color:#F4EBD0;border:2px solid #F4EBD0';
         wrap.append(p,pen); c.append(wrap);
-        if(x.coord?tpl()!==TPL:L.edit&&L.edit[x.id]) c.append(line('\u2713 Your edited message is saved.'),btn('Back To Original Message',function(){ if(x.coord) setTpl(null); else delete L.edit[x.id]; keep(); C.redraw(); }));
+        if(tpl(kindOf(x))!==base(kindOf(x))) c.append(line('\u2713 Your edited message is saved.'),btn('Back To Original Message',function(){ setTpl(kindOf(x),null); C.redraw(); }));
       }
       return c; }
 
@@ -265,7 +284,7 @@
         :'\n\nForm Link For '+x.n+' ('+x.code+'):\n'+BASE+got.x+'\n\nPlease Fill The Form, Sign It And Tick '+label(x.no)+'. It Comes Back To The MES Coordinator.'};
     }
 
-    return { formPart:formPart, requests:requests, view:function(w,sids){ load(); if(L&&sids.indexOf(L.sid)<0) L=null;
+    return { formPart:formPart, memberTpl:function(){ return tpl('m'); }, setMemberTpl:function(t){ setTpl('m',t); }, memberBase:MTPL, memberMsg:memberMsg, requests:requests, view:function(w,sids){ load(); if(L&&sids.indexOf(L.sid)<0) L=null;
         w.append(el('h2','','Regional List'));
         if(!sids.length){ w.append(card(line('Set up a chapter sheet first.'))); return; }
         if(!L){ upload(w,sids); received(w,sids[0]); } else if(L.step==='send') send(w); else check(w,sids); },
