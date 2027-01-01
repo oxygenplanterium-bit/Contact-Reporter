@@ -112,7 +112,7 @@
     /* one run at a time; a second caller waits for the same run */
     function freeLinks(){ if(!flRun) flRun=makeLinks().then(function(){ flRun=null; },function(){ flRun=null; }); return flRun; }
     /* member and coordinator pairs that have both numbers but no waiting request */
-    function unmade(){ var out=[]; ROLES.forEach(function(r){ holders(r[0]).forEach(function(c){ group(r[2]).forEach(function(m){ var mp=memberPhone(m), k=L.sid+'|'+ten(mp)+'|'+ten(c.ph);
+    function unmade(){ var out=[]; if(L.noMake) return out; ROLES.forEach(function(r){ holders(r[0]).forEach(function(c){ group(r[2]).forEach(function(m){ var mp=memberPhone(m), k=L.sid+'|'+ten(mp)+'|'+ten(c.ph);
       if(ten(mp).length!==10||ten(c.ph).length!==10||ten(mp)===ten(c.ph)||TRIED[k]||reqOf(m,c.n,c.ph)) return;
       if(!out.some(function(z){ return z.k===k; })) out.push({k:k,m:{n:m.n,ph:mp},c:{n:c.n,ph:c.ph}}); }); }); }); return out; }
     async function makeLinks(){
@@ -241,7 +241,7 @@
         miss.forEach(function(m){ mc.append(C.picker(m.n+' \u2022 '+m.code,'Number For '+m.n,'',pool(),[],function(v){ m.ph=v.p.ph; keep(); C.redraw(); })); }); w.append(mc); }
       if(L.left.length) w.append(card(el('b','','Without An RR / RM Number'),line(L.left.join(', ')+'. No message is made for them.')));
       w.append(pushSwitch());
-      w.append(btn(pushOn()?'Looks Right: Notify And Make Messages':'Looks Right: Make Messages Only',function(){ L.step='send'; keep(); C.redraw(); window.scrollTo(0,0); sendPush(); },'primary'));
+      w.append(btn(pushOn()?'Looks Right: Notify And Make Messages':'Looks Right: Make Messages Only',function(){ L.step='send'; delete L.noMake; keep(); C.redraw(); window.scrollTo(0,0); sendPush(); },'primary'));
       w.append(btn('Remove This List',function(){ L=null; keep(); C.redraw(); }));
     }
 
@@ -318,7 +318,11 @@
       out.linkM=BASE+got.m; out.linkX=BASE+got.x; out.link=out.linkX; return out;
     }
 
-    return { formInfo:formInfo, tpl:tpl, setTpl:setTpl, base:base, requests:requests, view:function(w,sids){ load(); if(L&&sids.indexOf(L.sid)<0) L=null;
+    /* the uploaded Regional List kept on this phone: what it is, clearing it, and not remaking requests that were just deleted */
+    function file(){ load(); return L?{name:L.file||'Regional List',rows:(L.rows||[]).length}:null; }
+    function clearFile(){ load(); L=null; ed=null; FL={}; TRIED={}; keep(); }
+    function stopMaking(){ load(); if(L){ L.noMake=true; keep(); } }
+    return { file:file, clearFile:clearFile, stopMaking:stopMaking, formInfo:formInfo, tpl:tpl, setTpl:setTpl, base:base, requests:requests, view:function(w,sids){ load(); if(L&&sids.indexOf(L.sid)<0) L=null;
         w.append(el('h2','','Regional List'));
         if(!sids.length){ w.append(card(line('Set up a chapter sheet first.'))); return; }
         if(!L){ upload(w,sids); received(w,sids[0]); } else if(L.step==='send') send(w); else check(w,sids); },
