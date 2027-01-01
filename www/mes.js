@@ -299,7 +299,7 @@ window.Mes=function(H){
     var bub='white-space:pre-wrap;overflow-wrap:anywhere;background:#dcf8c6;color:#14251b;border:2px solid #1F4D36;border-radius:10px;padding:10px 12px;font-size:.85rem;text-transform:none';
     function whole(){
       var t=mlist().tpl(kind); if(t.indexOf('{link}')<0) t+='\n\nThe Form Link :\n{link}';
-      var map={name:p.n,member:q.m.n,coordinator:q.c.n,role:info.role,code:info.code,submit:info.submit,mes:info.mes,link:info.link||'Link Will Be Shared Soon'};
+      var map={name:p.n,member:q.m.n,coordinator:q.c.n,role:info.role,code:info.code,submit:info.submit,mes:info.mes,link:(r==='m'?info.linkM:info.linkX)||'Link Will Be Shared Soon'};
       if(!info.mes) t=t.split('{mes}\n').join('');
       return t.replace(/\{(name|member|coordinator|role|code|submit|mes|link)\}/g,function(a,x){ return map[x]; });
     }
