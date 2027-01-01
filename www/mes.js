@@ -334,10 +334,25 @@ window.Mes=function(H){
   function askCard(q,r){ var p=q[r], a=av(q,r), got=a.at?(a.none?'Says none of the times suit':chosen(a).length+(chosen(a).length===1?' free time received':' free times received')):'No times received yet';
     var c=card(el('b','',(r==='m'?'Member: ':'Coordinator: ')+p.n),line(got),said(a)?line('Suggests: '+said(a)):null);
     c.append(msgBox(q,r),btn('I Called: Enter Times Myself',function(){ times.hidden=!times.hidden; })); var times=slotPick(q,r,false); times.hidden=true; c.append(times); return c; }
+  /* your own date: today up to 5 days after the request was made; every other date is greyed out */
+  function ownLast(q){ return q.at?iso(new Date(+q.at+5*864e5)):[lastDay()].concat(q.dates||[]).sort().pop(); }
+  function calendar(box,sel,last){ box.textContent=''; var today=iso(new Date()), end=last<today?today:last, y=+today.slice(0,4), mo=+today.slice(5,7)-1;
+    var two=function(n){ return ('0'+n).slice(-2); };
+    while(y+'-'+two(mo+1)<=end.slice(0,7)){
+      var head=el('b','',new Date(y,mo,1).toLocaleDateString('en-GB',{month:'long',year:'numeric'})); head.style.textAlign='center'; box.append(head);
+      var g=el('div'); g.style.cssText='display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;text-align:center'; ['Mo','Tu','We','Th','Fr','Sa','Su'].forEach(function(w){ g.append(el('small','',w)); });
+      for(var e=(new Date(y,mo,1).getDay()+6)%7;e>0;e--) g.append(el('i'));
+      for(var n=1,max=new Date(y,mo+1,0).getDate();n<=max;n++) (function(k,n){
+        var b=el('button','',String(n)), off=k<today||k>last, on=sel.d===k; b.type='button'; b.disabled=off; b.setAttribute('aria-pressed',on); b.setAttribute('aria-label',dname(k)+(off?', not available':''));
+        b.style.cssText='min-height:42px;width:100%;margin:0;padding:0;border-radius:10px;font-weight:800;border:2px solid '+(off?'#E2E4E3':'#1F4D36')+';background:'+(off?'#E2E4E3':on?'#1F4D36':'#fff')+';color:'+(off?'#8C938F':on?'#F4EBD0':'#1F4D36');
+        b.onclick=function(){ sel.d=on?'':k; calendar(box,sel,last); }; g.append(b); })(y+'-'+two(mo+1)+'-'+two(n),n);
+      box.append(g); if(++mo>11){ mo=0; y++; }
+    }
+    if(last<today) box.append(line('The dates for your own time have passed. Tap a suggested time.')); }
   function slotPick(q,r,self){ var k=q.key+'_'+r, old=av(q,r), c=el('div','ms'), sel=S.draft[k];
     if(!sel){ var f=fresh(old); sel=S.draft[k]={s:(old.slots||[]).slice(),d:f.length?f[0].split('|')[0]:'',t:f.map(function(x){ return x.split('|')[1]; })}; while(sel.t.length<5) sel.t.push(''); }
     function pk(type,val,label,aria,set){ var box=el('div','ms-pk'), x=input(val,type), ph=el('span','',label); x.setAttribute('aria-label',aria); ph.hidden=!!val; x.onchange=x.oninput=function(){ set(x.value); ph.hidden=!!x.value; }; box.append(x,ph); return box; }
-    var day=pk('date',sel.d,'Pick Date','Own date',function(v){ sel.d=v; }); day.firstChild.min=iso(new Date()); day.firstChild.max=lastDay();
+    var last=ownLast(q), day=el('div','ms'); calendar(day,sel,last);
     c.append(el('b','','Pick A Date'),day,el('b','','Pick Free Times'));
     var tg=el('div','ms-g'); sel.t.forEach(function(v,n){ var box=pk('time',v,'Time '+(n+1),'Own time '+(n+1),function(x){ sel.t[n]=x; }); box.firstChild.min='06:00'; box.firstChild.max='21:00'; tg.append(box); }); c.append(tg);
     var box=el('div','ms-sg'), exact=(q.times||[]).some(function(t){ return t.charAt(0)==='='; });
@@ -347,8 +362,10 @@ window.Mes=function(H){
       box.append(line(dname(d))); var g=el('div','ms-g'); offered(q,d).forEach(function(t){ chip(g,d+'|'+t,tname(t)); }); box.append(g); });
     c.append(box);
     var send=async function(none){ var t=sel.t.filter(Boolean).map(function(x){ return x.slice(0,5); }).sort().filter(function(x,i,a){ return a.indexOf(x)===i; }), sug='';
-      if(sel.d||t.length){ if(!sel.d||!t.length) return H.toast('Pick both a date and at least one time'); if(sel.d<iso(new Date())) return H.toast('That date is in the past'); if(sel.d>lastDay()) return H.toast('Pick today or one of the next two days'); if(!t.every(inHours)) return H.toast(HOURS_MSG); sug='New:'+t.map(function(x){ return sel.d+'|'+x; }).join(','); }
-      var slots=none?[]:sel.s; if(!none&&!slots.length&&!sug) return H.toast('Tap a suggested time or pick your own');
+      if(sel.d||t.length){ if(!sel.d||!t.length) return H.toast('Pick both a date and at least one time'); if(sel.d<iso(new Date())) return H.toast('That date is in the past'); if(sel.d>last) return H.toast('Pick a date that is not greyed out'); if(!t.every(inHours)) return H.toast(HOURS_MSG); sug='New:'+t.map(function(x){ return sel.d+'|'+x; }).join(','); }
+      var slots=none?[]:sel.s, same=slots.filter(function(x){ return sug.slice(4).split(',').indexOf(x)>=0; })[0];
+      if(same) return H.toast(dname(same.split('|')[0])+', '+tname(same.split('|')[1])+' is picked twice. Change one of the two.');
+      if(!none&&!slots.length&&!sug) return H.toast('Tap a suggested time or pick your own');
       if(await save('cr/mesa/'+k,{slots:slots,none:none&&!sug,resched:false,sug:sug,at:Date.now()})){ delete S.draft[k]; H.toast('Saved'); refresh(true); } };
     c.append(btn(self?'Submit':'Save Times',function(){ send(false); },'primary'),btn(self?'None Of These Suit Me':'None Suit Them',function(){ send(true); })); return c; }
 

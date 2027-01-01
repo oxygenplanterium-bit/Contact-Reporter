@@ -18,10 +18,26 @@ rpc('mes_link_get',{p_token:t}).then(function(d){
   if(d.role==='d'){ var f={}; [['bn','Business Name'],['bc','Business Category'],['yr','Years In Business'],['ref','Ideal Referral'],['goals','Goals For Next 6 Months']].forEach(function(x){ var l=el('label','',x[1]), i=el('input'); i.maxLength=300; i.oninput=function(){ f[x[0]]=i.value; }; l.append(i); s.append(l); });
     var go=el('button','p','Send My Details'); go.onclick=function(){ send({f:f},[go]); }; s.append(go); return; }
   var picked=[], mine={d:'',t:['','','','','']};
-  var now=new Date(), day0=new Date(now-now.getTimezoneOffset()*60000), today=day0.toISOString().slice(0,10), last=new Date(+day0+2*864e5).toISOString().slice(0,10);
+  var now=new Date(), day0=new Date(now-now.getTimezoneOffset()*60000), today=day0.toISOString().slice(0,10);
+  var local=function(ms){ var x=new Date(ms); return new Date(x-x.getTimezoneOffset()*60000).toISOString().slice(0,10); };
+  /* your own date: today up to 5 days after the request was made */
+  var last=d.at?local(+d.at+5*864e5):[local(Date.now()+2*864e5)].concat(d.dates||[]).sort().pop();
   function pick(box,type,label,aria,set){ var w=el('div','pk'), i=el('input'), h=el('span','',label); i.type=type; i.setAttribute('aria-label',aria);
     i.onchange=i.oninput=function(){ set(i.value); h.hidden=!!i.value; }; if(type==='date'){ i.min=today; i.max=last; } else { i.min='06:00'; i.max='21:00'; } w.append(i,h); box.append(w); }
-  s.append(el('b','','Pick A Date')); pick(s,'date','Pick Date','Your date',function(v){ mine.d=v; });
+  function cal(box){ box.textContent=''; var from=today.split('-'), y=+from[0], mo=+from[1]-1, css='display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;text-align:center';
+    var two=function(n){ return ('0'+n).slice(-2); }, end=last<today?today:last;
+    while(y+'-'+two(mo+1)<=end.slice(0,7)){
+      var head=el('b','',new Date(y,mo,1).toLocaleDateString('en-GB',{month:'long',year:'numeric'})); head.style.textAlign='center'; box.append(head);
+      var g=el('div'); g.style.cssText=css; ['Mo','Tu','We','Th','Fr','Sa','Su'].forEach(function(w){ g.append(el('small','',w)); });
+      for(var e=(new Date(y,mo,1).getDay()+6)%7;e>0;e--) g.append(el('i'));
+      for(var n=1,max=new Date(y,mo+1,0).getDate();n<=max;n++) (function(k,n){
+        var b=el('button','',String(n)), off=k<today||k>last, on=mine.d===k; b.type='button'; b.disabled=off; b.setAttribute('aria-pressed',on); b.setAttribute('aria-label',dname(k)+(off?', not available':''));
+        b.style.cssText='min-height:42px;width:100%;margin:0;padding:0;border-radius:10px;font-weight:800;border:2px solid '+(off?'#E2E4E3':'#1F4D36')+';background:'+(off?'#E2E4E3':on?'#1F4D36':'#fff')+';color:'+(off?'#8C938F':on?'#F4EBD0':'#1F4D36');
+        b.onclick=function(){ mine.d=on?'':k; cal(box); }; g.append(b); })(y+'-'+two(mo+1)+'-'+two(n),n);
+      box.append(g); if(++mo>11){ mo=0; y++; }
+    }
+    if(last<today) box.append(el('small','','The dates for your own time have passed. Tap a suggested time.')); }
+  s.append(el('b','','Pick A Date')); var cb=el('div'); cb.style.cssText='display:flex;flex-direction:column;gap:6px'; cal(cb); s.append(cb);
   s.append(el('b','','Pick Your Free Times')); var tg=el('div','g'); mine.t.forEach(function(x,n){ pick(tg,'time','Time '+(n+1),'Your time '+(n+1),function(v){ mine.t[n]=v; }); }); s.append(tg);
   var box=el('div','sg'); box.append(el('b','','Suggested Time'),el('small','','From your MES Coordinator. Tap any that suit you.'));
   var exact=d.times.some(function(x){ return x.charAt(0)==='='; });
@@ -35,10 +51,11 @@ rpc('mes_link_get',{p_token:t}).then(function(d){
     if(!mine.d&&!t.length) return '';
     if(!mine.d||!t.length){ alert('Pick both a date and at least one time'); return null; }
     if(mine.d<today){ alert('That date is in the past'); return null; }
-    if(mine.d>last){ alert('Pick today or one of the next two days'); return null; }
+    if(mine.d>last){ alert('Pick a date that is not greyed out'); return null; }
     if(t.some(function(x){ return x<'06:00'||x>'21:00'; })){ alert('Pick a time between 6:00 AM and 9:00 PM'); return null; }
     return 'New:'+t.map(function(x){ return mine.d+'|'+x; }).join(','); }
-  ok.onclick=function(){ var f=fresh(); if(f===null) return; if(!picked.length&&!f) return alert('Tap a suggested time or pick your own'); send({slots:picked,none:false,sug:f},[ok,no]); };
+  ok.onclick=function(){ var f=fresh(); if(f===null) return; var same=picked.filter(function(k){ return f.slice(4).split(',').indexOf(k)>=0; })[0];
+    if(same) return alert(dname(same.split('|')[0])+', '+tname(same.split('|')[1])+' is picked twice. Change one of the two.'); if(!picked.length&&!f) return alert('Tap a suggested time or pick your own'); send({slots:picked,none:false,sug:f},[ok,no]); };
   no.onclick=function(){ var f=fresh(); if(f===null) return; send({slots:[],none:!f,sug:f},[ok,no]); };
   s.append(box,ok,no);
 },function(){ say('Could not open. Check your internet and try again.'); });
