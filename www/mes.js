@@ -168,15 +168,17 @@ window.Mes=function(H){
 
   function home(w){ w.append(el('h2','','Meeting Enrollment System'));
     var list=reqs();
-    if(H.isOwner()) w.append(btn('Set Up MES Coordinators',function(){ go('setup'); },'ms-big ms-out'));
-    if(may('list')&&(mySids().length||(H.isOwner()&&listSids().length))){ var f=mlist().file(), shown=!!f&&!!S.regOpen;
+    var lists=may('list')&&!!(mySids().length||(H.isOwner()&&listSids().length)), f=lists?mlist().file():null;
+    if(lists){ var shown=!!f&&!!S.regOpen;
       var two=el('div'); two.style.cssText='display:grid;grid-template-columns:1fr 1fr;gap:8px';
-      var up=btn('Upload File For MES',function(){ if(mlist().file()){ S.regOpen=!S.regOpen; draw(); } else mlist().pick(listSids(),function(){ S.regOpen=false; draw(); }); },'primary ms-big'); if(f) up.setAttribute('aria-expanded',String(shown));
-      var cf=btn('Clear The Uploaded File',function(){ if(!confirm('Clear the uploaded file? The list and its messages are removed from this phone. Meeting requests stay.')) return; mlist().clearFile(); S.regOpen=false; H.toast('File cleared'); draw(); },'ms-big ms-out'); cf.disabled=!f;
-      [up,cf].forEach(function(b){ b.style.cssText+=';width:100%;margin:0;min-height:56px'; two.append(b); });
-      w.append(two,line(f?'Uploaded: '+f.name+' ('+f.rows+' members). Tap Upload File For MES to '+(shown?'hide':'show')+' the list.':'No file uploaded.'));
+      var up=btn('Upload File For MES',function(){ if(mlist().file()){ S.regOpen=!S.regOpen; if(S.regOpen) S.reqOpen=false; draw(); } else mlist().pick(listSids(),function(){ S.regOpen=false; draw(); }); },'primary ms-big'); if(f) up.setAttribute('aria-expanded',String(shown));
+      var rl=btn('Request List',function(){ S.reqOpen=!S.reqOpen; if(S.reqOpen) S.regOpen=false; draw(); },'primary ms-big'); rl.setAttribute('aria-expanded',String(!!S.reqOpen));
+      [up,rl].forEach(function(x){ x.style.cssText+=';width:100%;margin:0;min-height:56px'; two.append(x); });
+      w.append(two,line(f?'Uploaded: '+f.name+' ('+f.rows+' members).':'No file uploaded.'));
       if(shown){ var box=el('div'); w.append(box); mlist().view(box,listSids()); }
       else if(!f) mlist().received(w,listSids()); /* forms already sent back stay reachable */ }
+    /* the request list opens from its button; people without the buttons see it straight away */
+    if(!lists||S.reqOpen){
     if(!list.length) w.append(card(line(mySids().length?'No meeting requests yet.':(H.isOwner()?'Start with Set Up MES Coordinators.':'No meeting has been requested for you yet.'))));
     var mine=list.filter(function(q){ return boss(q.sid); }), old=S.pick||{}; S.pick={}; mine.forEach(function(q){ if(old[q.key]) S.pick[q.key]=1; });
     var picked=function(){ return mine.filter(function(q){ return S.pick[q.key]; }); };
@@ -196,10 +198,13 @@ window.Mes=function(H){
       var da=btn(S.deleting?'Deleting...':'Delete All Requests',function(){ delMany(mine.slice(),'Delete all '+mine.length+' requests? All forms and free time links are deleted too. This cannot be undone.'); },'ms-big'); da.disabled=!!S.deleting;
       ds.style.cssText+=';border:2px solid #9B1C1C;color:#9B1C1C;background:#fff'; da.style.cssText+=';border:2px solid #9B1C1C;color:#fff;background:#9B1C1C';
       w.append(ds,da); }
+    }
+    if(lists){ var cf=btn('Clear The Uploaded File',function(){ if(!confirm('Clear the uploaded file? The list and its messages are removed from this phone. Meeting requests stay.')) return; mlist().clearFile(); S.regOpen=false; H.toast('File cleared'); draw(); },'ms-big ms-out'); cf.disabled=!f; w.append(cf); }
     w.append(pushCard()); }
 
   function canReport(){ return !!(H.isOwner()||mySids().length); }
   function reportPage(w){ w.append(el('h2','','Report'));
+    if(H.isOwner()) w.append(btn('Set Up MES Coordinators',function(){ go('setup'); },'ms-big ms-out'));
     var rows=reqs().filter(function(q){ return boss(q.sid); });
     if(!canReport()||!rows.length){ w.append(card(line('Make a meeting request first, then its report appears here.'))); return; }
     var n=el('div','ms-num'), count=function(v,t){ var d=el('div'); d.append(el('b','',String(v)),el('span','',t)); n.append(d); };

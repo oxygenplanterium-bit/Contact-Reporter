@@ -350,8 +350,11 @@
       if(msgs) first.forEach(function(x){ head.append(line((x.coord?'Coordinator':'Member')+' Message \u2022 Example For '+x.who),box(x)); });
       w.append(head); cards.forEach(function(c){ w.append(c); });
       received(w,L.sid);
-      w.append(btn('Check Or Change The List',function(){ L.step='check'; ed=null; keep(); C.redraw(); window.scrollTo(0,0); }));
-      w.append(btn('Upload A New List',function(){ if(!confirm('Remove this list from the phone and upload another?')) return; L=null; ed=null; keep(); C.redraw(); }));
+      /* side by side, inset the same as the other wide buttons */
+      var pair=el('div'); pair.style.cssText='display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;padding:0 12px';
+      [btn('Check Or Change The List',function(){ L.step='check'; ed=null; keep(); C.redraw(); window.scrollTo(0,0); },'ms-big'),
+       btn('Upload A New List',function(){ if(!confirm('Remove this list from the phone and upload another?')) return; L=null; ed=null; keep(); C.redraw(); },'ms-big')].forEach(function(x){ x.style.cssText+=';width:100%;margin:0;white-space:normal'; pair.append(x); });
+      w.append(pair);
     }
 
     /* one meeting for each member on the list, with the coordinator for their RR / RM number */
