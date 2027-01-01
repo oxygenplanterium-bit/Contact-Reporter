@@ -111,7 +111,7 @@ window.Mes=function(H){
       if(!await save('cr/mes/'+sid+'/'+rnd(10),{m:p.m,c:p.c,dates:[],times:[],len:'15',st:'wait',at:Date.now()})) return false; made++; }
     if(made){ await load(); H.toast(made+(made===1?' meeting request made':' meeting requests made')); }
     return true; }
-  function mlist(){ if(!ML) ML=window.MesList({ensure:ensureReqs,waiting:function(sid){ return reqs().filter(function(q){ return q.sid===sid&&q.st==='wait'; }); },link:function(q,side){ return linkFor(q,side); },makeRequests:function(){ S.draft.nr=null; go('new'); window.scrollTo(0,0); },H:H,S:S,el:el,btn:btn,card:card,line:line,ten:ten,select:select,field:field,picker:picker,people:people,chName:chName,wa:wa,preview:function(){ return !!window.crPreview; },redraw:function(){ if(S.root&&S.root.isConnected&&S.pg.v==='list') draw(); }}); return ML; }
+  function mlist(){ if(!ML) ML=window.MesList({ensure:ensureReqs,waiting:function(sid){ return reqs().filter(function(q){ return q.sid===sid&&q.st==='wait'; }); },link:function(q,side){ return linkFor(q,side); },makeRequests:function(){ S.draft.nr=null; go('new'); window.scrollTo(0,0); },H:H,S:S,el:el,btn:btn,card:card,line:line,ten:ten,select:select,field:field,picker:picker,people:people,chName:chName,wa:wa,preview:function(){ return !!window.crPreview; },redraw:function(){ if(S.root&&S.root.isConnected&&S.pg.v==='list') draw(); },changed:function(){ if(S.pg.v==='home'&&!document.querySelector('dialog[open]')) show(); }}); return ML; }
   function regional(w){ mlist().view(w,listSids()); }
 
   /* ---- phone notifications ---- */
@@ -447,7 +447,7 @@ window.Mes=function(H){
 
   /* the open part of a request card on Home: who has sent free times, the common slots, and fixing one */
   function details(c,q){ c.append(line('With '+q.c.n+' \u2022 '+chName(q.sid)));
-    if(q.st==='fixed'||q.st==='done'){ if(q.slot) c.append(el('b','','Meeting Fixed'),line(slotName(q.slot)+(q.mode?' \u2022 '+q.mode:''))); }
+    if(q.st==='fixed'||q.st==='done'){ if(q.slot) c.append(el('b','','Meeting Fixed'),line(slotName(q.slot)+(q.mode?' \u2022 '+q.mode:''))); if(boss(q.sid)&&q.slot) formSteps(c,q); }
     else if(q.st==='wait'&&boss(q.sid)){
       [['m','Member'],['c','Coordinator']].forEach(function(p){ var v=av(q,p[0]), t=line(v.at?'\u2713 Link Received From '+p[1]+': '+q[p[0]].n+(v.none?' (None of the times suit)':''):'Waiting For '+p[1]+': '+q[p[0]].n); if(v.at) t.style.fontWeight='800'; c.append(t); if(said(v)) c.append(line('Suggests: '+said(v))); });
       var found=common(q);
@@ -459,8 +459,41 @@ window.Mes=function(H){
         var fx=btn('Fix Meeting',function(){ return fixMeeting(q,D,k); },'primary'); fx.disabled=!D.slot; c.append(field('How Will You Meet?',md),field('Paste Link Or Place',ln),fx); }
       else if(noMatch(q)){ [['m','Member'],['c','Coordinator']].forEach(function(p){ var l=chosen(av(q,p[0])).sort(); if(l.length) c.append(line(p[1]+' chose: '+l.map(slotName).join('; '))); }); noMatchCard(c,q); } }
     c.append(btn('Open Full Request',function(){ go('req',q.key); })); }
+  /* after the meeting is fixed: send the forms with the reminder, see them come back, download and finish */
+  var FI={};
+  function reminder(q,r){ var other=r==='m'?q.c.n:q.m.n, call=/call|meet|zoom/i.test(q.mode||'');
+    return 'Reminder: '+(call?'Video Call':'Meeting')+'\n'+slotName(q.slot)+', With '+other+(q.mode?'\n'+q.mode:'')+(q.link?'\n'+(call?'Join: ':'Place: ')+q.link:''); }
+  function requestText(q,r,info){ var t=mlist().tpl(r==='m'?'rqm':'rqc'); if(t.indexOf('{link}')<0) t+='\n\nThe Form Link :\n{link}';
+    var map={name:q[r].n,member:q.m.n,coordinator:q.c.n,role:info.role,code:info.code,submit:info.submit,mes:info.mes,link:r==='m'?info.linkM:info.linkX};
+    if(!info.mes) t=t.split('{mes}\n').join('');
+    return t.replace(/\{(name|member|coordinator|role|code|submit|mes|link)\}/g,function(a,x){ return map[x]; })+'\n\n'+reminder(q,r); }
+  function grey(b){ b.disabled=true; [['background','#E2E4E3'],['color','#45504A'],['border','2px solid #C4CAC6'],['opacity','1']].forEach(function(p){ b.style.setProperty(p[0],p[1],'important'); }); }
+  async function patch(q,data){ if(window.crPreview) return H.toast('View only: nothing is changed while viewing as someone else'); if(await save('cr/mes/'+q.key,data)){ Object.assign(S.d.req[q.key]||{},data); keep(); draw(); } }
+  function formSteps(c,q){ if(!window.MesList) return; var info=FI[q.key];
+    if(!info){ info=FI[q.key]={wait:true}; mlist().formInfo(q).then(function(x){ FI[q.key]=x; show(); },function(){ FI[q.key]={note:'Form link could not be made.',retry:true}; show(); }); }
+    var sent=q.fsent||{};
+    if(q.st==='fixed'){
+      var two=el('div'); two.style.cssText='display:grid;grid-template-columns:1fr 1fr;gap:8px';
+      [['m','Member'],['c','Coordinator']].forEach(function(p){ var r=p[0], was=!!sent[r], ready=!!info.linkM&&ten(q[r].ph).length===10;
+        var b=btn(was?'\u2713 Forms Sent To '+p[1]:info.wait?'Getting Link...':'Send The Forms To '+p[1],function(){
+          if(window.crPreview) return H.toast('View only: nothing is sent while viewing as someone else');
+          wa(q[r].ph,requestText(q,r,info)); var f=Object.assign({},q.fsent); f[r]=Date.now(); patch(q,{fsent:f,fx:info.row}); },'primary');
+        b.style.cssText+=';width:100%;margin:0;min-height:52px'; if(was||!ready) grey(b); two.append(b); });
+      c.append(two);
+      if(info.note&&!(sent.m&&sent.c)) c.append(line(info.note)); if(info.retry) c.append(btn('Try Form Link Again',function(){ delete FI[q.key]; draw(); }));
+      if(sent.m||sent.c) c.append(btn('Send Again',function(){ patch(q,{fsent:{}}); },'small'));
+    }
+    var x=q.fx; if(!x||!(sent.m||sent.c)) return;
+    var row=formRow(q);
+    [['m','m','Member'],['x','c','Coordinator']].forEach(function(p){ if(!sent[p[1]]) return; var got=row&&row[p[0]], t=line(got?'\u2713 Forms : '+x.code+' Received From '+p[2]+': '+q[p[1]].n:'Waiting For Forms From '+p[2]+': '+q[p[1]].n); if(got) t.style.fontWeight='800'; c.append(t); });
+    if(!(row&&row.m&&row.x)){ c.append(btn('Check For Forms',function(){ mlist().back(q.sid,true); },'small')); return; }
+    c.append(btn(q.fgot?'Download Filled Forms (PDF) Again':'Download Filled Forms (PDF)',function(){ mlist().openBack(row,function(){ if(!q.fgot) patch(q,{fgot:Date.now()}); }); },'primary'),line('The form opens. Tap Save PDF in it.'));
+    var fin=btn(q.st==='done'?'\u2713 Process Finished':'Finish The Process',function(){ if(confirm('Finish this process?')) patch(q,{st:'done',fin:Date.now()}); });
+    if(q.st==='done'||!q.fgot) grey(fin); c.append(fin); }
+  function formRow(q){ var x=q.fx; if(!x) return null; var low=function(s){ return String(s||'').trim().toLowerCase(); };
+    return (mlist().back(q.sid)||[]).filter(function(r){ return low(r.n)===low(x.n)&&r.code===x.code; })[0]||null; }
   /* the tag on a home card */
-  function cardTag(q){ var s=status(q); if(q.st!=='wait'||s==='Forms In'||s==='Correction') return s; if(common(q).length) return 'Choose Slot'; var a=!!av(q,'m').at, b=!!av(q,'c').at; if(a&&b) return q.nmAt?'New Times Asked':'No Match'; return a||b?'1 Of 2 Links':s; }
+  function cardTag(q){ var s=status(q); if(q.st==='fixed'&&q.fsent&&q.fsent.m&&q.fsent.c&&boss(q.sid)&&window.MesList){ var row=formRow(q); return row&&row.m&&row.x?'Forms In':'Forms Sent'; } if(q.st!=='wait'||s==='Forms In'||s==='Correction') return s; if(common(q).length) return 'Choose Slot'; var a=!!av(q,'m').at, b=!!av(q,'c').at; if(a&&b) return q.nmAt?'New Times Asked':'No Match'; return a||b?'1 Of 2 Links':s; }
 
   function invite(q){ return 'Meeting fixed: '+q.m.n+' with '+q.c.n+' on '+slotName(q.slot)+' ('+q.len+' minutes). '+q.mode+(q.link?': '+q.link:''); }
   function ics(q){ var p=q.slot.split(/[-|:]/).map(Number), a=new Date(p[0],p[1]-1,p[2],p[3],p[4]), z=function(d){ return d.toISOString().replace(/[-:]|\.\d{3}/g,''); }, t=function(s){ return String(s||'').replace(/([\\,;])/g,'\\$1').replace(/\r?\n/g,' '); };
@@ -478,7 +511,7 @@ window.Mes=function(H){
     if(b){ [['Member',q.m],['Coordinator',q.c]].forEach(function(p){ c.append(btn('Invite '+p[0]+' On WhatsApp',function(){ wa(p[1].ph,invite(q)); }),btn('Send '+p[0]+' A Reminder',function(){ wa(p[1].ph,'Reminder. '+invite(q)); })); }); }
     roles.forEach(function(r){ var a=av(q,r); if(q.st==='fixed') c.append(a.resched?line('You have asked to reschedule.'):btn('Ask To Reschedule',function(){ save('cr/mesa/'+q.key+'_'+r,{resched:true,at:Date.now()}).then(function(){ refresh(true); }); })); });
     if(b){ ['m','c'].forEach(function(r){ if(av(q,r).resched) c.append(line(q[r].n+' asks to reschedule.')); });
-      if(q.st==='fixed') c.append(btn('Reschedule',async function(){ if(!confirm('Collect free times again?')) return; if(await save('cr/mes/'+q.key,{st:'wait',slot:'',link:''})){ await H.del('cr/mesa/'+q.key+'_m'); await H.del('cr/mesa/'+q.key+'_c'); delete S.draft['fix'+q.key]; refresh(true); } }));
+      if(q.st==='fixed') c.append(btn('Reschedule',async function(){ if(!confirm('Collect free times again?')) return; if(await save('cr/mes/'+q.key,{st:'wait',slot:'',link:'',fsent:{},fgot:0})){ await H.del('cr/mesa/'+q.key+'_m'); await H.del('cr/mesa/'+q.key+'_c'); delete S.draft['fix'+q.key]; refresh(true); } }));
       var ns=select([['','Everyone Joined'],[q.m.n,q.m.n+' Did Not Join'],[q.c.n,q.c.n+' Did Not Join']],q.ns||''); ns.onchange=function(){ save('cr/mes/'+q.key,{ns:ns.value}).then(function(){ refresh(true); }); }; c.append(field('Attendance',ns)); }
     w.append(c); }
   function shrink(file,done){ var img=new Image(), u=URL.createObjectURL(file); img.onload=function(){ var k=Math.min(1,1100/Math.max(img.width,img.height)), cv=el('canvas'); cv.width=img.width*k; cv.height=img.height*k; cv.getContext('2d').drawImage(img,0,0,cv.width,cv.height); URL.revokeObjectURL(u); done(cv.toDataURL('image/jpeg',.6)); }; img.onerror=function(){ H.toast('Could not read that photo'); }; img.src=u; }

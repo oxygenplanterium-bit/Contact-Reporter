@@ -152,11 +152,11 @@
       try{ rows=await H.rpc('mf_status',{p_sid:sid})||[]; }catch(e){ if(force) H.toast('Not loaded. Check your internet, and that the MES Form Links script has been run.'); }
       var changed=ST.sid!==sid||JSON.stringify(rows)!==JSON.stringify(ST.rows); ST={sid:sid,at:Date.now(),rows:rows,busy:false}; if(changed&&!ed) C.redraw();
     }
-    function openBack(r){
+    function openBack(r,after){
       var k='mf-'+r.doc, a=Object.assign({},r.ans||{}); a.sig=a.sig||a.msig||a.osig||''; if(!a.name) a.name=r.n;
       try{ localStorage.setItem('crRR|'+k+'|'+r.form,JSON.stringify(a)); }catch(e){ H.toast('This phone is out of space for the form'); return; }
       try{ window.RRForms.set(r.form,r.def?JSON.parse(r.def):null); }catch(e){}
-      window.RRForms.open(r.form,{uid:function(){ return k; },save:H.pdfSave,role:'rc',ticks:{m:r.m?1:0,x:r.x?1:0},boxes:[['m','Submit (Member)'],['x',r.label||'Submit (Coordinator)']]});
+      window.RRForms.open(r.form,{uid:function(){ return k; },save:function(b,n,sh){ return Promise.resolve(H.pdfSave(b,n,sh)).then(function(ok){ if(ok&&after) after(); return ok; }); },role:'rc',ticks:{m:r.m?1:0,x:r.x?1:0},boxes:[['m','Submit (Member)'],['x',r.label||'Submit (Coordinator)']]});
     }
     function received(w,sid){
       status(sid); if(ST.sid!==sid||!ST.rows.length) return;
@@ -329,14 +329,21 @@
         mine.rlinks=mine.rlinks||{}; mine.rlinks[k]=got; if(L===mine) keep();
       }
       /* each person has their own link to the one form, so each can tick only their own box */
-      out.linkM=BASE+got.m; out.linkX=BASE+got.x; out.link=out.linkX; return out;
+      out.row={n:x.n,code:x.code}; out.linkM=BASE+got.m; out.linkX=BASE+got.x; out.link=out.linkX; return out;
     }
 
     /* the uploaded Regional List kept on this phone: what it is, clearing it, and not remaking requests that were just deleted */
     function file(){ load(); return L?{name:L.file||'Regional List',rows:(L.rows||[]).length}:null; }
     function clearFile(){ load(); L=null; ed=null; FL={}; TRIED={}; keep(); }
     function stopMaking(){ load(); if(L){ L.noMake=true; keep(); } }
-    return { file:file, clearFile:clearFile, stopMaking:stopMaking, formInfo:formInfo, tpl:tpl, setTpl:setTpl, base:base, requests:requests, view:function(w,sids){ load(); if(L&&sids.indexOf(L.sid)<0) L=null;
+    /* forms sent back, for the request cards on Home: kept chapter by chapter */
+    var BACK={};
+    function back(sid,force){ var b=BACK[sid]||(BACK[sid]={at:0,rows:null,busy:false});
+      if(!C.preview()&&H.rpc&&!b.busy&&(force||Date.now()-b.at>30000)){ b.busy=true;
+        H.rpc('mf_status',{p_sid:sid}).then(function(rows){ rows=rows||[]; var ch=JSON.stringify(rows)!==JSON.stringify(b.rows); b.rows=rows; b.busy=false; b.at=Date.now(); if(ch||force) C.changed(); },
+          function(){ b.busy=false; b.at=Date.now(); if(force) H.toast('Not loaded. Check your internet, and that the MES Form Links script has been run.'); }); }
+      return b.rows; }
+    return { back:back, openBack:openBack, file:file, clearFile:clearFile, stopMaking:stopMaking, formInfo:formInfo, tpl:tpl, setTpl:setTpl, base:base, requests:requests, view:function(w,sids){ load(); if(L&&sids.indexOf(L.sid)<0) L=null;
         w.append(el('h2','','Regional List'));
         if(!sids.length){ w.append(card(line('Set up a chapter sheet first.'))); return; }
         if(!L){ upload(w,sids); received(w,sids[0]); } else if(L.step==='send') send(w); else check(w,sids); },
