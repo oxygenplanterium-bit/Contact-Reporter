@@ -2917,6 +2917,9 @@ function mesCheck(){ if(!uid||Date.now()-mesAt<60000) return; mesAt=Date.now(); 
 setInterval(function(){ if(uid&&document.visibilityState==='visible'){ try{ if(!(accountOwner||isOwner)) mesCheck(); }catch(e){} } },60000);
 function mesAlerts(){ try{ if(!uid||!approved()||(!(accountOwner||isOwner)&&((accCfg().app||{}).mes===false||((accCfg().ppl||{})[uid]||{}).mes===0))) return; if(!MESm) MESm=window.Mes(mesHost()); MESm.alerts(); }catch(e){} }
 setTimeout(mesAlerts,4000); setInterval(mesAlerts,20000);
+/* a message sent by push shows for any approved person, whether or not MES shows for them */
+function mesInbox(){ try{ if(!uid||!approved()||window.crPreview) return; if(!MESm) MESm=window.Mes(mesHost()); MESm.inbox(); }catch(e){} }
+setTimeout(mesInbox,3000); setInterval(mesInbox,300000); document.addEventListener('visibilitychange',function(){ if(document.visibilityState==='visible') mesInbox(); });
 /* every approved person is asked to turn on notifications, whether or not MES shows for them */
 var pushAsked='';
 function pushAsk(){ try{ if(!uid||!approved()||window.crPreview||pushAsked===uid) return; if(!MESm) MESm=window.Mes(mesHost()); pushAsked=uid; MESm.askPush(); }catch(e){} }

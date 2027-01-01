@@ -79,7 +79,12 @@ Deno.serve(async (req) => {
       return error ? reply({ error: 'Not saved' }, 500) : reply({ ok: true });
     }
     if (b.action === 'test') return reply({ sent: await send([user.id], 'Test Notification', 'Notifications are working on this phone.') });
-    if (b.action === 'list') {
+    if (b.action === 'inbox') {
+      /* the signed-in person's own last few MES messages, shown inside the app */
+      const box = await doc('cr/pushin/' + user.id);
+      return reply({ list: (box && box.list) || [] });
+    }
+    if (b.action === 'list' || b.action === 'who') {
       /* the Regional Office list: tell each coordinator and member on the app. Owner or that chapter's MES Coordinator only. */
       const sid = String(b.sid || '');
       if (!/^\w+$/.test(sid)) return reply({ error: 'Bad request' }, 400);
@@ -87,15 +92,32 @@ Deno.serve(async (req) => {
       const isMc = cfg.mc === user.id || (ten(me && me.ph).length === 10 && ten(cfg.mp) === ten(me && me.ph));
       if (!owner && !isMc) return reply({ error: 'Only the MES Coordinator or the owner' }, 403);
       const { data: users } = await db.from('docs').select('path,data').like('path', 'cr/users/%');
+      if (b.action === 'who') {
+        /* which of these numbers have the app with notifications on */
+        const want = new Set<string>((Array.isArray(b.phones) ? b.phones : []).slice(0, 200).map(ten).filter((p: string) => p.length === 10));
+        const mine = (users || []).filter((u: any) => u.data && u.data.st === 'ok' && want.has(ten(u.data.ph))).map((u: any) => ({ id: u.path.split('/')[2], ph: ten(u.data.ph) }));
+        const { data: subs } = mine.length ? await db.from('push_subs').select('user_id').in('user_id', mine.map((m) => m.id)) : { data: [] as any[] };
+        const has = new Set<string>((subs || []).map((s: any) => s.user_id));
+        return reply({ on: [...new Set(mine.filter((m) => has.has(m.id)).map((m) => m.ph))] });
+      }
       let people = 0, sent = 0;
+      const got: string[] = [];
       for (const it of (Array.isArray(b.items) ? b.items : []).slice(0, 120)) {
         const ph = ten(it && it.ph);
         if (ph.length !== 10) continue;
         const ids = (users || []).filter((u: any) => ten(u.data && u.data.ph) === ph && u.data.st === 'ok').map((u: any) => u.path.split('/')[2]);
-        const n = await send(ids, String(it.title || 'MES').slice(0, 80), String(it.body || '').slice(0, 1500));
-        if (n) { people++; sent += Number(n) || 0; }
+        const title = String(it.title || 'MES').slice(0, 80);
+        /* keep the full message, with this app's own links only, so a tap on the notification can show it */
+        const links = (Array.isArray(it.links) ? it.links : []).slice(0, 30).filter((l: any) => l && String(l.url || '').startsWith(APP)).map((l: any) => ({ label: String(l.label || 'Open Link').slice(0, 80), url: String(l.url).slice(0, 500) }));
+        for (const id of ids) {
+          const old = await doc('cr/pushin/' + id);
+          const list = [{ at: Date.now(), title, body: String(it.body || '').slice(0, 6000), links }, ...((old && old.list) || [])].slice(0, 5);
+          await db.from('docs').upsert({ path: 'cr/pushin/' + id, data: { list }, updated_at: new Date().toISOString() });
+        }
+        const n = await send(ids, title, String(it.short || it.body || '').slice(0, 1500));
+        if (n) { people++; sent += Number(n) || 0; got.push(ph); }
       }
-      return reply({ people, sent });
+      return reply({ people, sent, got });
     }
     if (b.action === 'notify') {
       const sid = String(b.sid || ''), rid = String(b.rid || '');

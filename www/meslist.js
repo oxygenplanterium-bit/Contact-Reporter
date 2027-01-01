@@ -90,7 +90,7 @@
     var rowKey=function(x){ return same(x.n)+'|'+x.code; };
     var formOf=function(x){ var id=x.code.toLowerCase(); return window.RRForms&&window.RRForms.def(id)?id:''; };
     /* ---- the coordinator message and its free time links ---- */
-    var FL={}, flBusy=false;
+    var FL={}, flRun=null;
     var base=function(kind){ return {c:TPL,m:MTPL,rqm:RQM,rqc:RQC}[kind]; };
     function tplKey(kind){ return 'crAt|meslist|'+({c:'tpl',m:'mtpl'}[kind]||kind)+'|'+H.uid(); }
     function tpl(kind){ try{ return localStorage.getItem(tplKey(kind))||base(kind); }catch(e){ return base(kind); } }
@@ -104,13 +104,14 @@
       if(x.coord) return group(x.role[2]).map(function(m){ return reqOf(m,x.who); }).filter(Boolean).map(function(q){ return {q:q,side:'c',k:q.key+'|c'}; });
       var q=memberReq(x); return q?[{q:q,side:'m',k:q.key+'|m'}]:[]; }
     function pending(x){ return !C.preview()&&needed(x).some(function(n){ return FL[n.k]===undefined; }); }
-    async function freeLinks(){
-      if(!L||C.preview()||flBusy) return;
+    /* one run at a time; a second caller waits for the same run */
+    function freeLinks(){ if(!flRun) flRun=makeLinks().then(function(){ flRun=null; },function(){ flRun=null; }); return flRun; }
+    async function makeLinks(){
+      if(!L||C.preview()) return;
       var todo=[]; queue().forEach(function(x){ needed(x).forEach(function(n){ if(FL[n.k]===undefined&&!todo.some(function(z){ return z.k===n.k; })) todo.push(n); }); });
       if(!todo.length) return;
-      flBusy=true;
       for(var i=0;i<todo.length;i++){ try{ FL[todo[i].k]=await C.link(todo[i].q,todo[i].side)||''; }catch(e){ FL[todo[i].k]=''; } }
-      flBusy=false; if(!ed) C.redraw();
+      if(!ed) C.redraw();
     }
     function fillMember(t,name,role,coord,link){
       if(t.indexOf('{link}')<0) t+='\n\nThe Free Time Scheduler Link :\n{link}';
@@ -153,15 +154,47 @@
       c.append(btn('Check Again',function(){ status(sid,true); })); w.append(c);
     }
 
+    /* push notifications for the Regional List: off until switched on, so the list can be tried safely */
+    var pushKey=function(){ return 'crAt|meslist|push|'+H.uid(); };
+    function pushOn(){ try{ return localStorage.getItem(pushKey())==='1'; }catch(e){ return false; } }
+    var about=false, WHO={sid:'',at:0,on:null,busy:false,old:false};
+    function phones(){ return queue().filter(ready).map(function(x){ return ten(x.ph); }); }
+    async function who(){
+      if(!L||C.preview()||WHO.busy||(WHO.sid===L.sid&&Date.now()-WHO.at<60000)) return;
+      var sid=L.sid, list=phones(); if(!list.length) return; WHO.busy=true;
+      var on=null, old=false; try{ var r=await H.fn({action:'who',sid:sid,phones:list}); on={}; ((r&&r.on)||[]).forEach(function(p){ on[p]=1; }); }catch(e){ old=true; }
+      WHO={sid:sid,at:Date.now(),on:on,busy:false,old:old}; if(!ed) C.redraw();
+    }
+    function pushed(x){ return !!(L.got&&L.got[ten(x.ph)]); }
+    function appState(x){
+      if(pushed(x)) return 'Push Sent \u2713';
+      if(WHO.sid!==L.sid||!WHO.on) return '';
+      if(!WHO.on[ten(x.ph)]) return 'No App Or Notifications Off: Use WhatsApp';
+      return pushOn()?'Has App \u2022 Will Get A Push':'Has App \u2022 Push Is Switched Off'; }
+    function pushSwitch(){
+      var on=pushOn(), c=el('div'); c.style.cssText='background:#1F4D36;color:#F4EBD0;border-radius:16px;padding:14px;margin:10px 0';
+      var r=el('div'); r.style.cssText='display:flex;align-items:center;gap:10px';
+      var name=el('b','','Push Notifications'); name.style.cssText='flex:1;color:#F4EBD0';
+      var look='width:auto;margin:0;min-height:40px;border-radius:999px;border:2px solid #F4EBD0;font-weight:800;';
+      var i=btn('i',function(){ about=!about; C.redraw(); }); i.setAttribute('aria-label','About this switch'); i.style.cssText=look+'min-width:40px;padding:0;background:transparent;color:#F4EBD0';
+      var t=btn(on?'ON':'OFF',function(){ if(C.preview()) return H.toast('View only'); try{ localStorage.setItem(pushKey(),on?'0':'1'); }catch(e){ H.toast('This phone is out of space'); } C.redraw(); }); t.setAttribute('role','switch'); t.setAttribute('aria-checked',on); t.setAttribute('aria-label','Push Notifications'); t.style.cssText=look+'min-width:76px;padding:0 12px;background:'+(on?'#F4EBD0':'transparent')+';color:'+(on?'#1F4D36':'#F4EBD0');
+      r.append(name,i,t);
+      var s=el('div','',on?'App users get the message automatically.':'Testing: no Regional List push goes to anyone.'); s.style.cssText='margin-top:8px;font-size:.85rem';
+      c.append(r,s);
+      if(about){ var m=el('div','','OFF: upload and check the list safely. ON: members and coordinators who have the app with notifications on get a push. Everyone else stays on your WhatsApp list.'); m.style.cssText='margin-top:6px;font-size:.8rem'; c.append(m); }
+      return c; }
+    function linksOf(x){ return needed(x).filter(function(n){ return FL[n.k]; }).map(function(n){ return {label:x.coord?'Free Time Link For '+n.q.m.n:'Open My Free Time Link',url:FL[n.k]}; }); }
     async function notify(){
-      if(!L||C.preview()) return;
-      var items=queue().filter(ready).map(function(x){ return {ph:ten(x.ph),title:x.coord?'MES: Members To Interview':'MES: Meeting Appointment',body:whole(x)}; });
+      if(!L||C.preview()||!pushOn()) return;
+      var items=queue().filter(ready).map(function(x){ return {ph:ten(x.ph),title:x.coord?'MES: Members To Interview':'MES: Meeting Appointment',body:whole(x),short:'Hi '+x.who+', '+(x.coord?'your member list is ready.':'your meeting is being scheduled.')+' Tap to open.',links:linksOf(x)}; });
       if(!items.length) return;
       var mine=L; mine.note='Sending app notifications...'; keep(); C.redraw();
-      try{ var r=await H.fn({action:'list',sid:mine.sid,items:items}); mine.note='App notifications sent to '+((r&&r.people)||0)+' of '+items.length+'. Others do not have the app or notifications on.'; mine.noteOk=true; }
+      try{ var r=await H.fn({action:'list',sid:mine.sid,items:items}); mine.got=mine.got||{}; ((r&&r.got)||[]).forEach(function(p){ mine.got[p]=1; });
+        mine.note='App notifications sent to '+((r&&r.people)||0)+' of '+items.length+'. Others do not have the app or notifications on.'; mine.noteOk=true; }
       catch(e){ mine.note='App notifications did not go. The notification function in Supabase may need its update.'; mine.noteOk=false; }
       if(L===mine){ keep(); C.redraw(); }
     }
+    function sendPush(){ freeLinks().then(notify); }
 
     function upload(w,sids){
       var c=card(el('b','','Upload Regional List'),line('Excel file (.xlsx) with a NAME column and an RR / RM column.'));
@@ -170,7 +203,7 @@
       f.addEventListener('change',async function(){ var file=f.files&&f.files[0]; if(!file) return; er.textContent='Reading...';
         try{ var d=readList(await grid(await file.arrayBuffer())), t=same(d.title).replace(/ chapter$/,'');
           var sid=sids.filter(function(s){ return same(C.chName(s)).replace(/ chapter$/,'')===t; })[0];
-          L={sid:sid||sids[0],matched:!!sid,title:d.title,file:file.name,rows:d.rows,left:d.left,who:{},sent:{},step:'check'}; keep(); C.redraw(); window.scrollTo(0,0); }
+          L={sid:sid||sids[0],matched:!!sid,title:d.title,got:{},file:file.name,rows:d.rows,left:d.left,who:{},sent:{},step:'check'}; keep(); C.redraw(); window.scrollTo(0,0); }
         catch(e){ er.textContent=e&&e.message==='columns'?'No NAME and RR columns were found in this file.':e&&e.message==='empty'?'No member with an RR or RM number was found.':'This file could not be read. Save it as .xlsx and try again.'; } });
       c.append(f,er); w.append(c);
     }
@@ -194,7 +227,8 @@
       if(miss.length){ var mc=card(el('b','','Number Not Found ('+miss.length+')'),line('Pick each person once. Nothing goes to them until you do.'));
         miss.forEach(function(m){ mc.append(C.picker(m.n+' \u2022 '+m.code,'Number For '+m.n,'',pool(),[],function(v){ m.ph=v.p.ph; keep(); C.redraw(); })); }); w.append(mc); }
       if(L.left.length) w.append(card(el('b','','Without An RR / RM Number'),line(L.left.join(', ')+'. No message is made for them.')));
-      w.append(btn('Looks Right: Notify And Make Messages',function(){ L.step='send'; keep(); C.redraw(); window.scrollTo(0,0); freeLinks().then(notify); },'primary'));
+      w.append(pushSwitch());
+      w.append(btn(pushOn()?'Looks Right: Notify And Make Messages':'Looks Right: Make Messages Only',function(){ L.step='send'; keep(); C.redraw(); window.scrollTo(0,0); sendPush(); },'primary'));
       w.append(btn('Remove This List',function(){ L=null; keep(); C.redraw(); }));
     }
 
@@ -216,24 +250,27 @@
       return c; }
 
     function send(w){
-      var q=queue(), can=q.filter(ready), done=can.filter(function(x){ return L.sent[x.id]; }).length, next=can.filter(function(x){ return !L.sent[x.id]; })[0];
-      var cur=can.filter(function(x){ return x.id===L.cur; })[0]||next;
+      var q=queue(), all=q.filter(ready), can=all.filter(function(x){ return !pushed(x); }), done=can.filter(function(x){ return L.sent[x.id]; }).length, next=can.filter(function(x){ return !L.sent[x.id]; })[0];
+      var cur=all.filter(function(x){ return x.id===L.cur; })[0]||next;
       var open=function(x){ if(C.preview()) return H.toast('View only: nothing is sent while viewing as someone else'); if(pending(x)) return H.toast('Still getting the free time links'); C.wa(x.ph,whole(x)); L.sent[x.id]=Date.now(); L.cur=''; keep(); C.redraw(); };
-      var n=card(el('b','','App Notifications'),line(L.note||'Not sent yet.')); if(!L.noteOk) n.append(btn('Send App Notifications',notify)); w.append(n);
-      freeLinks();
+      w.append(pushSwitch());
+      if(L.note||pushOn()){ var n=card(el('b','','App Notifications'),line(L.note||'Not sent yet.')); if(pushOn()&&!L.noteOk) n.append(btn('Send App Notifications',sendPush)); w.append(n); }
+      if(WHO.old&&WHO.sid===L.sid) w.append(card(line('Who has the app cannot be shown. Check your internet, and that the notification function in Supabase is updated.')));
+      freeLinks(); who();
       var miss={}; q.forEach(function(x){ if(x.coord&&!x.none) group(x.role[2]).forEach(function(m){ if(!reqOf(m,x.who)) miss[same(m.n)+'|'+m.code]=1; }); }); var noReq=Object.keys(miss).length;
       if(noReq) w.append(card(el('b','','Free Time Links'),line(noReq+(noReq===1?' member has':' members have')+' no waiting meeting request with their coordinator, so there is no free time link for them yet.'),btn('Make Requests From This List',function(){ C.makeRequests(); },'primary')));
       if(Object.keys(FL).some(function(k){ return FL[k]===''; })) w.append(card(line('Some free time links could not be made. Check your internet.'),btn('Try The Links Again',function(){ Object.keys(FL).forEach(function(k){ if(!FL[k]) delete FL[k]; }); C.redraw(); })));
       var top=card(el('b','','WhatsApp: '+done+' of '+can.length+' opened'));
       if(cur){ top.append(line('Message For '+cur.who+' \u2022 '+cur.sub),box(cur));
         if(!(ed&&ed.id===cur.id)) if(pending(cur)) top.append(line('Getting the free time links...')); else top.append(btn((cur===next?'Send Next: ':'Send On WhatsApp: ')+cur.who,function(){ open(cur); },'primary'),line('Press send in WhatsApp, then come back here.')); }
-      else top.append(line(can.length?'All messages have been opened in WhatsApp.':'No message is ready. Go back and pick the numbers.'));
+      else top.append(line(can.length?'All messages have been opened in WhatsApp.':all.length?'Everyone has been sent a push.':'No message is ready. Go back and pick the numbers.'));
       w.append(top);
       var lc=card(el('b','','All Messages'),line('Tap one to see, edit or send it.'));
       q.forEach(function(x){ var row=el('div','ms-r'); row.style.cssText+=';padding:8px 0;border-top:1px solid var(--line,#ddd)';
-        var a=el('span','',x.who+' \u2022 '+x.sub), b=el('span','ms-tag',!ready(x)?(x.ph&&!x.none?'No Coordinator':'No Number'):L.sent[x.id]?'\u2713 Opened':'Waiting'); row.append(a,b);
+        var a=el('span','',x.who+' \u2022 '+x.sub), b=el('span','ms-tag',!ready(x)?(x.ph&&!x.none?'No Coordinator':'No Number'):L.sent[x.id]?'\u2713 Opened':pushed(x)?'\u2713 Push':'Waiting'); row.append(a,b);
         if(ready(x)){ row.style.cursor='pointer'; row.setAttribute('role','button'); row.tabIndex=0; row.onclick=function(){ L.cur=x.id; ed=null; keep(); C.redraw(); window.scrollTo(0,0); }; row.onkeydown=function(e){ if(e.key==='Enter') row.onclick(); }; }
-        lc.append(row); });
+        lc.append(row);
+        if(ready(x)){ var st=appState(x); if(st) lc.append(line(st)); lc.append(btn('Send On WhatsApp',function(){ open(x); },pushed(x)?'small':'primary')); } });
       w.append(lc);
       received(w,L.sid);
       w.append(btn('Check Or Change The List',function(){ L.step='check'; ed=null; keep(); C.redraw(); window.scrollTo(0,0); }));
