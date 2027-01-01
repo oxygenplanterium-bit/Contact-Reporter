@@ -134,7 +134,7 @@
     function fill(x,t){
       var g=group(x.role[2]), mes=holders('me').map(function(p){ return p.n; }).join(', ');
       var list=g.map(function(m,i){ return ('0'+(i+1)).slice(-Math.max(2,String(i+1).length))+'. '+m.n+' - '+m.code; }).join('\n');
-      var free=g.map(function(m){ var q=x.none?null:reqOf(m,x.who,x.ph); return m.n+' :\n'+((q&&FL[q.key+'|c'])||'Link Will Be Shared Soon'); }).join('\n');
+      var free=g.map(function(m){ var q=x.none?null:reqOf(m,x.who,x.ph); return m.n+' :\n'+((q&&FL[q.key+'|c'])||'Link Will Be Shared Soon'); }).join('\n\n');
       if(t.indexOf('{links}')<0) t+='\n\nThe Free Time Scheduler Link :\n{links}';
       var map={name:x.none?'Coordinator':x.who,role:x.role[1],code:codes(x.role[2]),list:list,links:free,mes:mes};
       if(!mes) t=t.split('{mes}\n').join('');
