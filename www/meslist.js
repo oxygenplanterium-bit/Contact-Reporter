@@ -45,6 +45,10 @@
   /* the member message: the member's own free time link, and no form link */
   var MTPL='Hi {name}\n\nMeeting Appointments Shall Be Scheduled Very Soon With The Coordinator\n\nA Free Time Link Is Shared To You Below Please Open The Link And Select Your Preferred Time Slots Or Scheduled Time Slots Given By Us To Fix The Appointment With The Coordinator\n\nThe Free Time Scheduler Link :\n{link}\n\n{role}\n{coordinator}';
 
+  /* the request screen messages: one common form link for the member and the coordinator, no free time link */
+  var RQM='Hi {name}\n\nYour Meeting Is With The {role}, {coordinator}\n\nA Form Link Is Shared Below Please Open The Link, Fill The {code} Form, Sign It And Tick Submit (Member)\n\nThe Form Link :\n{link}\n\nThank You For Your Support\n{mes}\nMES Coordinator';
+  var RQC='Hi {name}\n\nYour Meeting Is With The Member, {member}\n\nA Form Link Is Shared Below Please Open The Link, Fill The {code} Form, Sign It And Tick {submit}\n\nThe Form Link :\n{link}\n\nThank You For Your Support\n{mes}\nMES Coordinator';
+
   window.MesGrid=grid; /* the Renewal Tracker reads its Excel file the same way */
   window.MesList=function(C){
     var H=C.H, el=C.el, btn=C.btn, card=C.card, line=C.line, ten=C.ten;
@@ -85,27 +89,10 @@
     var label=function(no){ return no===4?'Submit (Growth Ambassador)':no===7?'Submit (Growth DC)':'Submit (Coordinator)'; };
     var rowKey=function(x){ return same(x.n)+'|'+x.code; };
     var formOf=function(x){ var id=x.code.toLowerCase(); return window.RRForms&&window.RRForms.def(id)?id:''; };
-    function linkOf(x,side){ var k=L&&L.links&&L.links[rowKey(x)]; return k&&k[side]?BASE+k[side]:''; }
-    async function makeLinks(){
-      if(!L||C.preview()||L.making) return;
-      var mine=L, rows=[];
-      ROLES.forEach(function(r){ var coord=holders(r[0]).map(function(p){ return p.n; }).join(', ');
-        group(r[2]).forEach(function(x){ var id=formOf(x); if(!id) return; var d=window.RRForms.def(id);
-          rows.push({key:rowKey(x),form:id,n:x.n,code:x.code,coord:coord,ch:C.chName(mine.sid),label:label(r[2]),msk:d.member?'sig':'msig',xsk:d.member?'osig':'sig',def:H.formDef?H.formDef(id):''}); }); });
-      if(!rows.length){ mine.links={}; mine.linkErr=''; keep(); return; }
-      mine.making=true; C.redraw();
-      try{ mine.links=await H.rpc('mf_make',{p_sid:mine.sid,p_rows:rows})||{}; mine.linkErr=''; }
-      catch(e){ mine.linkErr='Form links could not be made. Run the MES Form Links script once in Supabase, check your internet, then tap Try Again.'; }
-      mine.making=false; ST.at=0; if(L===mine){ keep(); C.redraw(); }
-    }
-    function links(x){
-      if(x.coord){ var list=group(x.role[2]).filter(function(y){ return linkOf(y,'x'); });
-        return list.length?'\n\nForm Links To Fill:\n'+list.map(function(y){ return y.n+' ('+y.code+'):\n'+linkOf(y,'x'); }).join('\n')+'\n\nPlease Fill Each Form, Sign It And Tick '+label(x.role[2])+'. It Comes Back To The MES Coordinator.':''; }
-      return ''; }
     /* ---- the coordinator message and its free time links ---- */
     var FL={}, flBusy=false;
-    var base=function(kind){ return kind==='c'?TPL:MTPL; };
-    function tplKey(kind){ return 'crAt|meslist|'+(kind==='c'?'tpl':'mtpl')+'|'+H.uid(); }
+    var base=function(kind){ return {c:TPL,m:MTPL,rqm:RQM,rqc:RQC}[kind]; };
+    function tplKey(kind){ return 'crAt|meslist|'+({c:'tpl',m:'mtpl'}[kind]||kind)+'|'+H.uid(); }
     function tpl(kind){ try{ return localStorage.getItem(tplKey(kind))||base(kind); }catch(e){ return base(kind); } }
     function setTpl(kind,t){ try{ if(t==null||t===base(kind)) localStorage.removeItem(tplKey(kind)); else localStorage.setItem(tplKey(kind),t); }catch(e){ H.toast('This phone is out of space'); } }
     var kindOf=function(x){ return x.coord?'c':'m'; };
@@ -143,12 +130,7 @@
       if(x.coord) return fill(x,tpl('c'));
       var q=memberReq(x), who=q?q.c.n:holders(x.role[0]).map(function(p){ return p.n; }).join(', ');
       return fillMember(tpl('m'),x.m.n,x.role[1],who,(q&&FL[q.key+'|m'])||'Link Will Be Shared Soon'); }
-    function whole(x){ return words(x)+links(x); }
-    /* the same member message, for the request screen */
-    function memberMsg(t,q,link){
-      load(); var m=L&&L.sid===q.sid&&L.rows.filter(function(y){ return same(y.n)===same(q.m.n); })[0], role=m&&ROLES.filter(function(r){ return r[2]===m.no; })[0];
-      return fillMember(t,q.m.n,role?role[1]:'Coordinator',q.c.n,link); }
-
+    function whole(x){ return words(x); }
     /* ---- forms sent back ---- */
     async function status(sid,force){
       if(C.preview()||!H.rpc||ST.busy||(!force&&ST.sid===sid&&Date.now()-ST.at<30000)) return;
@@ -212,7 +194,7 @@
       if(miss.length){ var mc=card(el('b','','Number Not Found ('+miss.length+')'),line('Pick each person once. Nothing goes to them until you do.'));
         miss.forEach(function(m){ mc.append(C.picker(m.n+' \u2022 '+m.code,'Number For '+m.n,'',pool(),[],function(v){ m.ph=v.p.ph; keep(); C.redraw(); })); }); w.append(mc); }
       if(L.left.length) w.append(card(el('b','','Without An RR / RM Number'),line(L.left.join(', ')+'. No message is made for them.')));
-      w.append(btn('Looks Right: Notify And Make Messages',function(){ L.step='send'; keep(); C.redraw(); window.scrollTo(0,0); makeLinks().then(freeLinks).then(notify); },'primary'));
+      w.append(btn('Looks Right: Notify And Make Messages',function(){ L.step='send'; keep(); C.redraw(); window.scrollTo(0,0); freeLinks().then(notify); },'primary'));
       w.append(btn('Remove This List',function(){ L=null; keep(); C.redraw(); }));
     }
 
@@ -238,8 +220,6 @@
       var cur=can.filter(function(x){ return x.id===L.cur; })[0]||next;
       var open=function(x){ if(C.preview()) return H.toast('View only: nothing is sent while viewing as someone else'); if(pending(x)) return H.toast('Still getting the free time links'); C.wa(x.ph,whole(x)); L.sent[x.id]=Date.now(); L.cur=''; keep(); C.redraw(); };
       var n=card(el('b','','App Notifications'),line(L.note||'Not sent yet.')); if(!L.noteOk) n.append(btn('Send App Notifications',notify)); w.append(n);
-      if(L.making) w.append(card(line('Making the form links...')));
-      else if(!L.links||L.linkErr) w.append(card(el('b','','Form Links'),line(L.linkErr||'The form links are not made yet.'),btn('Try Again',makeLinks)));
       freeLinks();
       var miss={}; q.forEach(function(x){ if(x.coord&&!x.none) group(x.role[2]).forEach(function(m){ if(!reqOf(m,x.who)) miss[same(m.n)+'|'+m.code]=1; }); }); var noReq=Object.keys(miss).length;
       if(noReq) w.append(card(el('b','','Free Time Links'),line(noReq+(noReq===1?' member has':' members have')+' no waiting meeting request with their coordinator, so there is no free time link for them yet.'),btn('Make Requests From This List',function(){ C.makeRequests(); },'primary')));
@@ -265,26 +245,29 @@
       ROLES.forEach(function(r){ var h=holders(r[0])[0]; group(r[2]).forEach(function(m){ rows.push({m:{n:m.n,ph:memberPhone(m)},c:h?{n:h.n,ph:h.ph}:null,code:m.code,role:r[1]}); }); });
       return {sid:L.sid,rows:rows}; }
 
-    /* the form link part of one meeting request's message: the member's code comes from the Regional List on this phone */
-    async function formPart(q,side){
+    /* the common form link of one meeting request: the member's code comes from the Regional List on this phone */
+    async function formInfo(q){
       load();
-      if(!L||L.sid!==q.sid) return {text:'',note:'No form link: upload your Regional List on this phone first.'};
+      var out={link:'',code:'RR / RM',role:'Coordinator',submit:'Submit (Coordinator)',mes:'',note:''};
+      if(!L||L.sid!==q.sid){ out.note='No form link: upload your Regional List on this phone first.'; return out; }
+      out.mes=holders('me').map(function(p){ return p.n; }).join(', ');
       var x=L.rows.filter(function(y){ return same(y.n)===same(q.m.n); })[0];
-      if(!x) return {text:'',note:'No form link: '+q.m.n+' is not in your Regional List.'};
-      var id=formOf(x); if(!id) return {text:'',note:'No form link: there is no '+x.code+' form yet.'};
-      if(C.preview()||!H.rpc) return {text:'',note:'No form link while viewing as someone else.'};
-      var mine=L, k=rowKey(x), got=(mine.links&&mine.links[k])||(mine.rlinks&&mine.rlinks[k]);
-      if(!got){
+      if(!x){ out.note='No form link: '+q.m.n+' is not in your Regional List.'; return out; }
+      var role=ROLES.filter(function(r){ return r[2]===x.no; })[0];
+      out.code=x.code; out.role=role?role[1]:'Coordinator'; out.submit=label(x.no);
+      var id=formOf(x); if(!id){ out.note='No form link: there is no '+x.code+' form yet.'; return out; }
+      if(C.preview()||!H.rpc){ out.note='No form link while viewing as someone else.'; return out; }
+      var mine=L, k=rowKey(x), got=mine.rlinks&&mine.rlinks[k];
+      if(!got||!got.b){
         var d=window.RRForms.def(id);
-        try{ var res=await H.rpc('mf_make',{p_sid:mine.sid,p_rows:[{key:k,form:id,n:x.n,code:x.code,coord:q.c.n,ch:C.chName(mine.sid),label:label(x.no),msk:d.member?'sig':'msig',xsk:d.member?'osig':'sig',def:H.formDef?H.formDef(id):''}]}); got=res&&res[k]; }catch(e){}
-        if(!got) return {text:'',note:'Form link could not be made. Check your internet, and that the MES Form Links script has been run in Supabase.',retry:true};
+        try{ var res=await H.rpc('mf_make',{p_sid:mine.sid,p_rows:[{key:k,form:id,n:x.n,code:x.code,coord:q.c.n,ch:C.chName(mine.sid),label:label(x.no),msk:d.member?'sig':'msig',xsk:d.member?'osig':'sig',def:H.formDef?H.formDef(id):''}]}); got=res&&res[k]; }catch(e){ got=null; }
+        if(!got||!got.b){ out.note='Form link could not be made. Run the new MES Form Links script in Supabase and check your internet.'; out.retry=true; return out; }
         mine.rlinks=mine.rlinks||{}; mine.rlinks[k]=got; if(L===mine) keep();
       }
-      return {note:'',text:side==='m'?'\n\nYour Form Link ('+x.code+'):\n'+BASE+got.m+'\n\nPlease Fill The Form, Sign It And Tick Submit (Member). It Comes Back To The MES Coordinator.'
-        :'\n\nForm Link For '+x.n+' ('+x.code+'):\n'+BASE+got.x+'\n\nPlease Fill The Form, Sign It And Tick '+label(x.no)+'. It Comes Back To The MES Coordinator.'};
+      out.link=BASE+got.b; return out;
     }
 
-    return { formPart:formPart, memberTpl:function(){ return tpl('m'); }, setMemberTpl:function(t){ setTpl('m',t); }, memberBase:MTPL, memberMsg:memberMsg, requests:requests, view:function(w,sids){ load(); if(L&&sids.indexOf(L.sid)<0) L=null;
+    return { formInfo:formInfo, tpl:tpl, setTpl:setTpl, base:base, requests:requests, view:function(w,sids){ load(); if(L&&sids.indexOf(L.sid)<0) L=null;
         w.append(el('h2','','Regional List'));
         if(!sids.length){ w.append(card(line('Set up a chapter sheet first.'))); return; }
         if(!L){ upload(w,sids); received(w,sids[0]); } else if(L.step==='send') send(w); else check(w,sids); },
