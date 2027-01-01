@@ -122,7 +122,7 @@ window.Mes=function(H){
   function pushCard(){ var c=card(el('b','','Phone Notifications'));
     if(!nplug()&&!webOk()){ c.append(line(native()?'Install the latest Android app to get notifications.':'On iPhone, open this app in Safari, tap Share, then Add To Home Screen, and open it from there.')); return c; }
     if(!PN.asked){ PN.asked=true; turnOn(false); } /* already allowed on this phone: keep it linked to this login */
-    if(PN.state==='on') c.append(line('On for this phone.'),btn('Send Test Notification',function(){ H.fn({action:'test'}).then(function(r){ H.toast(r&&r.sent?'Test sent':'No phone is registered yet'); },function(){ H.toast('Could not send'); }); },'ms-big'));
+    if(PN.state==='on') c.append(line('On for this phone.'),btn('My MES Messages',function(){ inbox(true); }),btn('Send Test Notification',function(){ H.fn({action:'test'}).then(function(r){ H.toast(r&&r.sent?'Test sent':'No phone is registered yet'); },function(){ H.toast('Could not send'); }); },'ms-big'));
     else c.append(line('Get your 9:00 AM call reminder and appointment news, even with the app closed.'),btn('Turn On Notifications',function(){ turnOn(true); },'primary ms-big'));
     return c; }
 
@@ -451,6 +451,18 @@ window.Mes=function(H){
 
   /* "Appointment Fixed" alert for the member, the coordinator and the MES Coordinator, on any screen of the app */
   var AL={busy:false};
+  /* messages that came with a push notification: tapping it opens the app, and they show here with their links */
+  var IN={at:0,busy:false};
+  async function inbox(always){ var u=H.uid(); if(!u||window.crPreview||IN.busy||(!always&&(Date.now()-IN.at<15000||document.visibilityState!=='visible'||typing()||document.querySelector('dialog[open]')))) return; IN.busy=true; IN.at=Date.now();
+    try{ var r=await H.fn({action:'inbox'}), list=(r&&r.list)||[], key='crAt|mesin|'+u, seen=0; try{ seen=+localStorage.getItem(key)||0; }catch(e){}
+      var show=always?list:list.filter(function(m){ return m.at>seen; });
+      if(H.uid()!==u||(!always&&(typing()||document.querySelector('dialog[open]')))) return;
+      if(!show.length){ if(always) H.toast('No messages yet'); return; }
+      css(); var box=H.dlg('dlgMesInbox'), d=box[0], b=box[1], w=el('div','ms'); b.textContent=''; b.append(el('h2','','MES Messages'),w);
+      show.forEach(function(m){ var t=el('div','',m.body); t.style.cssText='white-space:pre-wrap;overflow-wrap:anywhere;background:#dcf8c6;color:#14251b;border:2px solid #1F4D36;border-radius:10px;padding:10px 12px;font-size:.85rem;text-transform:none';
+        var c=card(el('b','',m.title),t); (m.links||[]).forEach(function(l){ c.append(btn(l.label,function(){ openUrl(l.url); },'primary')); }); w.append(c); });
+      w.append(btn('Close',function(){ try{ localStorage.setItem(key,String(list[0].at)); }catch(e){} d.close(); })); H.openDlg(d);
+    }catch(e){ if(always) H.toast('Could not load the messages'); }finally{ IN.busy=false; } }
   async function alerts(){ var u=H.uid(); if(!u||AL.busy||document.visibilityState!=='visible'||typing()) return; AL.busy=true;
     try{ var r=await Promise.all([H.list('cr/mescfg/'),H.list('cr/mes/')]); if(H.uid()!==u||typing()) return;
       var cfg=r[0]||{}, req=r[1]||{}, me=ten(H.myPhone()), mine=function(p){ return me.length===10&&ten(p)===me; }, key='crAt|mesal|'+u, seen={};
@@ -468,6 +480,6 @@ window.Mes=function(H){
 
   /* the four header buttons: which screens this person has, and which one is showing */
   window.MesTabs={ state:function(){ if(!S.d) return {page:S.pg.v,add:false,rep:false}; return {page:S.pg.v,add:mySids().length>0&&may('new'),rep:canReport()&&may('rep'),forms:may('forms')}; }, go:function(v){ go(v); } };
-  return { formsCard:function(box,F,again){ css(); box.classList.add('ms'); forms(box,F,again,'Replace A Renewal Form'); }, askPush:askPush, alerts:alerts, redraw:function(){ if(S.root&&S.root.isConnected&&!document.querySelector('dialog[open]')) draw(); }, mount:function(root){ css(); S.root=root; var u=H.uid(); if(S.u!==u){ S.u=u; S.d=null; S.draft={}; S.pg={v:'home'}; PN={state:'',asked:false}; } if(!S.d) S.d=cached(); draw(); refresh(); if(!S.d) setTimeout(function(){ if(!S.d&&!S.err){ S.slow=true; show(); } },8000);
+  return { formsCard:function(box,F,again){ css(); box.classList.add('ms'); forms(box,F,again,'Replace A Renewal Form'); }, askPush:askPush, inbox:inbox, alerts:alerts, redraw:function(){ if(S.root&&S.root.isConnected&&!document.querySelector('dialog[open]')) draw(); }, mount:function(root){ css(); S.root=root; var u=H.uid(); if(S.u!==u){ S.u=u; S.d=null; S.draft={}; S.pg={v:'home'}; PN={state:'',asked:false}; } if(!S.d) S.d=cached(); draw(); refresh(); if(!S.d) setTimeout(function(){ if(!S.d&&!S.err){ S.slow=true; show(); } },8000);
     if(!S.timer) S.timer=setInterval(function(){ if(S.root&&S.root.isConnected&&document.visibilityState==='visible') refresh(); },20000); } };
 };
