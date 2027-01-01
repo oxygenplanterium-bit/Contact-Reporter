@@ -296,7 +296,7 @@
       if(noReq&&!making) w.append(card(el('b','','Free Time Links'),line(noReq+(noReq===1?' member has':' members have')+' no waiting meeting request with their coordinator, so there is no free time link for them yet.'),missing(miss),btn('Make Requests From This List',function(){ C.makeRequests(); },'primary')));
       if(Object.keys(FL).some(function(k){ return FL[k]===''; })) w.append(card(line('Some free time links could not be made. Check your internet.'),btn('Try The Links Again',function(){ Object.keys(FL).forEach(function(k){ if(!FL[k]) delete FL[k]; }); C.redraw(); })));
       var cards=[], finished=0, total=0;
-      q.filter(function(x){ return !x.coord; }).forEach(function(x){ total++;
+      q.filter(function(x){ return !x.coord&&x.ph; }).forEach(function(x){ total++; /* members without a phone number get no card */
         var cs=q.filter(function(c){ return c.coord&&c.role===x.role&&!c.none; }), mr=memberReq(x), co=cs.filter(function(c){ return mr&&isSame(mr.c,c.who,c.ph); })[0]||cs.filter(ready)[0]||cs[0];
         var done=!!(L.sent[x.id]&&co&&L.sent[co.id]); if(done) finished++;
         var top=el('button','ms-r'), shown=!!opened[x.id], n=el('b','',(shown?'\u25BE ':'\u25B8 ')+x.who); n.style.flex='1'; top.append(n,el('span','ms-tag',done?'\u2713 Sent':'Waiting'));
