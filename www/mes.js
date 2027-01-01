@@ -111,7 +111,7 @@ window.Mes=function(H){
       if(!await save('cr/mes/'+sid+'/'+rnd(10),{m:p.m,c:p.c,dates:[],times:[],len:'15',st:'wait',at:Date.now()})) return false; made++; }
     if(made){ await load(); H.toast(made+(made===1?' meeting request made':' meeting requests made')); }
     return true; }
-  function mlist(){ if(!ML) ML=window.MesList({ensure:ensureReqs,waiting:function(sid){ return reqs().filter(function(q){ return q.sid===sid&&q.st==='wait'; }); },link:function(q,side){ return linkFor(q,side); },makeRequests:function(){ S.draft.nr=null; go('new'); window.scrollTo(0,0); },H:H,S:S,el:el,btn:btn,card:card,line:line,ten:ten,select:select,field:field,picker:picker,people:people,chName:chName,wa:wa,preview:function(){ return !!window.crPreview; },redraw:function(){ if(S.root&&S.root.isConnected&&S.pg.v==='list') draw(); },dropped:function(){ FI={}; },changed:function(){ if(S.pg.v==='home'&&!document.querySelector('dialog[open]')) show(); }}); return ML; }
+  function mlist(){ if(!ML) ML=window.MesList({ensure:ensureReqs,waiting:function(sid){ return reqs().filter(function(q){ return q.sid===sid&&q.st==='wait'; }); },link:function(q,side){ return linkFor(q,side); },makeRequests:function(){ S.draft.nr=null; go('new'); window.scrollTo(0,0); },H:H,S:S,el:el,btn:btn,card:card,line:line,ten:ten,select:select,field:field,picker:picker,people:people,chName:chName,wa:wa,preview:function(){ return !!window.crPreview; },redraw:function(){ if(S.root&&S.root.isConnected&&(S.pg.v==='list'||(S.pg.v==='home'&&S.regOpen))) draw(); },dropped:function(){ FI={}; },changed:function(){ if(S.pg.v==='home'&&!document.querySelector('dialog[open]')) show(); }}); return ML; }
   function regional(w){ mlist().view(w,listSids()); }
 
   /* ---- phone notifications ---- */
@@ -124,18 +124,32 @@ window.Mes=function(H){
     await H.fn({action:'sub',kind:'web',endpoint:s.endpoint,sub:s.toJSON()}); }
   async function nativeOn(P,ask){ var p=await (ask?P.requestPermissions():P.checkPermissions()); if(p.receive!=='granted') return false;
     await new Promise(function(ok,no){ P.addListener('registration',function(t){ H.fn({action:'sub',kind:'fcm',endpoint:t.value}).then(ok,no); }); P.addListener('registrationError',no); P.register(); setTimeout(no,15000); }); return true; }
-  async function turnOn(ask){ try{ var P=nplug(); if(P){ if(!(await nativeOn(P,ask))){ if(ask) H.toast('Allow notifications in phone settings'); return; } }
+  /* the switch: off is remembered on this phone, so the app does not switch it back on by itself */
+  var offKey=function(){ return 'crAt|mes|pushoff|'+H.uid(); };
+  function isOff(){ try{ return localStorage.getItem(offKey())==='1'; }catch(e){ return false; } }
+  async function turnOff(){ try{ localStorage.setItem(offKey(),'1'); }catch(e){}
+    try{ var P=nplug(); if(P){ await P.unregister(); } else { var reg=await navigator.serviceWorker.ready, s=await reg.pushManager.getSubscription(); if(s) await s.unsubscribe(); }
+      PN.state=''; H.toast('Notifications are off'); }catch(e){ try{ localStorage.removeItem(offKey()); }catch(x){} H.toast('Could not turn off. Please try again.'); }
+    draw(); }
+  async function turnOn(ask){ if(!ask&&isOff()) return; if(ask){ try{ localStorage.removeItem(offKey()); }catch(e){} } try{ var P=nplug(); if(P){ if(!(await nativeOn(P,ask))){ if(ask) H.toast('Allow notifications in phone settings'); return; } }
       else { if((ask?await Notification.requestPermission():Notification.permission)!=='granted'){ if(ask) H.toast('Allow notifications in phone settings'); return; } await webOn(); }
       PN.state='on'; if(ask) H.toast('Notifications are on'); draw(); }catch(e){ if(ask) H.toast('Could not turn on. Notification setup may be incomplete.'); } }
-  function pushCard(){ var c=card(el('b','','Phone Notifications'));
-    if(!nplug()&&!webOk()){ c.append(line(native()?'Install the latest Android app to get notifications.':'On iPhone, open this app in Safari, tap Share, then Add To Home Screen, and open it from there.')); return c; }
-    if(!PN.asked){ PN.asked=true; turnOn(false); } /* already allowed on this phone: keep it linked to this login */
-    if(PN.state==='on') c.append(line('On for this phone.'),btn('My MES Messages',function(){ inbox(true); }),btn('Send Test Notification',function(){ H.fn({action:'test'}).then(function(r){ H.toast(r&&r.sent?'Test sent':'No phone is registered yet'); },function(){ H.toast('Could not send'); }); },'ms-big'));
-    else c.append(line('Get your 9:00 AM call reminder and appointment news, even with the app closed.'),btn('Turn On Notifications',function(){ turnOn(true); },'primary ms-big'));
+  /* collapsed to its title until tapped; the switch stays in view */
+  function pushCard(){ var can=!!(nplug()||webOk()), on=PN.state==='on', open=!!S.notiOpen;
+    if(can&&!PN.asked){ PN.asked=true; turnOn(false); } /* already allowed on this phone: keep it linked to this login */
+    var top=el('div','ms-r'), t=el('button','',(open?'\u25BE ':'\u25B8 ')+'Phone Notifications'); t.type='button'; t.setAttribute('aria-expanded',String(open)); t.style.cssText='flex:1;min-width:0;min-height:44px;border:0;background:transparent;color:inherit;font:inherit;font-weight:800;font-size:1.05rem;text-align:left;padding:0';
+    t.onclick=function(){ S.notiOpen=!open; draw(); };
+    var sw=btn(on?'ON':'OFF',function(){ if(window.crPreview) return H.toast('View only'); sw.disabled=true; if(on) turnOff(); else turnOn(true).then(draw); }); sw.setAttribute('role','switch'); sw.setAttribute('aria-checked',String(on)); sw.setAttribute('aria-label','Phone Notifications'); sw.disabled=!can;
+    sw.style.cssText='width:76px;flex:none;margin:0;min-height:40px;border-radius:999px';
+    [['background',on?'#1F4D36':'#E2E4E3'],['color',on?'#F4EBD0':'#45504A'],['border','2px solid '+(on?'#1F4D36':'#C4CAC6')]].forEach(function(p){ sw.style.setProperty(p[0],p[1],'important'); });
+    top.append(t,sw); var c=card(top); if(!open) return c;
+    if(!can){ c.append(line(native()?'Install the latest Android app to get notifications.':'On iPhone, open this app in Safari, tap Share, then Add To Home Screen, and open it from there.')); return c; }
+    if(on) c.append(line('On for this phone.'),btn('My MES Messages',function(){ inbox(true); }),btn('Send Test Notification',function(){ H.fn({action:'test'}).then(function(r){ H.toast(r&&r.sent?'Test sent':'No phone is registered yet'); },function(){ H.toast('Could not send'); }); },'ms-big'));
+    else c.append(line('Get your 9:00 AM call reminder and appointment news, even with the app closed.'));
     return c; }
 
   /* asked once each time the app opens, until this phone has notifications on. The phone itself needs the Allow tap. */
-  async function askPush(){ if(window.crPreview||(!nplug()&&!webOk())||document.getElementById('msPush')) return;
+  async function askPush(){ if(window.crPreview||isOff()||(!nplug()&&!webOk())||document.getElementById('msPush')) return;
     try{ var P=nplug(), ok=P?(await P.checkPermissions()).receive==='granted':Notification.permission==='granted'; if(ok){ await turnOn(false); return; } }catch(e){}
     css(); var o=el('div','ms'); o.id='msPush'; o.setAttribute('role','dialog'); o.setAttribute('aria-label','Turn On Notifications');
     o.style.cssText='position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.45);display:flex;flex-direction:column;justify-content:center;padding:22px';
@@ -155,11 +169,14 @@ window.Mes=function(H){
   function home(w){ w.append(el('h2','','Meeting Enrollment System'));
     var list=reqs();
     if(H.isOwner()) w.append(btn('Set Up MES Coordinators',function(){ go('setup'); },'ms-big ms-out'));
-    if(may('list')&&(mySids().length||(H.isOwner()&&listSids().length))) w.append(btn('Upload Regional List (Excel)',function(){ go('list'); },'primary ms-big ms-out'));
-    if(may('list')&&(mySids().length||(H.isOwner()&&listSids().length))){ var f=mlist().file();
-      var cf=btn('Clear The Uploaded Regional File',function(){ if(!confirm('Clear the Regional File? The uploaded list and its messages are removed from this phone. Meeting requests stay.')) return; mlist().clearFile(); H.toast('Regional File cleared'); draw(); },'ms-big ms-out'); cf.disabled=!f;
-      w.append(cf,line(f?'Uploaded: '+f.name+' ('+f.rows+' members)':'No Regional File uploaded.')); }
-    w.append(pushCard());
+    if(may('list')&&(mySids().length||(H.isOwner()&&listSids().length))){ var f=mlist().file(), shown=!!f&&!!S.regOpen;
+      var two=el('div'); two.style.cssText='display:grid;grid-template-columns:1fr 1fr;gap:8px';
+      var up=btn('Upload File For MES',function(){ if(mlist().file()){ S.regOpen=!S.regOpen; draw(); } else mlist().pick(listSids(),function(){ S.regOpen=false; draw(); }); },'primary ms-big'); if(f) up.setAttribute('aria-expanded',String(shown));
+      var cf=btn('Clear The Uploaded File',function(){ if(!confirm('Clear the uploaded file? The list and its messages are removed from this phone. Meeting requests stay.')) return; mlist().clearFile(); S.regOpen=false; H.toast('File cleared'); draw(); },'ms-big ms-out'); cf.disabled=!f;
+      [up,cf].forEach(function(b){ b.style.cssText+=';width:100%;margin:0;min-height:56px'; two.append(b); });
+      w.append(two,line(f?'Uploaded: '+f.name+' ('+f.rows+' members). Tap Upload File For MES to '+(shown?'hide':'show')+' the list.':'No file uploaded.'));
+      if(shown){ var box=el('div'); w.append(box); mlist().view(box,listSids()); }
+      else if(!f) mlist().received(w,listSids()); /* forms already sent back stay reachable */ }
     if(!list.length) w.append(card(line(mySids().length?'No meeting requests yet.':(H.isOwner()?'Start with Set Up MES Coordinators.':'No meeting has been requested for you yet.'))));
     var mine=list.filter(function(q){ return boss(q.sid); }), old=S.pick||{}; S.pick={}; mine.forEach(function(q){ if(old[q.key]) S.pick[q.key]=1; });
     var picked=function(){ return mine.filter(function(q){ return S.pick[q.key]; }); };
@@ -178,7 +195,8 @@ window.Mes=function(H){
       var ds=btn('Delete Selected ('+k+')',function(){ delMany(picked(),'Delete '+picked().length+' selected? Their forms and free time links are deleted too. This cannot be undone.'); },'ms-big'); ds.disabled=!k||!!S.deleting;
       var da=btn(S.deleting?'Deleting...':'Delete All Requests',function(){ delMany(mine.slice(),'Delete all '+mine.length+' requests? All forms and free time links are deleted too. This cannot be undone.'); },'ms-big'); da.disabled=!!S.deleting;
       ds.style.cssText+=';border:2px solid #9B1C1C;color:#9B1C1C;background:#fff'; da.style.cssText+=';border:2px solid #9B1C1C;color:#fff;background:#9B1C1C';
-      w.append(ds,da); } }
+      w.append(ds,da); }
+    w.append(pushCard()); }
 
   function canReport(){ return !!(H.isOwner()||mySids().length); }
   function reportPage(w){ w.append(el('h2','','Report'));

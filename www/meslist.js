@@ -244,15 +244,23 @@
     }
     function sendPush(){ freeLinks().then(notify); }
 
+    /* read a Regional File and keep it on this phone */
+    async function take(file,sids){ var d=readList(await grid(await file.arrayBuffer())), t=same(d.title).replace(/ chapter$/,'');
+      var sid=sids.filter(function(s){ return same(C.chName(s)).replace(/ chapter$/,'')===t; })[0];
+      L={sid:sid||sids[0],matched:!!sid,title:d.title,got:{},file:file.name,rows:d.rows,left:d.left,who:{},sent:{},step:'check'}; ed=null; keep(); }
+    function why(e){ return e&&e.message==='columns'?'No NAME and RR columns were found in this file.':e&&e.message==='empty'?'No member with an RR or RM number was found.':'This file could not be read. Save it as .xlsx and try again.'; }
+    /* the phone's file picker, straight from a button */
+    function pick(sids,done){ var f=el('input'); f.type='file'; f.accept='.xlsx,.xlsm,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'; f.style.display='none';
+      f.onchange=async function(){ var file=f.files&&f.files[0]; f.remove(); if(!file) return; load(); H.toast('Reading...');
+        try{ await take(file,sids); H.toast('File added. Tap Upload File For MES to see the list.'); done(); }catch(e){ H.toast(why(e)); } };
+      document.body.append(f); f.click(); }
+
     function upload(w,sids){
       var c=card(el('b','','Upload Regional List'),line('Excel file (.xlsx) with a NAME column and an RR / RM column.'));
       var f=el('input'); f.type='file'; f.accept='.xlsx,.xlsm,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'; f.setAttribute('aria-label','Choose the Excel file');
       var er=line(''); er.setAttribute('aria-live','polite');
       f.addEventListener('change',async function(){ var file=f.files&&f.files[0]; if(!file) return; er.textContent='Reading...';
-        try{ var d=readList(await grid(await file.arrayBuffer())), t=same(d.title).replace(/ chapter$/,'');
-          var sid=sids.filter(function(s){ return same(C.chName(s)).replace(/ chapter$/,'')===t; })[0];
-          L={sid:sid||sids[0],matched:!!sid,title:d.title,got:{},file:file.name,rows:d.rows,left:d.left,who:{},sent:{},step:'check'}; keep(); C.redraw(); window.scrollTo(0,0); }
-        catch(e){ er.textContent=e&&e.message==='columns'?'No NAME and RR columns were found in this file.':e&&e.message==='empty'?'No member with an RR or RM number was found.':'This file could not be read. Save it as .xlsx and try again.'; } });
+        try{ await take(file,sids); C.redraw(); window.scrollTo(0,0); }catch(e){ er.textContent=why(e); } });
       c.append(f,er); w.append(c);
     }
 
@@ -385,7 +393,7 @@
         H.rpc('mf_status',{p_sid:sid}).then(function(rows){ rows=rows||[]; var ch=JSON.stringify(rows)!==JSON.stringify(b.rows); b.rows=rows; b.busy=false; b.at=Date.now(); if(ch||force) C.changed(); },
           function(){ b.busy=false; b.at=Date.now(); if(force) H.toast('Not loaded. Check your internet, and that the MES Form Links script has been run.'); }); }
       return b.rows; }
-    return { back:back, own:own, fillOwn:fillOwn, openBack:openBack, file:file, clearFile:clearFile, stopMaking:stopMaking, formInfo:formInfo, tpl:tpl, setTpl:setTpl, base:base, requests:requests, view:function(w,sids){ load(); if(L&&sids.indexOf(L.sid)<0) L=null;
+    return { pick:pick, received:function(w,sids){ load(); received(w,sids[0]); }, back:back, own:own, fillOwn:fillOwn, openBack:openBack, file:file, clearFile:clearFile, stopMaking:stopMaking, formInfo:formInfo, tpl:tpl, setTpl:setTpl, base:base, requests:requests, view:function(w,sids){ load(); if(L&&sids.indexOf(L.sid)<0) L=null;
         w.append(el('h2','','Regional List'));
         if(!sids.length){ w.append(card(line('Set up a chapter sheet first.'))); return; }
         if(!L){ upload(w,sids); received(w,sids[0]); } else if(L.step==='send') send(w); else check(w,sids); },
