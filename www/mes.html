@@ -17,13 +17,11 @@ rpc('mes_link_get',{p_token:t}).then(function(d){
   s.textContent=''; s.append(el('b','',d.name),el('div','','Meeting: '+d.member+' with '+d.coord));
   if(d.role==='d'){ var f={}; [['bn','Business Name'],['bc','Business Category'],['yr','Years In Business'],['ref','Ideal Referral'],['goals','Goals For Next 6 Months']].forEach(function(x){ var l=el('label','',x[1]), i=el('input'); i.maxLength=300; i.oninput=function(){ f[x[0]]=i.value; }; l.append(i); s.append(l); });
     var go=el('button','p','Send My Details'); go.onclick=function(){ send({f:f},[go]); }; s.append(go); return; }
-  var picked=[], mine={d:'',t:['','','','','']};
+  var picked=[], mine={d:'',t:[]};
   var now=new Date(), day0=new Date(now-now.getTimezoneOffset()*60000), today=day0.toISOString().slice(0,10);
   var local=function(ms){ var x=new Date(ms); return new Date(x-x.getTimezoneOffset()*60000).toISOString().slice(0,10); };
   /* your own date: today up to 5 days after the request was made */
   var last=d.at?local(+d.at+5*864e5):[local(Date.now()+2*864e5)].concat(d.dates||[]).sort().pop();
-  function pick(box,type,label,aria,set){ var w=el('div','pk'), i=el('input'), h=el('span','',label); i.type=type; i.setAttribute('aria-label',aria);
-    i.onchange=i.oninput=function(){ set(i.value); h.hidden=!!i.value; }; if(type==='date'){ i.min=today; i.max=last; } else { i.min='06:00'; i.max='21:00'; } w.append(i,h); box.append(w); }
   function cal(box){ box.textContent=''; var from=today.split('-'), y=+from[0], mo=+from[1]-1, css='display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;text-align:center';
     var two=function(n){ return ('0'+n).slice(-2); }, end=last<today?today:last;
     while(y+'-'+two(mo+1)<=end.slice(0,7)){
@@ -38,7 +36,15 @@ rpc('mes_link_get',{p_token:t}).then(function(d){
     }
     if(last<today) box.append(el('small','','The dates for your own time have passed. Tap a suggested time.')); }
   s.append(el('b','','Pick A Date')); var cb=el('div'); cb.style.cssText='display:flex;flex-direction:column;gap:6px'; cal(cb); s.append(cb);
-  s.append(el('b','','Pick Your Free Times')); var tg=el('div','g'); mine.t.forEach(function(x,n){ pick(tg,'time','Time '+(n+1),'Your time '+(n+1),function(v){ mine.t[n]=v; }); }); s.append(tg);
+  s.append(el('b','','Pick Your Free Times'));
+  var count=el('small','','Tap up to 5 times'), tg=el('div','g'); count.setAttribute('aria-live','polite');
+  var two0=function(n){ return ('0'+n).slice(-2); };
+  for(var q=540;q<=1080;q+=30) (function(v){ var b=el('button','',tname(v)); b.type='button'; b.setAttribute('aria-pressed','false');
+    b.onclick=function(){ var i=mine.t.indexOf(v); if(i<0){ if(mine.t.length>=5){ count.textContent='You can pick up to 5 times. Tap one to remove it.'; return; } mine.t.push(v); } else mine.t.splice(i,1);
+      var on=i<0; b.setAttribute('aria-pressed',String(on)); b.style.background=on?'#1F4D36':'#fff'; b.style.color=on?'#F4EBD0':'#1F4D36';
+      count.textContent=mine.t.length?'Picked '+mine.t.length+' of 5: '+mine.t.slice().sort().map(tname).join(', '):'Tap up to 5 times'; };
+    tg.append(b); })(two0(Math.floor(q/60))+':'+two0(q%60));
+  s.append(count,tg);
   var box=el('div','sg'); box.append(el('b','','Suggested Time'),el('small','','From your MES Coordinator. Tap any that suit you.'));
   var exact=d.times.some(function(x){ return x.charAt(0)==='='; });
   function chip(to,k,text){ var b=el('button','',text); b.onclick=function(){ var i=picked.indexOf(k); if(i<0) picked.push(k); else picked.splice(i,1); b.classList.toggle('on'); }; to.append(b); }
@@ -57,7 +63,7 @@ rpc('mes_link_get',{p_token:t}).then(function(d){
   ok.onclick=function(){ var f=fresh(); if(f===null) return; var same=picked.filter(function(k){ return f.slice(4).split(',').indexOf(k)>=0; })[0];
     if(same) return alert(dname(same.split('|')[0])+', '+tname(same.split('|')[1])+' is picked twice. Change one of the two.'); if(!picked.length&&!f) return alert('Tap a suggested time or pick your own'); send({slots:picked,none:false,sug:f},[ok,no]); };
   no.onclick=function(){ var f=fresh(); if(f===null) return; send({slots:[],none:!f,sug:f},[ok,no]); };
-  s.append(box,ok,no);
+  if(d.times.length&&d.dates.length) s.append(box); s.append(ok,no);
 },function(){ say('Could not open. Check your internet and try again.'); });
 })();
 </script><script src="cream.js"></script>
