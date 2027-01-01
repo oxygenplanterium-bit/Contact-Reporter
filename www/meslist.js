@@ -158,12 +158,27 @@
       try{ window.RRForms.set(r.form,r.def?JSON.parse(r.def):null); }catch(e){}
       window.RRForms.open(r.form,{uid:function(){ return k; },save:function(b,n,sh){ return Promise.resolve(H.pdfSave(b,n,sh)).then(function(ok){ if(ok&&after) after(); return ok; }); },role:'rc',ticks:{m:r.m?1:0,x:r.x?1:0},boxes:[['m','Submit (Member)'],['x',r.label||'Submit (Coordinator)']]});
     }
+    function red(b,solid){ [['background',solid?'#9B1C1C':'#fff'],['color',solid?'#fff':'#9B1C1C'],['border','2px solid #9B1C1C']].forEach(function(p){ b.style.setProperty(p[0],p[1],'important'); }); return b; }
+    /* deleting a form: its links stop working and its answers go, and this phone forgets the old links */
+    async function drop(sid,list,ask){
+      if(C.preview()) return H.toast('View only: nothing is deleted while viewing as someone else');
+      if(!confirm(ask+' Their form links will stop working and any answers will be erased. This cannot be undone.')) return;
+      try{ await H.rpc('mf_del',{p_sid:sid,p_docs:list.map(function(r){ return r.doc; })}); }
+      catch(e){ H.toast('Not deleted. Check your internet, and that the MES Form Delete script has been run.'); return; }
+      load(); if(L&&L.rlinks){ list.forEach(function(r){ delete L.rlinks[rowKey(r)]; }); keep(); }
+      var gone=function(r){ return !list.some(function(d){ return d.doc===r.doc; }); };
+      if(ST.sid===sid) ST.rows=ST.rows.filter(gone); if(BACK[sid]&&BACK[sid].rows) BACK[sid].rows=BACK[sid].rows.filter(gone);
+      if(C.dropped) C.dropped(); H.toast(list.length===1?'Form deleted':list.length+' forms deleted'); C.redraw();
+    }
     function received(w,sid){
       status(sid); if(ST.sid!==sid||!ST.rows.length) return;
+      var got=ST.rows.filter(function(r){ return r.m||r.x; });
       var c=card(el('b','','Forms Received Back'));
-      ST.rows.forEach(function(r){ var box=el('div'); box.style.cssText='border-top:1px solid var(--line,#ddd);padding:8px 0';
+      if(!got.length) c.append(line('No forms received yet.'));
+      got.forEach(function(r){ var box=el('div'); box.style.cssText='border-top:1px solid var(--line,#ddd);padding:8px 0';
         box.append(el('b','',r.n+' \u2022 '+r.code),line((r.m?'\u2713':'\u2715')+' Member   '+(r.x?'\u2713':'\u2715')+' '+String(r.label||'').replace(/^Submit \(|\)$/g,'')));
-        if(r.m||r.x) box.append(btn('Open '+r.code+' Form',function(){ openBack(r); })); c.append(box); });
+        box.append(btn('Open '+r.code+' Form',function(){ openBack(r); }),red(btn('Delete',function(){ drop(sid,[r],'Delete the form of '+r.n+'?'); }),false)); c.append(box); });
+      if(got.length) c.append(red(btn('Delete All',function(){ drop(sid,got,'Delete all '+got.length+' received forms?'); }),true));
       c.append(btn('Check Again',function(){ status(sid,true); })); w.append(c);
     }
 
