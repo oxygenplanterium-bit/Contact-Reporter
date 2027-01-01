@@ -283,7 +283,10 @@
         var a=el('span','',x.who+' \u2022 '+x.sub), b=el('span','ms-tag',!ready(x)?(x.ph&&!x.none?'No Coordinator':'No Number'):L.sent[x.id]?'\u2713 Opened':pushed(x)?'\u2713 Push':'Waiting'); row.append(a,b);
         if(ready(x)){ row.style.cursor='pointer'; row.setAttribute('role','button'); row.tabIndex=0; row.onclick=function(){ L.cur=x.id; ed=null; keep(); C.redraw(); window.scrollTo(0,0); }; row.onkeydown=function(e){ if(e.key==='Enter') row.onclick(); }; }
         lc.append(row);
-        if(ready(x)){ var st=appState(x); if(st) lc.append(line(st)); lc.append(btn('Send On WhatsApp',function(){ open(x); },pushed(x)?'small':'primary')); } });
+        if(ready(x)){ var st=appState(x); if(st) lc.append(line(st)); lc.append(btn('Send On WhatsApp',function(){ open(x); },pushed(x)?'small':'primary'));
+          /* a member and their coordinator, one after the other: two taps, each with their own free time link */
+          if(!x.coord){ var cs=q.filter(function(c){ return c.coord&&c.role===x.role&&ready(c); }), mr=memberReq(x), co=cs.filter(function(c){ return mr&&isSame(mr.c,c.who,c.ph); })[0]||cs[0];
+            if(co&&!(L.sent[co.id]&&L.sent[x.id])) lc.append(btn(L.sent[co.id]?'Now Send To Member':'Send To Both',function(){ open(L.sent[co.id]?x:co); },'primary')); } } });
       w.append(lc);
       received(w,L.sid);
       w.append(btn('Check Or Change The List',function(){ L.step='check'; ed=null; keep(); C.redraw(); window.scrollTo(0,0); }));
