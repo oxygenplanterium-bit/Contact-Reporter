@@ -103,7 +103,15 @@ window.Mes=function(H){
   /* ---- the Regional Office list ---- */
   var ML=null;
   function listSids(){ return H.isOwner()?Object.keys(S.d.sheets).filter(function(k){ return S.d.sheets[k]&&S.d.sheets[k].n; }):mySids(); }
-  function mlist(){ if(!ML) ML=window.MesList({waiting:function(sid){ return reqs().filter(function(q){ return q.sid===sid&&q.st==='wait'; }); },link:function(q,side){ return linkFor(q,side); },makeRequests:function(){ S.draft.nr=null; go('new'); window.scrollTo(0,0); },H:H,S:S,el:el,btn:btn,card:card,line:line,ten:ten,select:select,field:field,picker:picker,people:people,chName:chName,wa:wa,preview:function(){ return !!window.crPreview; },redraw:function(){ if(S.root&&S.root.isConnected&&S.pg.v==='list') draw(); }}); return ML; }
+  /* a Regional List message carries a free time link, so a missing meeting request is made first: no suggested times, each person picks their own */
+  async function ensureReqs(sid,pairs){ if(window.crPreview) return false; await load(); if(!S.d||!boss(sid)) return false; var made=0;
+    for(var i=0;i<pairs.length;i++){ var p=pairs[i];
+      var have=reqs().some(function(q){ return q.sid===sid&&q.st!=='cancel'&&ten(q.m.ph)===ten(p.m.ph)&&ten(q.c.ph)===ten(p.c.ph); });
+      if(have) continue;
+      if(!await save('cr/mes/'+sid+'/'+rnd(10),{m:p.m,c:p.c,dates:[],times:[],len:'15',st:'wait',at:Date.now()})) return false; made++; }
+    if(made){ await load(); H.toast(made+(made===1?' meeting request made':' meeting requests made')); }
+    return true; }
+  function mlist(){ if(!ML) ML=window.MesList({ensure:ensureReqs,waiting:function(sid){ return reqs().filter(function(q){ return q.sid===sid&&q.st==='wait'; }); },link:function(q,side){ return linkFor(q,side); },makeRequests:function(){ S.draft.nr=null; go('new'); window.scrollTo(0,0); },H:H,S:S,el:el,btn:btn,card:card,line:line,ten:ten,select:select,field:field,picker:picker,people:people,chName:chName,wa:wa,preview:function(){ return !!window.crPreview; },redraw:function(){ if(S.root&&S.root.isConnected&&S.pg.v==='list') draw(); }}); return ML; }
   function regional(w){ mlist().view(w,listSids()); }
 
   /* ---- phone notifications ---- */
