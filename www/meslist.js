@@ -262,6 +262,12 @@
       }
       return c; }
 
+    /* who they are, one to a row */
+    function missing(miss){ var box=el('div','ms-tb');
+      Object.keys(miss).forEach(function(k,i){ var z=miss[k], r=el('div'); r.style.cssText='padding:8px 10px;border-top:'+(i?'1px solid #1F4D36':'0');
+        r.append(el('b','',(i<9?'0':'')+(i+1)+'. '+z.n+' \u2022 '+z.code),line('With '+z.co.join(', '))); box.append(r); });
+      return box; }
+
     function send(w){
       var q=queue(), all=q.filter(ready), can=all.filter(function(x){ return !pushed(x); }), done=can.filter(function(x){ return L.sent[x.id]; }).length, next=can.filter(function(x){ return !L.sent[x.id]; })[0];
       var cur=all.filter(function(x){ return x.id===L.cur; })[0]||next;
@@ -270,8 +276,8 @@
       if(L.note||pushOn()){ var n=card(el('b','','App Notifications'),line(L.note||'Not sent yet.')); if(pushOn()&&!L.noteOk) n.append(btn('Send App Notifications',sendPush)); w.append(n); }
       if(WHO.old&&WHO.sid===L.sid) w.append(card(line('Who has the app cannot be shown. Check your internet, and that the notification function in Supabase is updated.')));
       freeLinks(); who();
-      var miss={}; q.forEach(function(x){ if(x.coord&&!x.none) group(x.role[2]).forEach(function(m){ if(!reqOf(m,x.who,x.ph)) miss[same(m.n)+'|'+m.code]=1; }); }); var noReq=Object.keys(miss).length;
-      if(noReq&&!making) w.append(card(el('b','','Free Time Links'),line(noReq+(noReq===1?' member has':' members have')+' no waiting meeting request with their coordinator, so there is no free time link for them yet.'),btn('Make Requests From This List',function(){ C.makeRequests(); },'primary')));
+      var miss={}; q.forEach(function(x){ if(x.coord&&!x.none) group(x.role[2]).forEach(function(m){ if(!reqOf(m,x.who,x.ph)){ var k=same(m.n)+'|'+m.code, z=miss[k]||(miss[k]={n:m.n,code:m.code,co:[]}); if(z.co.indexOf(x.who)<0) z.co.push(x.who); } }); }); var noReq=Object.keys(miss).length;
+      if(noReq&&!making) w.append(card(el('b','','Free Time Links'),line(noReq+(noReq===1?' member has':' members have')+' no waiting meeting request with their coordinator, so there is no free time link for them yet.'),missing(miss),btn('Make Requests From This List',function(){ C.makeRequests(); },'primary')));
       if(Object.keys(FL).some(function(k){ return FL[k]===''; })) w.append(card(line('Some free time links could not be made. Check your internet.'),btn('Try The Links Again',function(){ Object.keys(FL).forEach(function(k){ if(!FL[k]) delete FL[k]; }); C.redraw(); })));
       var top=card(el('b','','WhatsApp: '+done+' of '+can.length+' opened'));
       if(cur){ top.append(line('Message For '+cur.who+' \u2022 '+cur.sub),box(cur));
