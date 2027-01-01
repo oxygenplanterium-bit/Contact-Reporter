@@ -260,9 +260,10 @@
       w.append(btn('Remove This List',function(){ L=null; keep(); C.redraw(); }));
     }
 
-    function box(x){
+    function box(x,key){
+      key=key||x.id;
       var c=el('div'), bub='white-space:pre-wrap;overflow-wrap:anywhere;background:#dcf8c6;color:#14251b;border:2px solid #1F4D36;border-radius:10px;padding:10px 12px;font-size:.85rem;text-transform:none';
-      if(ed&&ed.id===x.id){
+      if(ed&&ed.id===key){
         var t=el('textarea'); t.value=ed.t; t.setAttribute('aria-label','Message'); t.style.cssText=bub+';display:block;width:100%;box-sizing:border-box;min-height:240px;margin:0';
         var kind=kindOf(x), start=tpl(kind);
         var save=btn('Save',function(){ setTpl(kind,t.value); ed=null; t.blur(); C.redraw(); H.toast('Message Saved'); },'primary'); save.hidden=ed.t===start;
@@ -271,7 +272,7 @@
       } else {
         var wrap=el('div'); wrap.style.position='relative';
         var p=el('div','',whole(x)); p.style.cssText=bub+';padding-top:52px';
-        var pen=btn('\u270E Edit',function(){ ed={id:x.id,t:tpl(kindOf(x))}; C.redraw(); },'small'); pen.style.cssText='position:absolute;top:6px;right:6px;width:auto;margin:0;min-height:38px;border-radius:999px;padding:4px 14px;background:#1F4D36;color:#F4EBD0;border:2px solid #F4EBD0';
+        var pen=btn('\u270E Edit',function(){ ed={id:key,t:tpl(kindOf(x))}; C.redraw(); },'small'); pen.style.cssText='position:absolute;top:6px;right:6px;width:auto;margin:0;min-height:38px;border-radius:999px;padding:4px 14px;background:#1F4D36;color:#F4EBD0;border:2px solid #F4EBD0';
         wrap.append(p,pen); c.append(wrap);
         if(tpl(kindOf(x))!==base(kindOf(x))) c.append(line('\u2713 Your edited message is saved.'),btn('Back To Original Message',function(){ setTpl(kindOf(x),null); C.redraw(); }));
       }
@@ -283,7 +284,7 @@
         r.append(el('b','',(i<9?'0':'')+(i+1)+'. '+z.n+' \u2022 '+z.code),line('With '+z.co.join(', '))); box.append(r); });
       return box; }
 
-    var msgs=false;
+    var msgs=false, opened={};
     function send(w){
       var q=queue();
       var open=function(x){ if(C.preview()) return H.toast('View only: nothing is sent while viewing as someone else'); if(pending(x)) return H.toast('Still getting the free time links'); C.wa(x.ph,whole(x)); L.sent[x.id]=Date.now(); L.cur=''; keep(); C.redraw(); };
@@ -298,7 +299,10 @@
       q.filter(function(x){ return !x.coord; }).forEach(function(x){ total++;
         var cs=q.filter(function(c){ return c.coord&&c.role===x.role&&!c.none; }), mr=memberReq(x), co=cs.filter(function(c){ return mr&&isSame(mr.c,c.who,c.ph); })[0]||cs.filter(ready)[0]||cs[0];
         var done=!!(L.sent[x.id]&&co&&L.sent[co.id]); if(done) finished++;
-        var top=el('div','ms-r'), n=el('b','',x.who); n.style.flex='1'; top.append(n,el('span','ms-tag',done?'\u2713 Sent':'Waiting'));
+        var top=el('button','ms-r'), shown=!!opened[x.id], n=el('b','',(shown?'\u25BE ':'\u25B8 ')+x.who); n.style.flex='1'; top.append(n,el('span','ms-tag',done?'\u2713 Sent':'Waiting'));
+        /* tapping the name opens the card with both messages */
+        top.type='button'; top.setAttribute('aria-expanded',String(shown)); top.onclick=function(){ if(opened[x.id]) delete opened[x.id]; else opened[x.id]=1; ed=null; C.redraw(); };
+        [['background','transparent'],['color','inherit'],['border','0'],['padding','0'],['margin','0'],['width','100%'],['text-align','left'],['min-height','44px'],['box-shadow','none']].forEach(function(z){ top.style.setProperty(z[0],z[1],'important'); });
         var two=el('div'); two.style.cssText='display:grid;grid-template-columns:1fr 1fr;gap:8px';
         var make=function(label,item,none){ var can=item&&ready(item), was=can&&L.sent[item.id], wait=can&&!was&&pending(item);
           var bt=btn(was?'\u2713 Sent To '+label:!can?none:wait?'Getting Link...':'Send Message To '+label,function(){ open(item); },'primary');
@@ -306,6 +310,9 @@
         make('Member',x,'No Number'); make('Coordinator',co,co?'No Coordinator Number':'No Coordinator');
         var c=card(top,line('With '+(co&&!co.none?co.who:'No Coordinator')+' \u2022 '+C.chName(L.sid)+' \u2022 '+x.m.code),two);
         [x,co].forEach(function(it){ if(!it||!ready(it)) return; var st=appState(it); if(pushed(it)) st='\u2713 Push sent'+(st?'. '+st:''); if(st) c.append(line(it.who+': '+st)); });
+        if(shown){ c.append(el('b','','Message To Member: '+x.who),box(x,'open|'+x.id+'|m'));
+          if(co&&!co.none) c.append(el('b','','Message To Coordinator: '+co.who),box(co,'open|'+x.id+'|c'));
+          else c.append(line('No coordinator is chosen, so there is no coordinator message yet.')); }
         if(L.sent[x.id]||(co&&L.sent[co.id])) c.append(btn('Send Again',function(){ delete L.sent[x.id]; if(co) delete L.sent[co.id]; keep(); C.redraw(); },'small'));
         if(done){ c.style.cssText+=';background:#D9DDDA;color:#45504A;border-color:#9AA39D'; [].forEach.call(c.querySelectorAll('b,.ms-m'),function(e){ e.style.color='#45504A'; }); }
         cards.push(c); });
