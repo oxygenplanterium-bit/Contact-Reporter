@@ -268,9 +268,9 @@
         r.append(el('b','',(i<9?'0':'')+(i+1)+'. '+z.n+' \u2022 '+z.code),line('With '+z.co.join(', '))); box.append(r); });
       return box; }
 
+    var msgs=false;
     function send(w){
-      var q=queue(), all=q.filter(ready), can=all.filter(function(x){ return !pushed(x); }), done=can.filter(function(x){ return L.sent[x.id]; }).length, next=can.filter(function(x){ return !L.sent[x.id]; })[0];
-      var cur=all.filter(function(x){ return x.id===L.cur; })[0]||next;
+      var q=queue();
       var open=function(x){ if(C.preview()) return H.toast('View only: nothing is sent while viewing as someone else'); if(pending(x)) return H.toast('Still getting the free time links'); C.wa(x.ph,whole(x)); L.sent[x.id]=Date.now(); L.cur=''; keep(); C.redraw(); };
       w.append(pushSwitch());
       if(L.note||pushOn()){ var n=card(el('b','','App Notifications'),line(L.note||'Not sent yet.')); if(pushOn()&&!L.noteOk) n.append(btn('Send App Notifications',sendPush)); w.append(n); }
@@ -279,21 +279,26 @@
       var miss={}; q.forEach(function(x){ if(x.coord&&!x.none) group(x.role[2]).forEach(function(m){ if(!reqOf(m,x.who,x.ph)){ var k=same(m.n)+'|'+m.code, z=miss[k]||(miss[k]={n:m.n,code:m.code,co:[]}); if(z.co.indexOf(x.who)<0) z.co.push(x.who); } }); }); var noReq=Object.keys(miss).length;
       if(noReq&&!making) w.append(card(el('b','','Free Time Links'),line(noReq+(noReq===1?' member has':' members have')+' no waiting meeting request with their coordinator, so there is no free time link for them yet.'),missing(miss),btn('Make Requests From This List',function(){ C.makeRequests(); },'primary')));
       if(Object.keys(FL).some(function(k){ return FL[k]===''; })) w.append(card(line('Some free time links could not be made. Check your internet.'),btn('Try The Links Again',function(){ Object.keys(FL).forEach(function(k){ if(!FL[k]) delete FL[k]; }); C.redraw(); })));
-      var top=card(el('b','','WhatsApp: '+done+' of '+can.length+' opened'));
-      if(cur){ top.append(line('Message For '+cur.who+' \u2022 '+cur.sub),box(cur));
-        if(!(ed&&ed.id===cur.id)) if(pending(cur)) top.append(line('Getting the free time links...')); else top.append(btn((cur===next?'Send Next: ':'Send On WhatsApp: ')+cur.who,function(){ open(cur); },'primary'),line('Press send in WhatsApp, then come back here.')); }
-      else top.append(line(can.length?'All messages have been opened in WhatsApp.':all.length?'Everyone has been sent a push.':'No message is ready. Go back and pick the numbers.'));
-      w.append(top);
-      var lc=card(el('b','','All Messages'),line('Tap one to see, edit or send it.'));
-      q.forEach(function(x){ var row=el('div','ms-r'); row.style.cssText+=';padding:8px 0;border-top:1px solid var(--line,#ddd)';
-        var a=el('span','',x.who+' \u2022 '+x.sub), b=el('span','ms-tag',!ready(x)?(x.ph&&!x.none?'No Coordinator':'No Number'):L.sent[x.id]?'\u2713 Opened':pushed(x)?'\u2713 Push':'Waiting'); row.append(a,b);
-        if(ready(x)){ row.style.cursor='pointer'; row.setAttribute('role','button'); row.tabIndex=0; row.onclick=function(){ L.cur=x.id; ed=null; keep(); C.redraw(); window.scrollTo(0,0); }; row.onkeydown=function(e){ if(e.key==='Enter') row.onclick(); }; }
-        lc.append(row);
-        if(ready(x)){ var st=appState(x); if(st) lc.append(line(st)); lc.append(btn('Send On WhatsApp',function(){ open(x); },pushed(x)?'small':'primary'));
-          /* a member and their coordinator, one after the other: two taps, each with their own free time link */
-          if(!x.coord){ var cs=q.filter(function(c){ return c.coord&&c.role===x.role&&ready(c); }), mr=memberReq(x), co=cs.filter(function(c){ return mr&&isSame(mr.c,c.who,c.ph); })[0]||cs[0];
-            if(co&&!(L.sent[co.id]&&L.sent[x.id])) lc.append(btn(L.sent[co.id]?'Now Send To Member':'Send To Both',function(){ open(L.sent[co.id]?x:co); },'primary')); } } });
-      w.append(lc);
+      var cards=[], finished=0, total=0;
+      q.filter(function(x){ return !x.coord; }).forEach(function(x){ total++;
+        var cs=q.filter(function(c){ return c.coord&&c.role===x.role&&!c.none; }), mr=memberReq(x), co=cs.filter(function(c){ return mr&&isSame(mr.c,c.who,c.ph); })[0]||cs.filter(ready)[0]||cs[0];
+        var done=!!(L.sent[x.id]&&co&&L.sent[co.id]); if(done) finished++;
+        var top=el('div','ms-r'), n=el('b','',x.who); n.style.flex='1'; top.append(n,el('span','ms-tag',done?'\u2713 Sent':'Waiting'));
+        var two=el('div'); two.style.cssText='display:grid;grid-template-columns:1fr 1fr;gap:8px';
+        var make=function(label,item,none){ var can=item&&ready(item), was=can&&L.sent[item.id], wait=can&&!was&&pending(item);
+          var bt=btn(was?'\u2713 Sent To '+label:!can?none:wait?'Getting Link...':'Send Message To '+label,function(){ open(item); },'primary');
+          bt.disabled=!!(was||!can||wait); bt.style.cssText+=';width:100%;margin:0;min-height:52px'+(bt.disabled?';background:#E2E4E3;color:#45504A;border:2px solid #C4CAC6;opacity:1':''); two.append(bt); };
+        make('Member',x,'No Number'); make('Coordinator',co,co?'No Coordinator Number':'No Coordinator');
+        var c=card(top,line('With '+(co&&!co.none?co.who:'No Coordinator')+' \u2022 '+C.chName(L.sid)+' \u2022 '+x.m.code),two);
+        [x,co].forEach(function(it){ if(!it||!ready(it)) return; var st=appState(it); if(pushed(it)) st='\u2713 Push sent'+(st?'. '+st:''); if(st) c.append(line(it.who+': '+st)); });
+        if(L.sent[x.id]||(co&&L.sent[co.id])) c.append(btn('Send Again',function(){ delete L.sent[x.id]; if(co) delete L.sent[co.id]; keep(); C.redraw(); },'small'));
+        if(done){ c.style.cssText+=';background:#D9DDDA;color:#45504A;border-color:#9AA39D'; [].forEach.call(c.querySelectorAll('b,.ms-m'),function(e){ e.style.color='#45504A'; }); }
+        cards.push(c); });
+      var head=card(el('b','',finished+' of '+total+' members done'),line('Press send in WhatsApp, then come back here.'));
+      var first=[q.filter(function(x){ return !x.coord&&ready(x); })[0],q.filter(function(x){ return x.coord&&ready(x); })[0]].filter(Boolean);
+      head.append(btn(msgs?'Hide The Messages':'View Or Edit The Messages',function(){ msgs=!msgs; ed=null; C.redraw(); },'small'));
+      if(msgs) first.forEach(function(x){ head.append(line((x.coord?'Coordinator':'Member')+' Message \u2022 Example For '+x.who),box(x)); });
+      w.append(head); cards.forEach(function(c){ w.append(c); });
       received(w,L.sid);
       w.append(btn('Check Or Change The List',function(){ L.step='check'; ed=null; keep(); C.redraw(); window.scrollTo(0,0); }));
       w.append(btn('Upload A New List',function(){ if(!confirm('Remove this list from the phone and upload another?')) return; L=null; ed=null; keep(); C.redraw(); }));
