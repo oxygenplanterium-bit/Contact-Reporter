@@ -1,12 +1,14 @@
 /* Chapter Sheets and Distributed Sheets (owner only). Chapter Sheets: members uploaded from Excel, one document per chapter in cr/chsheet/.
    These documents are readable by the owner only (no database rule opens cr/chsheet/ to anyone else).
-   An upload also adds new people to Contacts and corrects the contacts with the same phone number. */
+   After an upload the owner reviews lists of what differs from Contacts; Contacts change only on Approve. */
 (function(){
 'use strict';
 var PRE='cr/chsheet/';
 /* {add:{sheetId:[phone or name]}} members given to sheets by Distribute Left Out Members; {gone:{sheetId|phone or name:card}} contacts removed from
    Distributed Sheets. It has no chapter name, so it is never listed as a chapter. */
 var DIST='_dist';
+/* {m:[member]} people who left: removed from Contacts and from their chapter sheet. No chapter name, so not listed as a chapter. */
+var GONE='_dropped';
 function el(t,c,x){ var e=document.createElement(t); if(c) e.className=c; if(x!=null) e.textContent=x; return e; }
 function button(c,x){ var b=el('button',c,x); b.type='button'; return b; }
 function placeOf(ch){ return /\bjosh\b/i.test(ch)?'Dharwad':'Hubli'; }
@@ -167,22 +169,74 @@ window.ChapterSheets=function(H){
   file.type='file'; file.accept='.xlsx,.xlsm,.csv'; file.hidden=true; msg.setAttribute('role','status'); list.style.padding='0';
   var diffBox=el('div','chs'); diffBox.style.padding='0'; diffBox.hidden=true;
   box.append(up,file,msg,diffBox,list,note);
-  /* people whose number in the sheet differs from the one in Contacts: nothing changes until a button is tapped */
-  function drawDiff(diff){
-    diffBox.textContent=''; diffBox.hidden=!diff.length; if(!diff.length) return;
-    diffBox.append(el('div','msg',diff.length+' with a different number. Nothing changes until you tap.'));
-    diff.forEach(function(d){
-      var wrap=el('div','mem'); wrap.style.cssText='padding:10px;display:flex;flex-direction:column;gap:8px';
-      var line=function(t){ var x=el('div','msg',t); wrap.append(x); return x; };
-      line(d.p.n+' \u2022 '+d.p.ch);
-      line('Sheet number: '+d.q);
-      var done=function(t){ wrap.querySelectorAll('button').forEach(function(b){ b.remove(); }); line('\u2713 '+t); };
-      var run=async function(b,fn,ok){ wrap.querySelectorAll('button').forEach(function(x){ x.disabled=true; }); if(await fn()) done(ok); else { wrap.querySelectorAll('button').forEach(function(x){ x.disabled=false; }); say('Not saved. Check the internet and try again.',true); } };
-      d.m.forEach(function(c){
-        line('In Contacts: '+c.old+(c.bc?' \u2022 '+c.bc:''));
-        var b=button('b dk','Change '+c.old+' To '+d.q); b.addEventListener('click',function(){ run(b,function(){ return H.changeContact(d.p,c.id); },'Changed to '+d.q); }); wrap.append(b); });
-      var a=button('b','Add As A New Contact'); a.addEventListener('click',function(){ run(a,function(){ return H.addContact(d.p); },'Added as a new contact'); }); wrap.append(a);
+  /* the last upload, kept on this phone until it is reviewed. Contacts change only when the owner taps Approve. */
+  var review=null, revFor='', openList='', pick={}, working=false;
+  function revKey(){ return 'crAt|chsreview|'+H.me(); }
+  function revLoad(){ if(revFor===H.me()) return; revFor=H.me(); review=null; openList=''; pick={}; try{ review=JSON.parse(localStorage.getItem(revKey())||'null'); }catch(e){} }
+  function revKeep(){ try{ if(review) localStorage.setItem(revKey(),JSON.stringify(review)); else localStorage.removeItem(revKey()); }catch(e){} }
+  function plain(s){ return String(s||'').toLowerCase().replace(/[.\s]+/g,' ').trim(); }
+  async function run(fn){ if(working) return; working=true; drawReview(); var ok=false; try{ ok=await fn(); }catch(e){} working=false; say(ok?'Done.':'Not saved. Check the internet and try again.',!ok); draw(); }
+  var left=[], leftOpen=false, leftBox=el('div','chs'); leftBox.style.padding='0';
+  async function saveLeft(next){ if(!await H.set(PRE+GONE,{m:next})) return false; left=next; H.cacheSet('u'+H.me()+'|'+PRE+GONE,left); return true; }
+  /* order matters: the record is kept first, so nobody is lost if the internet drops half way */
+  async function dropNow(items){
+    var now=Date.now(), recs=items.map(function(x){ var cur=data[x.k]||{m:[]}, m=cur.m.filter(function(q){ return sameMember(q,x); })[0]||{n:x.n,p:x.p};
+      return {n:m.n,p:m.p||'',cat:m.cat||'',note:m.note||'',x:m.x||[],ch:x.ch,at:now,ct:H.contactCopies(x)}; });
+    if(!await saveLeft(left.filter(function(o){ return !recs.some(function(r){ return r.ch===o.ch&&sameMember(r,o); }); }).concat(recs))) return false;
+    if(!await H.removeDropped(items)) return false;
+    var by={}; items.forEach(function(x){ (by[x.k]=by[x.k]||[]).push(x); });
+    var ks=Object.keys(by); for(var i=0;i<ks.length;i++){ var cur=data[ks[i]]; if(!cur) continue;
+      if(!await save(ks[i],{n:cur.n,m:cur.m.filter(function(m){ return !by[ks[i]].some(function(x){ return sameMember(m,x); }); })})) return false; }
+    review.dropped=review.dropped.filter(function(x){ return items.indexOf(x)<0; }); revKeep(); return true;
+  }
+  function drawLeft(){
+    leftBox.textContent='';
+    var h=button('b dk',(leftOpen?'\u25BC ':'\u25B6 ')+'Dropped Members ('+left.length+')'); h.setAttribute('aria-expanded',leftOpen);
+    h.addEventListener('click',function(){ leftOpen=!leftOpen; drawLeft(); }); leftBox.append(h);
+    if(!leftOpen) return;
+    if(!left.length){ leftBox.append(el('div','msg','No dropped members yet.')); return; }
+    var b=el('div','tray'); b.style.borderRadius='11px';
+    memberList(b,'dropped','Dropped',left.slice().sort(function(a,z){ return a.n.localeCompare(z.n); }),function(p){
+      return [['Name',p.n],['Phone Number',p.p],['BNI Chapter',p.ch],['Category In BNI',p.cat],['Place',placeOf(p.ch)],['Tags',p.ch],['Note',p.note]].concat(p.x||[],[['Dropped On',new Date(p.at).toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'})]]); });
+    leftBox.append(b);
+  }
+  /* one button for each kind of difference; tapping it opens the list with ticks and an Approve button */
+  function section(id,label,rows,ticked,approve,todo){
+    if(!rows.length) return;
+    var head=button('b dk',(openList===id?'\u25BC ':'\u25B6 ')+'('+rows.length+') '+label); head.style.cssText='text-align:left;line-height:1.3;padding:8px 12px';
+    head.setAttribute('aria-expanded',openList===id); head.addEventListener('click',function(){ openList=openList===id?'':id; drawReview(); }); diffBox.append(head);
+    if(openList!==id) return;
+    if(id==='drop') diffBox.append(el('div','msg','Approving removes them from Contacts and keeps them under Dropped Members.'));
+    var on=function(r){ var k=id+'|'+r.key; return k in pick?pick[k]:ticked; };
+    var chosen=function(){ return rows.filter(on); }, go=null;
+    var count=function(){ if(go){ go.textContent=working?'Saving\u2026':'Approve ('+chosen().length+')'; go.disabled=working||!chosen().length; } };
+    rows.forEach(function(r){
+      var wrap=el('div','mem'); wrap.style.cssText='padding:8px 10px;display:flex;flex-direction:column;gap:6px';
+      var top=el('label'); top.style.cssText='display:flex;flex-direction:row;gap:10px;align-items:center;margin:0';
+      if(approve){ var t=el('input'); t.type='checkbox'; t.checked=on(r); t.setAttribute('aria-label','Include '+r.title); t.style.cssText='width:24px!important;height:24px;min-height:0;flex:0 0 24px;margin:0;-webkit-appearance:checkbox;appearance:auto';
+        t.addEventListener('change',function(){ pick[id+'|'+r.key]=t.checked; count(); }); top.append(t); }
+      top.append(el('div','msg',r.title)); wrap.append(top);
+      r.lines.forEach(function(l){ wrap.append(el('div','msg',l)); });
+      if(todo) todo(r,wrap);
       diffBox.append(wrap); });
+    if(approve){ go=button('b dk',''); go.addEventListener('click',function(){ var list=chosen(); run(function(){ return approve(list); }); }); count(); diffBox.append(go); }
+  }
+  function drawReview(){
+    revLoad(); diffBox.textContent=''; var r=review&&H.compare(review.people); diffBox.hidden=!r; if(!r) return;
+    var drop=review.dropped.map(function(x){ return {key:x.k+'|'+x.n+'|'+x.p,item:x,title:x.n+' \u2022 '+x.ch,lines:['Number: '+(digits(x.p)||'None'),'Not in the new file']}; });
+    var todo=r.add.length+r.change.length+r.diff.length+drop.length;
+    if(!todo&&!r.bad.length){ diffBox.append(el('div','msg','Contacts match the uploaded file.')); return; }
+    diffBox.append(el('div','msg','Contacts are not changed until you approve.'));
+    section('add','New Members To Be Added To Contacts',r.add.map(function(x){ return {key:x.q,item:x,title:x.p.n+' \u2022 '+x.p.ch,lines:x.lines}; }),true,function(l){ return H.applyAdd(l.map(function(o){ return o.item; })); });
+    section('chg','Members Have Changes In Their Fields In Contacts',r.change.map(function(x){ return {key:x.q,item:x,title:x.p.n+' \u2022 '+x.p.ch,lines:x.lines}; }),true,function(l){ return H.applyChange(l.map(function(o){ return o.item; })); });
+    section('num','Members Have A Different Number',r.diff.map(function(x){ return {key:x.q,item:x,title:x.p.n+' \u2022 '+x.p.ch,lines:['Number in sheet: '+x.q]}; }),false,null,function(row,wrap){
+      var d=row.item;
+      d.m.forEach(function(c){ wrap.append(el('div','msg','In Contacts: '+c.old+(c.bc?' \u2022 '+c.bc:'')));
+        var b=button('b dk','Approve Change To '+d.q); b.disabled=working; b.addEventListener('click',function(){ run(function(){ return H.changeContact(d.p,c.id); }); }); wrap.append(b); });
+      var a=button('b','Add As A New Contact'); a.disabled=working; a.addEventListener('click',function(){ run(function(){ return H.addContact(d.p); }); }); wrap.append(a); });
+    section('drop','Members Have Dropped From BNI',drop,false,function(l){ return dropNow(l.map(function(o){ return o.item; })); });
+    section('bad','Rows Need A Correct Number',r.bad.map(function(p,i){ return {key:i+p.n,title:p.n+' \u2022 '+p.ch,lines:['Number in sheet: '+(p.p||'None'),'Correct it in the Excel file and upload again']}; }),false,null);
+    var x=button('b','Close This Review'); x.addEventListener('click',function(){ review=null; pick={}; openList=''; revKeep(); drawReview(); }); diffBox.append(x);
   }
   var onCount=function(){};
   function headTop(){ var h=document.querySelector('.hdrbox')||document.querySelector('header'), t=0; if(h){ var cs=getComputedStyle(h), p=cs.position; if(p==='sticky'||p==='fixed') t=Math.max(0,Math.round((parseFloat(cs.top)||0)+h.offsetHeight)); } box.style.setProperty('--chsTop',t+'px'); dist.style.setProperty('--chsTop',t+'px'); io.style.setProperty('--chsTop',t+'px'); }
@@ -191,12 +245,14 @@ window.ChapterSheets=function(H){
   function keys(){ return Object.keys(data).sort(function(a,b){ return data[a].n.localeCompare(data[b].n); }); }
   function total(){ return Object.keys(data).reduce(function(n,k){ return n+data[k].m.length; },0); }
   function cache(){ H.cacheSet('u'+H.me()+'|'+PRE,data); H.changed(); }
-  function reset(){ if(forUid===H.me()) return; forUid=H.me(); data={}; open={}; query={}; shut={}; dsOpen={}; dsSig=null; dsList=[]; ext={}; gone={}; plan=null; dsNote=''; ioNote=''; loaded=false; say(''); }
+  function reset(){ if(forUid===H.me()) return; forUid=H.me(); data={}; open={}; query={}; shut={}; dsOpen={}; dsSig=null; dsList=[]; ext={}; gone={}; left=[]; leftOpen=false; plan=null; dsNote=''; ioNote=''; loaded=false; say(''); }
   async function load(){
     reset(); if(!forUid) return; var mine=++seq, u=forUid;
-    if(!loaded){ var c=await H.cacheGet('u'+u+'|'+PRE); var x=await H.cacheGet('u'+u+'|'+PRE+DIST); if(mine!==seq) return; if(c&&!loaded){ data=c; ext=(x&&x.add)||{}; gone=(x&&x.gone)||{}; draw(); } }
-    try{ var l=await H.list(PRE); if(mine!==seq||u!==H.me()) return; var d={}, e={}, g={};
-      l.forEach(function(x){ if(x.path===PRE+DIST){ e=(x.data&&x.data.add)||{}; g=(x.data&&x.data.gone)||{}; } if(x.data&&x.data.n) d[x.path.slice(PRE.length)]={n:x.data.n,m:x.data.m||[]}; });
+    if(!loaded){ var c=await H.cacheGet('u'+u+'|'+PRE); var x=await H.cacheGet('u'+u+'|'+PRE+DIST); if(mine!==seq) return; var y=await H.cacheGet('u'+u+'|'+PRE+GONE); if(y) left=y;
+      if(c&&!loaded){ data=c; ext=(x&&x.add)||{}; gone=(x&&x.gone)||{}; draw(); } }
+    try{ var l=await H.list(PRE); if(mine!==seq||u!==H.me()) return; var d={}, e={}, g={}; left=[];
+      l.forEach(function(x){ if(x.path===PRE+GONE) left=(x.data&&x.data.m)||[];
+        if(x.path===PRE+DIST){ e=(x.data&&x.data.add)||{}; g=(x.data&&x.data.gone)||{}; } if(x.data&&x.data.n) d[x.path.slice(PRE.length)]={n:x.data.n,m:x.data.m||[]}; });
       data=d; if(JSON.stringify([e,g])!==JSON.stringify([ext,gone])) plan=null; ext=e; gone=g; loaded=true; cache(); H.cacheSet('u'+u+'|'+PRE+DIST,{add:ext,gone:gone}); note.textContent=''; draw();
     }catch(e){ note.textContent='No internet. Showing the copy saved on this phone.'; draw(); }
   }
@@ -212,22 +268,25 @@ window.ChapterSheets=function(H){
       if(!rows){ if(tab.rows.length) skipped.push(tab.name||fileName); return; }
       rows.forEach(function(r){ var g=r.ch.toLowerCase(); (groups[g]=groups[g]||{n:r.ch,l:[]}).l.push(r.m); });
     });
-    var added=0, dup=0, failed=[], first='', all=Object.keys(groups), people=[];
+    var added=0, dup=0, failed=[], first='', all=Object.keys(groups), people=[], dropped=[], chapters={};
     for(var i=0;i<all.length;i++){
       var G=groups[all[i]], k=findKey(G.n), cur=data[k]||{n:G.n,m:[]}, r=merge(cur.m,G.l);
       say('Saving '+cur.n+' ('+(i+1)+' of '+all.length+')…');
       if(!await save(k,{n:cur.n,m:r.list})){ failed.push(cur.n); continue; }
-      G.l.forEach(function(m){ people.push({n:m.n,p:m.p,cat:m.cat,note:m.note,ch:cur.n,pl:placeOf(cur.n),x:m.x||[]}); });
+      chapters[k]=1;
+      cur.m.forEach(function(o){ if(!G.l.some(function(m){ return sameMember(o,m)||plain(o.n)===plain(m.n); })) dropped.push({k:k,ch:cur.n,n:o.n,p:o.p}); });
+      G.l.forEach(function(m){ people.push({k:k,n:m.n,p:m.p,cat:m.cat,note:m.note,ch:cur.n,pl:placeOf(cur.n),x:m.x||[]}); });
       added+=r.added; dup+=r.dup; noPh+=G.l.filter(function(m){ return !digits(m.p); }).length; first=first||k; draw();
     }
     if(first) open[first]=true;
+    var back=left.filter(function(o){ return !people.some(function(m){ return sameMember(o,m); }); }); if(back.length!==left.length) await saveLeft(back);
     var t=added+' member'+(added===1?'':'s')+' added to Chapter Sheets.';
     if(dup) t+='\n'+dup+' repeated, so shown once.';
     if(noPh) t+='\n'+noPh+' without a phone number.';
     if(failed.length) t+='\nNot saved: '+failed.join(', ')+'. Check the internet and upload again.';
-    if(people.length&&H.addContacts){ say('Updating Contacts\u2026'); var nc=await H.addContacts(people);
-      if(!nc) t+='\nContacts were not updated. Check the internet and upload again.';
-      else { t+='\n'+nc.added+' new in Contacts. '+nc.fixed+' corrected.'; drawDiff(nc.diff); } }
+    if(people.length){ revLoad(); var old=review||{people:[],dropped:[]};
+      review={people:old.people.filter(function(p){ return !chapters[p.k]; }).concat(people),dropped:old.dropped.filter(function(x){ return !chapters[x.k]; }).concat(dropped)};
+      pick={}; openList=''; revKeep(); t+='\nCheck the lists below. Contacts are not changed yet.'; }
     if(skipped.length) t+='\nCould not find Name and Phone or Category headings in: '+skipped.join(', ');
     say(t,failed.length>0||(!added&&!dup)); draw();
   }
@@ -252,7 +311,7 @@ window.ChapterSheets=function(H){
     open[to]=true; say('Renamed to '+v.n); draw();
   }
   function draw(){
-    var names=keys(); list.textContent=''; onCount(names.length,total()); drawDist();
+    var names=keys(); list.textContent=''; onCount(names.length,total()); drawDist(); drawReview(); drawLeft(); box.append(leftBox);
     if(!names.length) list.append(el('div','msg',loaded?'No chapter sheets yet. Upload an Excel sheet or use Add Sheet.':'Loading…'));
     names.forEach(function(k){
       var c=data[k], count=c.m.length, wrap=el('div','chap'), h=button('ch'), who=el('span','who');
