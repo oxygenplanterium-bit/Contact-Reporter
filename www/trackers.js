@@ -292,6 +292,9 @@ window.Trackers=function(H){
     if(!members().length){ r.append(card(el('b','','No Members Yet'),line('Add members to this chapter in Attendance Tracker.'))); formsBelow(r); return; }
     if(H.tabLv&&!(H.tabLv(S.app,S.tab[S.app])>0)){ var first=[0,1,2,3].filter(function(i){ return H.tabLv(S.app,i)>0; })[0]; if(first===undefined){ r.append(card(line('No screens are switched on for you here.'))); return; } S.tab[S.app]=first; }
     if(S.app==='rt'&&RG){ if(RG.checking()&&S.tab.rt===0){ RG.check(r); window.scrollTo(0,y); return; } RG.load(); }
+    if(S.app==='gt'&&S.tab.gt===0&&!H.limited&&window.FocusWeek){ var g=el('div','tk-two'); [['Weekly Figures',false],['Focus Week Points',true]].forEach(function(s){ var b=btn(s[0],function(){ S.fw=s[1]; draw(); },!!S.fw===s[1]?'tk-on':''); b.setAttribute('aria-pressed',!!S.fw===s[1]); g.append(b); }); r.append(g);
+      if(S.fw){ window.FocusWeek(r,{el:el,add:add,card:card,btn:btn,line:line,row:row,who:who,tap:tap,input:input,select:select,field:field,tiles:tiles,bar:bar,share:share,money:money,num:num,ten:ten,newId:newId,today:today,fd:fd,
+        main:main,members:members,cats:catMap,save:save,draw:draw,toast:H.toast,wa:H.waShare}); window.scrollTo(0,y); return; } }
     VIEWS[S.app][S.tab[S.app]](r); window.scrollTo(0,y); }
 
   return { redraw:function(){ if(live()&&!typing()&&!document.querySelector('dialog[open]')) draw(); },
