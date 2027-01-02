@@ -197,7 +197,7 @@ window.ChapterSheets=function(H){
     if(!left.length){ leftBox.append(el('div','msg','No dropped members yet.')); return; }
     var b=el('div','tray'); b.style.borderRadius='11px';
     memberList(b,'dropped','Dropped',left.slice().sort(function(a,z){ return a.n.localeCompare(z.n); }),function(p){
-      return [['Name',p.n],['Phone Number',p.p],['BNI Chapter',p.ch],['Category In BNI',p.cat],['Place',placeOf(p.ch)],['Tags',p.ch],['Note',p.note]].concat(p.x||[],[['Dropped On',new Date(p.at).toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'})]]); });
+      return [['Name',p.n],['Phone Number',p.p],['BNI Chapter',p.ch],['Category In BNI',p.cat],['Place',p.pl||(p.ch?placeOf(p.ch):'')],['Tags',p.tg||p.ch],['Note',p.note]].concat(p.x||[],[['Dropped On',new Date(p.at).toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'})]]); });
     leftBox.append(b);
   }
   /* one button for each kind of difference; tapping it opens the list with ticks and an Approve button */
@@ -238,6 +238,17 @@ window.ChapterSheets=function(H){
     section('bad','Rows Need A Correct Number',r.bad.map(function(p,i){ return {key:i+p.n,title:p.n+' \u2022 '+p.ch,lines:['Number in sheet: '+(p.p||'None'),'Correct it in the Excel file and upload again']}; }),false,null);
     var x=button('b','Close This Review'); x.addEventListener('click',function(){ review=null; pick={}; openList=''; revKeep(); drawReview(); }); diffBox.append(x);
   }
+  var whyPick={}, whyBusy=false;
+  /* approved: kept under Dropped Members first, then removed from Contacts */
+  async function dropContacts(rows){
+    if(whyBusy||!rows.length) return; whyBusy=true; drawWhy(); var ok=false;
+    try{
+      var now=Date.now(), recs=rows.map(function(r){ var k=r.c;
+        return {n:k.n,p:k.p||'',cat:k.bk||'',note:k.nt||'',pl:k.pl||'',tg:k.tg||'',x:Object.keys(k.cf||{}).map(function(i){ return [k.cf[i].l,k.cf[i].v]; }),ch:k.bc||'',at:now,id:r.id,ct:H.copiesById(r.id)}; });
+      if(await saveLeft(left.filter(function(o){ return !recs.some(function(n){ return o.id===n.id; }); }).concat(recs))) ok=await H.removeContacts(rows.map(function(r){ return r.id; }));
+    }catch(e){}
+    whyBusy=false; if(ok) whyPick={}; say(ok?rows.length+' removed from Contacts and listed under Dropped Members.':'Not saved. Check the internet and try again.',!ok); draw();
+  }
   /* why the Contacts total and the Chapter Sheets total differ; reads only, changes nothing */
   var whyOpen=false, whyList='', whyBox=el('div','chs'); whyBox.style.padding='0';
   function whySplit(cts){
@@ -253,7 +264,7 @@ window.ChapterSheets=function(H){
       else if(!x.bc) why='No chapter, and the number is in no sheet';
       else if(findSheet(x.bc)) why='Chapter is '+x.bc+', but this number is not in its sheet';
       else why='No sheet is uploaded for the chapter '+x.bc;
-      out.out.push({n:x.n,lines:head.concat([why])}); });
+      out.out.push({id:x.id,c:x,n:x.n,lines:head.concat([why])}); });
     Object.keys(byPh).forEach(function(q){ var l=byPh[q];
       if(l.length>1) out.multi.push({n:l[0].m.n,extra:l.length-1,lines:['Number: '+q,'In: '+l.map(function(o){ return o.ch; }).join(', '),'Counted '+l.length+' times in Chapter Sheets, once in Contacts']});
       if(!mine[q]) out.missing.push({n:l[0].m.n,lines:['Number: '+q,'Sheet: '+l[0].ch,'Not in Contacts']}); });
@@ -280,8 +291,18 @@ window.ChapterSheets=function(H){
       var b=button('b',(whyList===s[0]?'\u25BC ':'\u25B6 ')+'('+rows.length+') '+s[1]); b.style.cssText='text-align:left;line-height:1.3;padding:8px 12px'; b.setAttribute('aria-expanded',whyList===s[0]);
       b.addEventListener('click',function(){ whyList=whyList===s[0]?'':s[0]; drawWhy(); }); whyBox.append(b);
       if(whyList!==s[0]) return;
+      var can=s[0]==='out', go=null, boxes=[];
+      var chosen=function(){ return rows.filter(function(x){ return whyPick[x.id]; }); };
+      var count=function(){ if(go){ go.textContent=whyBusy?'Saving\u2026':'Approve Drop ('+chosen().length+')'; go.disabled=whyBusy||!chosen().length; } };
+      if(can){ whyBox.append(el('div','msg','Tick who has left BNI. Approving removes them from Contacts and lists them under Dropped Members.'));
+        var all=button('b',chosen().length===rows.length?'Clear All':'Select All'); all.disabled=whyBusy;
+        all.addEventListener('click',function(){ var on=chosen().length!==rows.length; rows.forEach(function(x){ whyPick[x.id]=on; }); drawWhy(); }); whyBox.append(all); }
       rows.slice().sort(function(a,z){ return a.n.localeCompare(z.n); }).forEach(function(x,i){ var w=el('div','mem'); w.style.cssText='padding:8px 10px;display:flex;flex-direction:column;gap:4px';
-        w.append(el('div','msg',(i+1)+'. '+x.n)); x.lines.forEach(function(l){ w.append(el('div','msg',l)); }); whyBox.append(w); }); });
+        var top=el('label'); top.style.cssText='display:flex;flex-direction:row;gap:10px;align-items:center;margin:0';
+        if(can){ var t=el('input'); t.type='checkbox'; t.checked=!!whyPick[x.id]; t.setAttribute('aria-label','Drop '+x.n); t.style.cssText='width:24px!important;height:24px;min-height:0;flex:0 0 24px;margin:0;-webkit-appearance:checkbox;appearance:auto';
+          t.addEventListener('change',function(){ whyPick[x.id]=t.checked; count(); }); top.append(t); }
+        top.append(el('div','msg',(i+1)+'. '+x.n)); w.append(top); x.lines.forEach(function(l){ w.append(el('div','msg',l)); }); whyBox.append(w); });
+      if(can){ go=button('b dk',''); go.addEventListener('click',function(){ var l=chosen(); if(l.length&&confirm('Remove '+l.length+' from Contacts?')) dropContacts(l); }); count(); whyBox.append(go); } });
   }
   var onCount=function(){};
   function headTop(){ var h=document.querySelector('.hdrbox')||document.querySelector('header'), t=0; if(h){ var cs=getComputedStyle(h), p=cs.position; if(p==='sticky'||p==='fixed') t=Math.max(0,Math.round((parseFloat(cs.top)||0)+h.offsetHeight)); } box.style.setProperty('--chsTop',t+'px'); dist.style.setProperty('--chsTop',t+'px'); io.style.setProperty('--chsTop',t+'px'); }

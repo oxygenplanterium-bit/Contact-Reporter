@@ -3603,7 +3603,7 @@ var CHS=null, chsCard=null;
 function chapterSheets(){
   if(!CHS) CHS=window.ChapterSheets({ me:function(){ return uid; }, list:function(p){ return db.list(p); },
     set:async function(p,v){ try{ await db.doc(p).set(v); return true; }catch(e){ return writeErr(e); } },
-    del:delDoc, cacheGet:ccGet, cacheSet:ccSet, changed:sheetShareSoon, sheetActions:sheetActions, compare:sheetCompare, applyAdd:sheetApplyAdd, applyChange:sheetApplyChange, removeDropped:sheetDropped, contactCopies:sheetCopies, contactRows:function(){ return groupsLoaded?ctAll(true).map(function(it){ return it[1]; }):null; }, changeContact:sheetChange, addContact:sheetAddNew });
+    del:delDoc, cacheGet:ccGet, cacheSet:ccSet, changed:sheetShareSoon, sheetActions:sheetActions, compare:sheetCompare, applyAdd:sheetApplyAdd, applyChange:sheetApplyChange, removeDropped:sheetDropped, contactCopies:sheetCopies, contactRows:function(){ return groupsLoaded?ctAll(true).map(function(it){ return Object.assign({id:it[0]},it[1]); }):null; }, copiesById:sheetCopiesById, removeContacts:sheetRemoveIds, changeContact:sheetChange, addContact:sheetAddNew });
   return CHS;
 }
 /* Chapter Sheet upload and Contacts. Nothing changes until the owner approves. The same 10 digit number: the fields the sheet has
@@ -3665,6 +3665,12 @@ function sheetCopies(x){ return sheetMine(x).map(function(it){ return Object.ass
 async function sheetDropped(items){
   if(!groupsLoaded||window.crPreview) return false;
   var by={}; items.forEach(function(x){ sheetMine(x).forEach(function(it){ (by[it[0]]=by[it[0]]||{})[it[1]]=null; }); });
+  return sheetSave(by);
+}
+function sheetCopiesById(id){ return sheetAll().filter(function(it){ return it[1]===id; }).map(function(it){ return Object.assign({g:it[0]},ctCopy(it[2])); }); }
+async function sheetRemoveIds(ids){
+  if(!groupsLoaded||window.crPreview) return false;
+  var by={}; sheetAll().forEach(function(it){ if(ids.indexOf(it[1])>=0) (by[it[0]]=by[it[0]]||{})[it[1]]=null; });
   return sheetSave(by);
 }
 async function sheetChange(p,id){
