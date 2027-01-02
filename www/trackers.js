@@ -63,6 +63,8 @@ window.Trackers=function(H){
     var mem=Object.assign({},sheet().pool||{},sheet().mem||{}); Object.keys(mem).forEach(function(id){ var k=ten(mem[id]&&mem[id].ph); if(k) ph[k]=id; });
     Object.keys(S.weeks).forEach(function(d){ var rec=(S.weeks[d]&&S.weeks[d].rec)||{}; Object.keys(rec).forEach(function(mid){ var r=rec[mid]||{}; Object.keys(r.vis||{}).forEach(function(v){ if(r.vis[v]&&r.vis[v].n) found[v]={id:v,d:d,by:mid,v:r.vis[v]}; }); Object.keys(r.vx||{}).forEach(function(v){ gone[v]=1; }); }); });
     Object.keys(S.asks).forEach(function(x){ var a=S.asks[x]; if(!a||!a.vis) return; var mid=ph[ten(a.ph)]; if(!mid) return; Object.keys(a.vis).forEach(function(v){ if(a.vis[v]&&a.vis[v].n) found[v]={id:v,d:x.slice(0,10),by:mid,v:a.vis[v]}; }); });
+    var have={}; Object.keys(found).forEach(function(k){ have[found[k].by+'|'+String(found[k].v.n).toLowerCase()]=1; });
+    var log=((main().x||{}).fw||{}).log||{}; Object.keys(log).forEach(function(ws){ Object.keys(log[ws]||{}).forEach(function(tm){ var l=(log[ws][tm]||{}).vis||{}; Object.keys(l).forEach(function(v){ var q=l[v]; if(q&&q.n&&!have[q.by+'|'+String(q.n).toLowerCase()]) found[v]={id:v,d:q.d||ws,by:q.by,fw:1,v:{n:q.n,b:q.cat||''}}; }); }); });
     return Object.keys(found).filter(function(k){ return !gone[k]; }).map(function(k){ return found[k]; }).sort(function(a,b){ return b.d.localeCompare(a.d)||String(a.v.n).localeCompare(String(b.v.n)); }); }
   /* each member's totals over the last months */
   function totals(months){ var T={}; var of=function(id){ return T[id]||(T[id]={g:0,r:0,o:0,b:0,t:0,u:0,v:0,ab:0}); };
@@ -119,7 +121,7 @@ window.Trackers=function(H){
     ms.forEach(function(m,i){ var openIt=S.open===m.id, h=tap(row(el('b','',(i+1)+'. '+m.n),el('span','',openIt?'\u25BE':(w[m.id]?'\u2713 \u25B8':'\u25B8'))),function(){ S.open=openIt?'':m.id; draw(); }), c=card(h); h.setAttribute('aria-expanded',openIt);
       if(openIt){ var ins={}; WEEK.forEach(function(f){ ins[f[0]]=numIn((w[m.id]||{})[f[0]]||'',f[1]); c.append(pair(f[1],ins[f[0]])); });
         var rec=(((S.weeks[S.date]||{}).rec)||{})[m.id]||{};
-        var a=input(vs.filter(function(v){ return v.by===m.id; }).length,'text','Visitors'); a.readOnly=true; var at=input(rec.a||'Not Marked','text','Attendance'); at.readOnly=true; add(c,pair('Visitors (From Attendance)',a),pair('Attendance',at));
+        var a=input(vs.filter(function(v){ return v.by===m.id; }).length,'text','Visitors'); a.readOnly=true; var at=input(rec.a||'Not Marked','text','Attendance'); at.readOnly=true; add(c,pair('Visitors',a),pair('Attendance',at));
         var date=S.date; c.append(btn('Save',function(){ var one={}; WEEK.forEach(function(f){ one[f[0]]=num(ins[f[0]].value); }); var p={}; p[m.id]=one; document.activeElement&&document.activeElement.blur(); save('w-'+date,p,'Saved'); },'primary')); }
       r.append(c); }); }
   function gtTeams(r){ var T=totals(1), cats=catMap(), teams=main().teams||{}; r.append(head('Power Teams'));
@@ -132,7 +134,7 @@ window.Trackers=function(H){
     var n=input('','text','New power team name'); n.placeholder='Health And Wellness';
     r.append(card(field('New Power Team Name',n),btn('Add Power Team',function(){ var v=n.value.trim(); if(!v){ H.toast('Enter a team name'); return; } var p={teams:{}}; p.teams[newId()]={n:v}; n.blur(); save('main',p,'Power team added'); },'primary'))); }
   function gtVisitors(r){ var vs=visitors(), st=main().vs||{}, of=function(v){ return st[v.id]||'Visited'; };
-    add(r,head('Visitor Tracker'),line('Visitors entered in Attendance Tracker appear here.'),tiles([[vs.length,'Visitors'],[vs.filter(function(v){ return of(v)==='Joined'; }).length,'Joined'],[vs.filter(function(v){ return of(v)!=='Joined'&&of(v)!=='Not Joining'; }).length,'To Follow Up']]));
+    add(r,head('Visitor Tracker'),line('Visitors entered in Attendance Tracker or Focus Week Points appear here.'),tiles([[vs.length,'Visitors'],[vs.filter(function(v){ return of(v)==='Joined'; }).length,'Joined'],[vs.filter(function(v){ return of(v)!=='Joined'&&of(v)!=='Not Joining'; }).length,'To Follow Up']]));
     if(!vs.length) r.append(card(line('No visitors yet.')));
     vs.forEach(function(v){ var s=of(v), c=card(row(who(v.v.n,[v.v.b||'No business name','Invited by '+nameOf(v.by),fd(v.d)].join(' \u00B7 ')),pill(s==='Joined'?'G':s==='Not Joining'?'R':'A',s)),
         select(plain(VS),s,function(x){ document.activeElement&&document.activeElement.blur(); var p={vs:{}}; p.vs[v.id]=x; save('main',p,'Saved'); },'Status of '+v.v.n));
@@ -292,9 +294,10 @@ window.Trackers=function(H){
     if(!members().length){ r.append(card(el('b','','No Members Yet'),line('Add members to this chapter in Attendance Tracker.'))); formsBelow(r); return; }
     if(H.tabLv&&!(H.tabLv(S.app,S.tab[S.app])>0)){ var first=[0,1,2,3].filter(function(i){ return H.tabLv(S.app,i)>0; })[0]; if(first===undefined){ r.append(card(line('No screens are switched on for you here.'))); return; } S.tab[S.app]=first; }
     if(S.app==='rt'&&RG){ if(RG.checking()&&S.tab.rt===0){ RG.check(r); window.scrollTo(0,y); return; } RG.load(); }
-    if(S.app==='gt'&&S.tab.gt===0&&!H.limited&&window.FocusWeek){ var g=el('div','tk-two'); [['Weekly Figures',false],['Focus Week Points',true]].forEach(function(s){ var b=btn(s[0],function(){ S.fw=s[1]; draw(); },!!S.fw===s[1]?'tk-on':''); b.setAttribute('aria-pressed',!!S.fw===s[1]); g.append(b); }); r.append(g);
-      if(S.fw){ window.FocusWeek(r,{el:el,add:add,card:card,btn:btn,line:line,row:row,who:who,tap:tap,input:input,select:select,field:field,tiles:tiles,bar:bar,share:share,money:money,num:num,ten:ten,newId:newId,today:today,fd:fd,
-        main:main,members:members,cats:catMap,save:save,draw:draw,toast:H.toast,wa:H.waShare}); window.scrollTo(0,y); return; } }
+    if(S.app==='gt'&&S.tab.gt===0&&!H.limited&&window.FocusWeek){ var g=el('div','tk-two'); [['Weekly Figures',0],['Focus Week Points',1],['Growth Tools',2]].forEach(function(s){ var b=btn(s[0],function(){ S.fw=s[1]; draw(); },(S.fw||0)===s[1]?'tk-on':''); b.setAttribute('aria-pressed',(S.fw||0)===s[1]); g.append(b); }); r.append(g);
+      if(S.fw){ var K={el:el,add:add,card:card,btn:btn,line:line,row:row,who:who,tap:tap,input:input,select:select,field:field,tiles:tiles,bar:bar,share:share,money:money,num:num,ten:ten,newId:newId,today:today,fd:fd,
+        head:head,main:main,members:members,totals:totals,visitors:visitors,weekOf:weekOf,date:lastMeeting,cats:catMap,save:save,draw:draw,toast:H.toast,wa:H.waShare};
+        if(S.fw===2) window.GrowthIdeas.show(r,K); else window.FocusWeek(r,K); window.scrollTo(0,y); return; } }
     VIEWS[S.app][S.tab[S.app]](r); window.scrollTo(0,y); }
 
   return { redraw:function(){ if(live()&&!typing()&&!document.querySelector('dialog[open]')) draw(); },

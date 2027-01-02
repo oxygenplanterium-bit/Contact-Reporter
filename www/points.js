@@ -5,8 +5,10 @@ window.FocusWeek=(function(){
   var AREAS=[['vis','Visitors'],['ref','Referrals'],['biz','Business'],['oto','One-To-Ones'],['sb','Scoreboard']];
   var NAMES={vis:'Visitors',ref:'Referrals',biz:'Business',oto:'One-To-Ones'}, DEF={vis:10,ref:10,biz:10,oto:5};
   var PLAN=['List 5 Names Each','Call The Names','Send Invites','Confirm Who Is Coming','Welcome Every Visitor'];
-  return function(r,K){
-    var el=K.el, add=K.add, card=K.card, btn=K.btn, line=K.line, row=K.row, who=K.who, ms=K.members(), x=(K.main().x)||{}, fw=x.fw||{}, teams=K.main().teams||{}, ids=Object.keys(teams), cats=K.cats();
+  function plusD(k,n){ var q=k.split('-'), d=new Date(+q[0],+q[1]-1,+q[2]+n); return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2); }
+  function orderOf(teams,fw){ var o=fw.order||{}; return Object.keys(teams).sort(function(a,b){ return (o[a]===undefined?99:o[a])-(o[b]===undefined?99:o[b])||String(teams[a].n).localeCompare(String(teams[b].n)); }); }
+  function main(r,K){
+    var el=K.el, add=K.add, card=K.card, btn=K.btn, line=K.line, row=K.row, who=K.who, ms=K.members(), x=(K.main().x)||{}, fw=x.fw||{}, teams=K.main().teams||{}, ids=Object.keys(teams), cats=K.cats(), AV=K.visitors();
     if(!ids.length){ r.append(card(line('Add a power team in the Power Teams tab first.'))); return; }
     var cycle=fw.start||K.today();
     function plus(k,n){ var q=k.split('-'), d=new Date(+q[0],+q[1]-1,+q[2]+n); return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2); }
@@ -32,6 +34,9 @@ window.FocusWeek=(function(){
     /* ---- scoring: the core rules first, then only the plays the coordinators switched on ---- */
     function score(t,a,d){ d=d||start; var n=N(a), team=teamOf(t), inT={}; team.forEach(function(m){ inT[m.id]=1; });
       var e=list(log(t,a,d)).filter(function(q){ return inT[q.by]; }), parts={}, by={}, all=0;
+      if(a==='vis'){ var typed={}; e.forEach(function(q){ typed[String(q.n).toLowerCase()]=1; }); var last=plus(d,6);
+        AV.forEach(function(v){ if(!v.fw&&inT[v.by]&&v.d>=d&&v.d<=last&&!typed[String(v.v.n).toLowerCase()]) e.push({id:v.id,by:v.by,n:v.v.n,cat:v.v.b||'',att:1}); });
+        var sts=K.main().vs||{}; e.forEach(function(q){ if(sts[q.id]==='Joined') q.ind=1; }); }
       function give(label,pts,who){ if(!pts) return; parts[label]=(parts[label]||0)+pts; all+=pts; (who||[]).forEach(function(i){ by[i]=(by[i]||0)+pts/who.length; }); }
       var active={}, met={}; e.forEach(function(q){ active[q.by]=1; if(a==='oto'){ var g=[q.by,q.to,q.third].filter(function(i){ return i&&inT[i]; }); g.forEach(function(i){ active[i]=1; g.forEach(function(j){ if(i!==j) (met[i]=met[i]||{})[j]=1; }); }); } });
       var inTeam=function(q){ return [q.by,q.to,q.third].filter(function(i){ return i&&inT[i]; }); };
@@ -87,12 +92,21 @@ window.FocusWeek=(function(){
       btn('Cheer The Team On WhatsApp',function(){ K.wa(teams[focus].n+' Focus Week\n'+NAMES[a]+': '+s.count+' Of '+goal(focus,a)+'\nPoints: '+s.all+'\nDays Left Till '+K.fd(end)+'. Let us do this!'); })); r.append(goalC);
     var pts=card(el('b','',NAMES[a]+' Points: '+s.all)); Object.keys(s.parts).forEach(function(k){ pts.append(row(el('span','',k),el('b','',String(s.parts[k])))); }); if(!s.all) pts.append(line('No points yet.')); r.append(pts);
 
-    function save(entry,msg){ var id=K.newId(); put(['log',start,focus,a,id],entry,msg); }
+    /* the first entry fixes the round and the team order, so nothing moves later */
+    async function save(entry,msg){ var id=K.newId(), t=K.today(), day=t>=start&&t<=end?t:(start<t?start:t), o={log:{}};
+      entry.d=day; o.log[start]={}; o.log[start][focus]={}; o.log[start][focus][a]={}; o.log[start][focus][a][id]=entry;
+      if(!fw.start) o.start=cycle; if(!fw.order||fw.order[focus]===undefined){ o.order={}; order.forEach(function(q,i){ o.order[q]=i; }); }
+      try{ document.activeElement.blur(); }catch(e){} if(!(await K.save('main',{x:{fw:o}},msg))) return;
+      var wd=t>=start&&t<=end?K.date():day, w=K.weekOf(wd), p={}, up=function(i,f,n){ p[i]=p[i]||{}; p[i][f]=((w[i]||{})[f]||0)+n; };
+      if(a==='ref'){ up(entry.by,'g',1); up(entry.to,'r',1); var rf={ref:{}}; rf.ref[id]={f:entry.by,t:entry.to,n:entry.n,h:entry.hot?'Hot':'Warm',s:0}; await K.save('main',{x:rf}); }
+      if(a==='biz') up(entry.to,'b',entry.amt);
+      if(a==='oto'){ [entry.by,entry.to,entry.third].filter(Boolean).forEach(function(i){ up(i,'o',1); }); var met={}; met[entry.by<entry.to?entry.by+'~'+entry.to:entry.to+'~'+entry.by]=day; await K.save('main',{x:{met:met}}); }
+      if(Object.keys(p).length) await K.save('w-'+wd,p); }
     var f=card(el('b','','Add '+(a==='vis'?'A Visitor':a==='ref'?'A Referral':a==='biz'?'Closed Business':'A One-To-One')));
     if(a==='vis'){ add(f,pick('vby','Invited By',team),K.field('Visitor Name',txt('vn','Name')),K.field('Category',K.select([['','Choose Category']].concat((fw.cats||CATS.join('\n')).split(/\n|,/).map(function(c){ return c.trim(); }).filter(Boolean).map(function(c){ return [c,'\u2605 '+c]; })).concat([['Other','Other']]),st.vc||'',function(v){ st.vc=v; },'Category')),
         pick('vbud','Buddy (If Invited Together)',[{id:'',n:'No Buddy'}].concat(team),st.vby),tick('early','Confirmed 2 Days Early'),
         btn('Add Visitor',function(){ var v=tc(st.vn||''); if(!v){ K.toast('Write The Name'); return; } var e={by:st.vby,n:v,cat:st.vc||'Other',early:st.early?1:0,buddy:st.vbud||''}; st.vn=''; st.vc=''; st.early=false; st.vbud=''; save(e,'Points Added'); },'primary'));
-      r.append(f); var vl=card(el('b','','Visitors This Week')); s.list.forEach(function(q){ vl.append(row(who(q.n,q.cat+' \u00B7 by '+nm(q.by)),btn(q.ind?'\u2713 Member':'Mark Inducted',function(){ put(['log',start,focus,'vis',q.id,'ind'],q.ind?null:1,'Updated'); },q.ind?'tk-on':''))); }); if(!s.count) vl.append(line('None yet.')); r.append(vl); }
+      r.append(f); var vl=card(el('b','','Visitors This Week')); s.list.forEach(function(q){ vl.append(row(who(q.n,q.cat+' \u00B7 by '+nm(q.by)),btn(q.ind?'\u2713 Member':'Mark Inducted',function(){ var o={vs:{}}; o.vs[q.id]=q.ind?null:'Joined'; if(!q.att){ var l={}; l[start]={}; l[start][focus]={vis:{}}; l[start][focus].vis[q.id]={ind:q.ind?null:1}; o.x={fw:{log:l}}; } K.save('main',o,'Updated'); },q.ind?'tk-on':''))); }); if(!s.count) vl.append(line('None yet.')); r.append(vl); }
     if(a==='ref'){ add(f,pick('rby','From',team),pick('rto','To',ms,st.rby),K.field('Person Referred',txt('rn','Name')),tick('hot','Hot Referral'),tick('dream','It Is Their Dream Client'),
         btn('Add Referral',function(){ var v=tc(st.rn||''); if(!v){ K.toast('Write The Name'); return; } var e={by:st.rby,to:st.rto,n:v,hot:st.hot?1:0,dream:st.dream?1:0}; st.rn=''; st.hot=st.dream=false; save(e,'Points Added'); },'primary'));
       r.append(f); var rl=card(el('b','','Referrals This Week')); s.list.forEach(function(q){ rl.append(row(who(q.n,nm(q.by)+' \u2192 '+nm(q.to)+(q.hot?' \u00B7 Hot':'')),btn(q.closed?'\u2713 Business':'Mark Closed',function(){ put(['log',start,focus,'ref',q.id,'closed'],q.closed?null:1,'Updated'); },q.closed?'tk-on':''))); }); if(!s.count) rl.append(line('None yet.')); r.append(rl); }
@@ -125,5 +139,12 @@ window.FocusWeek=(function(){
     if(a==='vis'){ var ta=el('textarea','tk-in'); ta.rows=6; ta.setAttribute('aria-label','Top 15 categories'); ta.value=st.tc!==undefined?st.tc:(fw.cats||CATS.join('\n')); ta.oninput=function(){ st.tc=ta.value; };
       add(set,K.field('Top 15 Focused Categories (One Per Line)',ta),btn('Save Categories',function(){ var v=String(st.tc===undefined?'':st.tc).split('\n').map(tc).filter(Boolean).slice(0,15).join('\n'); if(!v) return; delete st.tc; put(['cats'],v,'Categories Saved'); })); }
     r.append(set);
-  };
+  }
+  /* an entry made in Growth Tools also counts for the team whose focus week it is today */
+  main.record=async function(K,a,entry){ var x=(K.main().x)||{}, fw=x.fw||{}, teams=K.main().teams||{}; if(!fw.start) return;
+    var t=K.today(), order=orderOf(teams,fw);
+    for(var i=0;i<order.length;i++){ var s=plusD(fw.start,7*i); if(t<s||t>plusD(s,6)) continue; var m=teams[order[i]].m||{};
+      if(a==='oto'&&!m[entry.by]&&m[entry.to]){ var swap=entry.by; entry.by=entry.to; entry.to=swap; }
+      if(!m[entry.by]) return; entry.d=t; var l={}; l[s]={}; l[s][order[i]]={}; l[s][order[i]][a]={}; l[s][order[i]][a][K.newId()]=entry; await K.save('main',{x:{fw:{log:l}}}); return; } };
+  return main;
 })();
