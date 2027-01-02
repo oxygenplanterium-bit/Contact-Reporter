@@ -331,7 +331,7 @@
         /* tapping the name opens the card with both messages */
         top.type='button'; top.setAttribute('aria-expanded',String(shown)); top.onclick=function(){ if(opened[x.id]) delete opened[x.id]; else opened[x.id]=1; ed=null; C.redraw(); };
         [['background','transparent'],['color','inherit'],['border','0'],['padding','0'],['margin','0'],['width','100%'],['text-align','left'],['min-height','44px'],['box-shadow','none']].forEach(function(z){ top.style.setProperty(z[0],z[1],'important'); });
-        var two=el('div'); two.style.cssText='display:grid;grid-template-columns:1fr 1fr;gap:8px';
+        var two=el('div'); two.style.cssText='display:grid;grid-template-columns:1fr 1fr;gap:12px';
         var make=function(label,item,none){ var can=item&&ready(item), was=can&&L.sent[item.id], wait=can&&!was&&pending(item);
           var bt=btn(was?'\u2713 Sent To '+label:!can?none:wait?'Getting Link...':'Send Message To '+label,function(){ open(item); },'primary');
           bt.disabled=!!(was||!can||wait); bt.style.cssText+=';width:100%;margin:0;min-height:52px'+(bt.disabled?';background:#E2E4E3;color:#45504A;border:2px solid #C4CAC6;opacity:1':''); two.append(bt); };
@@ -351,7 +351,7 @@
       w.append(head); cards.forEach(function(c){ w.append(c); });
       received(w,L.sid);
       /* side by side, inset the same as the other wide buttons */
-      var pair=el('div'); pair.style.cssText='display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;padding:0 12px';
+      var pair=el('div'); pair.style.cssText='display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;padding:0 12px';
       [btn('Check Or Change The List',function(){ L.step='check'; ed=null; keep(); C.redraw(); window.scrollTo(0,0); },'ms-big'),
        btn('Upload A New List',function(){ if(!confirm('Remove this list from the phone and upload another?')) return; L=null; ed=null; keep(); C.redraw(); },'ms-big')].forEach(function(x){ x.style.cssText+=';width:100%;margin:0;white-space:normal'; pair.append(x); });
       w.append(pair);
