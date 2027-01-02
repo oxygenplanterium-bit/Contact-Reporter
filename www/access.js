@@ -141,6 +141,25 @@ window.AccessScreen=function(H){
   }
   async function undo(){ if(S.busy||!S.undo.length) return; S.busy=true; var u=S.undo[S.undo.length-1], ok=await H.write(u.ch,'from'); if(ok&&u.pd) ok=await H.savePdef(u.pd); S.busy=false; if(ok){ S.undo.pop(); S.note='Last change undone.'; } else S.note='Not saved. Check your internet.'; draw(); }
 
+  /* ---- one person's screens, shown under each app in More Options ---- */
+  function featRows(host,id,app,redo){
+    D=data(); var p=D.people.filter(function(x){ return x.id===id; })[0]; if(!p) return;
+    FEATS[app].forEach(function(f){
+      var key=app+'|'+f[0], v=now(p,key), rw=document.createElement('div'), lb=document.createElement('span'), g=document.createElement('div');
+      rw.className='at-r'; rw.style.cssText+=';padding:7px 0 7px 12px;border-top:1px solid #eee;gap:8px;color:#666'; lb.textContent=f[1];
+      g.className='at-t'; g.style.cssText='display:flex;gap:4px;flex:none';
+      f[2].forEach(function(n){ var two=f[2].length===2, b=document.createElement('button'); b.type='button'; b.className='btn small'; b.textContent=two?(n?'On':'Off'):['Hidden','View','Edit'][n];
+        b.style.cssText='min-height:34px;padding:0 9px;font-size:.72rem;min-width:52px'; var on=v!==null&&(two?(v>0)===(n>0):v===n); b.setAttribute('aria-pressed',on); b.setAttribute('aria-label',f[1]+' '+b.textContent);
+        b.onclick=async function(){ var ok=true;
+          if(key==='cr|pros'){ var d=H.pdef(), to={u:{},x:{}}; if(n>0){ if(!covered(p,d)) to.u[p.id]=true; to.x[p.id]=null; } else { to.u[p.id]=null; to.x[p.id]=covered(p,d)?true:null; } ok=await H.savePdef(to); }
+          else { var want={}; want[key]=n; ok=await H.write([change(p,want)],'to'); }
+          if(!ok) H.toast('Not saved. Check your internet.'); redo(); };
+        g.append(b); });
+      rw.append(lb,g); host.append(rw); });
+  }
+
+  async function setAppFor(id,app,v,redo){ D=data(); var p=D.people.filter(function(x){ return x.id===id; })[0]; if(!p) return; var want={}; want[app]=v; if(!(await H.write([change(p,want)],'to'))) H.toast('Not saved. Check your internet.'); redo(); }
+
   /* ---- screen pieces ---- */
   function box(on,can,label,fn){ var c=document.createElement('input'); c.type='checkbox'; paint(c,'width:22px;height:22px;min-height:0;margin:0;flex:none;accent-color:#1F4D36'); c.checked=on; if(on) c.setAttribute('checked',''); c.disabled=!can; c.setAttribute('aria-label',label); c.addEventListener('change',function(){ fn(c.checked); }); return c; }
   function pill(text,on,fn,css){ var b=button(text,'min-height:44px;margin:0;padding:4px 8px;border-radius:10px;font:800 13px system-ui,sans-serif;border:2px solid '+PRIME+';background:'+(on?PRIME:'#ffffff')+';color:'+(on?'#ffffff':PRIME)+(css?';'+css:''),fn); b.setAttribute('aria-pressed',on?'true':'false'); return b; }
@@ -384,5 +403,5 @@ window.AccessScreen=function(H){
     /* swap in one step and only when something differs, so the page never shrinks and the scroll stays put */
     var old=root.firstChild, was=old&&old.querySelector('[data-list]'), top0=was?was.scrollTop:0, at={}; if(old) old.querySelectorAll('[data-plist]').forEach(function(x){ at[x.getAttribute('data-plist')]=x.scrollTop; }); if(!old||old.outerHTML!==wrap.outerHTML){ root.replaceChildren(wrap); var is=wrap.querySelector('[data-list]'); if(is) is.scrollTop=top0; wrap.querySelectorAll('[data-plist]').forEach(function(x){ x.scrollTop=at[x.getAttribute('data-plist')]||0; }); }
   }
-  return { mount:function(r){ root=r; draw(); }, mountRem:function(r){ remRoot=r; drawRem(); }, mountPn:function(r){ pnRoot=r; drawPn(); }, refresh:draw };
+  return { mount:function(r){ root=r; draw(); }, mountRem:function(r){ remRoot=r; drawRem(); }, mountPn:function(r){ pnRoot=r; drawPn(); }, refresh:draw, featRows:featRows, setAppFor:setAppFor };
 };
