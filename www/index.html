@@ -3603,9 +3603,55 @@ var CHS=null, chsCard=null;
 function chapterSheets(){
   if(!CHS) CHS=window.ChapterSheets({ me:function(){ return uid; }, list:function(p){ return db.list(p); },
     set:async function(p,v){ try{ await db.doc(p).set(v); return true; }catch(e){ return writeErr(e); } },
-    del:delDoc, cacheGet:ccGet, cacheSet:ccSet, changed:sheetShareSoon, sheetActions:sheetActions });
+    del:delDoc, cacheGet:ccGet, cacheSet:ccSet, changed:sheetShareSoon, sheetActions:sheetActions, addContacts:sheetToContacts, changeContact:sheetChange, addContact:sheetAddNew });
   return CHS;
 }
+/* Chapter Sheet upload and Contacts. The same 10 digit number: every field the sheet has replaces the contact's (a blank cell never
+   erases anything; tags are only added to). A new number: a new contact, unassigned. The same name with another number is only
+   listed, and changes when the owner taps. */
+function sheetFields(p){
+  var o={n:cleanName(p.n).slice(0,60),bc:cleanName(p.ch),bk:cleanName(p.cat||''),nt:cleanName(p.note||''),pl:'',tags:[p.ch],x:[]};
+  (p.x||[]).forEach(function(x){ var l=cleanName(x[0]), v=cleanName(x[1]); if(!l||!v) return;
+    if(/^place \(in sheet\)$/i.test(l)) o.pl=v; else if(/^tags \(in sheet\)$/i.test(l)) o.tags=o.tags.concat(v.split(/[,;]+/)); else o.x.push([l,v]); });
+  return o;
+}
+function sheetPatch(c,p){
+  var f=sheetFields(p), out={}, n=0;
+  ['n','bc','bk','nt','pl'].forEach(function(k){ if(f[k]&&f[k]!==(c[k]||'')) { out[k]=f[k]; n++; } });
+  var tg=tagsClean([c.tg||''].concat(f.tags).join(', ')); if(tg!==tagsClean(c.tg||'')){ out.tg=tg; n++; }
+  f.x.forEach(function(x,j){ var cf=c.cf||{}, k=Object.keys(cf).filter(function(i){ return cf[i]&&String(cf[i].l).toLowerCase()===x[0].toLowerCase(); })[0];
+    if(k&&cf[k].v===x[1]) return; (out.cf=out.cf||{})[k||('f'+j+Math.random().toString(36).slice(2,6))]={l:x[0],v:x[1]}; n++; });
+  return n?out:null;
+}
+function sheetNew(p,q){
+  var f=sheetFields(p), cf={}; f.x.forEach(function(x,j){ cf['f'+j+Math.random().toString(36).slice(2,6)]={l:x[0],v:x[1]}; });
+  return {n:f.n,p:q,nt:f.nt,bc:f.bc,bk:f.bk,pl:f.pl||cleanName(p.pl||''),tg:tagsClean(f.tags.join(', ')),cf:cf};
+}
+function sheetName(s){ return String(s||'').toLowerCase().replace(/[.\s]+/g,' ').trim(); }
+/* every stored copy of every contact: [group, id, contact] */
+function sheetAll(){ var out=[]; Object.keys(groups).forEach(function(g){ var c=(groups[g]||{}).ct||{}; Object.keys(c).forEach(function(id){ if(c[id]&&c[id].n) out.push([g,id,c[id]]); }); }); return out; }
+async function sheetSave(by){ var k=Object.keys(by); for(var i=0;i<k.length;i++) if(!(await grPut(k[i],{ct:by[k[i]]}))) return false; sig=''; render(); return true; }
+async function sheetToContacts(list){
+  if(!groupsLoaded||window.crPreview) return null;
+  var byPh={}, byName={}, by={}, seen={}, fixed={}, out={added:0,fixed:0,diff:[]};
+  sheetAll().forEach(function(it){ var q=phone10(it[2].p); if(q) (byPh[q]=byPh[q]||[]).push(it); (byName[sheetName(it[2].n)]=byName[sheetName(it[2].n)]||[]).push(it); });
+  list.forEach(function(p){ var q=phone10(p.p), name=cleanName(p.n);
+    if(q.length!==10||!name||seen[q]) return; seen[q]=1;
+    if(byPh[q]){ byPh[q].forEach(function(it){ var d=sheetPatch(it[2],p); if(d){ (by[it[0]]=by[it[0]]||{})[it[1]]=d; fixed[it[1]]=1; } }); return; }
+    var same=byName[sheetName(name)];
+    if(same){ var ids={}; out.diff.push({p:p,q:q,m:same.filter(function(it){ if(ids[it[1]]) return false; ids[it[1]]=1; return true; }).map(function(it){ return {id:it[1],old:phone10(it[2].p)||it[2].p||'No number',bc:it[2].bc||''}; })}); return; }
+    (by.none=by.none||{})[callId()+out.added.toString(36)]=sheetNew(p,q); out.added++; });
+  out.fixed=Object.keys(fixed).length;
+  if(Object.keys(by).length&&!(await sheetSave(by))) return null;
+  return out;
+}
+async function sheetChange(p,id){
+  var by={}, q=phone10(p.p);
+  if(sheetAll().some(function(it){ return it[1]!==id&&phone10(it[2].p)===q; })){ toast('Another contact already has this number'); return false; }
+  sheetAll().forEach(function(it){ if(it[1]!==id) return; var d=sheetPatch(it[2],p)||{}; d.p=q; (by[it[0]]=by[it[0]]||{})[id]=d; });
+  return Object.keys(by).length?sheetSave(by):false;
+}
+async function sheetAddNew(p){ var by={none:{}}; by.none[callId()]=sheetNew(p,phone10(p.p)); return sheetSave(by); }
 /* Captains see their sheet on Home. The owner keeps a copy of each sheet's added and removed members in cr/g/_sheet/<id>,
    readable (by the database's existing group rule) only by the people the sheet's contacts are assigned to. */
 var sheetViews={}, shsT=0, shsBusy=false, shsAgain=false;
@@ -3763,7 +3809,7 @@ function chsTop(){
   var ab=btn('Add Sheet',function(){ var n=cleanName(ni.value).slice(0,40); if(!n){ toast('Type the sheet name'); return; } var sh=(settings&&settings.sheets)||{}; if(C.has(n)||Object.keys(sh).some(function(k){ return sh[k]&&String(sh[k].n).toLowerCase()===n.toLowerCase(); })){ toast('This sheet already exists'); return; } try{ ni.blur(); }catch(e){} addSheetDlg(n,ni); },'primary');
   ab.className+=' creamBtn'; ab.style.cssText+=';width:100%;height:44px;min-height:44px;font-size:.95rem;margin:0;padding:0 4px'; ar.append(ni,ab);
   var cc=mk('div','card shcard'); cc.style.cssText='display:flex;flex-direction:column;gap:8px;padding:12px 14px;margin:0'; var t=mk('b',null,'Chapter Sheets'); cc.append(t,C.node);
-  colCard(cc,'chsheets'); C.onCount(function(n){ t.textContent='Chapter Sheets ('+n+')'; });
+  colCard(cc,'chsheets'); C.onCount(function(n,m){ t.textContent='Chapter Sheets ('+n+') ('+m+' Member'+(m===1?'':'s')+')'; });
   var dc=mk('div','card shcard'); dc.style.cssText='display:flex;flex-direction:column;gap:8px;padding:12px 14px;margin:0'; var dt=mk('b',null,'Distributed Sheets'); dc.append(dt,C.dist);
   colCard(dc,'distsheets'); C.onSheetCount(function(n){ dt.textContent='Distributed Sheets ('+n+')'; });
   var ic=mk('div','card shcard'); ic.style.cssText='display:flex;flex-direction:column;gap:8px;padding:12px 14px;margin:0'; ic.append(mk('b',null,'Inducted And Dropped'),addToCtBox(),C.io);
@@ -3775,7 +3821,7 @@ function ownerSheetsCard(body){
   var slot=mk('div'); slot.style.cssText='display:flex;flex-direction:column;gap:8px'; c.append(mk('b',null,'Sheets'),slot);
   slot.append(chsTop()); try{ CHS.setSheets(distSheets()); }catch(er){} try{ sheetsCard(slot,true,false,true); }catch(er){}
   colCard(c,'sheetsTop',false);
-  addInfo(c,'Sheets',['Chapter Sheets hold the members you upload from Excel. Only you can see them, and they are not added to Contacts.','Distributed Sheets show every sheet you have created, with a card for each contact tagged with its name.','Distribute Left Out Members shares chapter members who are in no sheet from 1 to 24 among those sheets. They are saved in New Members, under Inducted And Dropped.','Remove Contacts Not In Chapter Sheets takes them out of Distributed Sheets only, and saves them in the Removed Contacts List, under Inducted And Dropped.','Captains see added members in Contacts after you tap Add Sheet Members To Contacts in Inducted And Dropped.','Assigned Sheets show each sheet with its captain and the PDF buttons. Delete Sheet, the chapter choice and Change Captain are at the bottom of each Distributed Sheets card.','Add Sheet asks whether to add to Chapter Sheets or Assigned Sheets. An Assigned sheet also appears in Distributed Sheets.']);
+  addInfo(c,'Sheets',['Chapter Sheets hold the members you upload from Excel. Only you can see the sheets. Uploading a file also adds new people to Contacts and corrects existing ones to match it.','Distributed Sheets show every sheet you have created, with a card for each contact tagged with its name.','Distribute Left Out Members shares chapter members who are in no sheet from 1 to 24 among those sheets. They are saved in New Members, under Inducted And Dropped.','Remove Contacts Not In Chapter Sheets takes them out of Distributed Sheets only, and saves them in the Removed Contacts List, under Inducted And Dropped.','Captains see added members in Contacts after you tap Add Sheet Members To Contacts in Inducted And Dropped.','Assigned Sheets show each sheet with its captain and the PDF buttons. Delete Sheet, the chapter choice and Change Captain are at the bottom of each Distributed Sheets card.','Add Sheet asks whether to add to Chapter Sheets or Assigned Sheets. An Assigned sheet also appears in Distributed Sheets.']);
   var sw=c.querySelector('input[role=switch]'); sw.addEventListener('change',function(){ if(sw.checked) CHS.load(); }); if(sw.checked&&!CHS.node.childNodes[3].childNodes.length) CHS.load();
   body.append(c);
 }
