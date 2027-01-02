@@ -136,18 +136,20 @@
     function need(id){ var s=states(id); return { rf1:!done(s[3]), rf2:!done(s[2]), app:!done(s[1]) }; }
     /* the words of the message; the links are added separately so they always follow the ticks */
     function wording(m,k){ var g=rec(m.id).rg, t=C.today(), c=coord(), p=pending(m.id), n=need(m.id), first='Dear '+m.n+',\n\nYour BNI Membership Renewal Is Due On '+fd(g.due)+'.', sign='\n\nRegards,\n'+(c?c+'\n':'')+'Renewal Coordinator';
+      var paid=done(String(g.s).split('|')[0]); /* Cheque/NEFT done: nothing about payment is said */
+      if(k==='fee'&&paid) return first+'\n\nWe Have Received Your Renewal Fees. Thank You.'+sign;
       if(k==='fee') return first+'\n\nRenewal Fees (W.E.F. 1 April 2026)\n'+feeLines(m.id)+(t>=g.lf?'':'\n\nA Late Fee Of '+rs(LATE)+' Applies From '+fd(g.lf)+'.')+sign;
       if(k==='form') return first+(n.rf1||n.rf2||n.app?'\n\nPlease Fill The Forms Given Below.'+(t<=g.docs?'\n\nPlease Do This Before '+fd(g.docs)+'.':''):'\n\nWe Have All Your Forms. Thank You.')+sign;
       if(!p.length) return first+'\n\nEverything Is Complete. Thank You.'+sign;
-      var when=t>g.last?'The Deadline Of '+fd(g.last)+' Has Passed. Please Contact Me Today.':t>=g.lf?'A Late Fee Of '+rs(LATE)+' Now Applies. Last Date To Complete The Renewal Is '+fd(g.last)+'.':'Please Submit The Documents And Fees By '+fd(g.pay)+'. A Late Fee Of '+rs(LATE)+' Applies From '+fd(g.lf)+'.';
-      return first+'\n\nStill Pending:\n'+p.map(function(x,i){ return (i+1)+'. '+x; }).join('\n')+'\n\n'+when+(done(String(g.s).split('|')[0])?'':'\n\nRenewal Fees\n'+feeLines(m.id))+sign; }
+      var when=t>g.last?'The Deadline Of '+fd(g.last)+' Has Passed. Please Contact Me Today.':paid?'Last Date To Complete The Renewal Is '+fd(g.last)+'.':t>=g.lf?'A Late Fee Of '+rs(LATE)+' Now Applies. Last Date To Complete The Renewal Is '+fd(g.last)+'.':'Please Submit The Documents And Fees By '+fd(g.pay)+'. A Late Fee Of '+rs(LATE)+' Applies From '+fd(g.lf)+'.';
+      return first+'\n\nStill Pending:\n'+p.map(function(x,i){ return (i+1)+'. '+x; }).join('\n')+'\n\n'+when+(paid?'':'\n\nRenewal Fees\n'+feeLines(m.id))+sign; }
     function linkText(id,link){ var n=need(id), o=''; if(link&&(n.rf1||n.rf2)) o+='\n\nRenewal Forms 1 And 2 Link:\n'+link; if(n.app) o+='\n\nBNI\u2019s Online Application Form:\n'+APP; return o; }
     function full(id,words,link){ var i=words.lastIndexOf('\n\nRegards'), l=linkText(id,link); return i<0?words+l:words.slice(0,i)+l+words.slice(i); }
     function mine(id,k){ return (((main().msg||{})[id])||{})[k]||null; }
     function mark(id){ return states(id).join('|')+'|'+stage(id)[1]; }
     function again(){ var a=document.activeElement; if(a&&a.blur) a.blur(); C.redraw(); }
     /* the green box: the message, its Edit button, and Save once something has changed */
-    function box(r,m,link){ var id=m.id, k=kind, own=mine(id,k), words=own?own.t:wording(m,k), msg=full(id,words,link);
+    function box(r,m,link){ var id=m.id, k=kind, saved=mine(id,k), own=saved&&String(saved.s).indexOf(states(id).join('|')+'|')===0?saved:null, words=/* an edit made for an older checklist is not used */own?own.t:wording(m,k), msg=full(id,words,link);
       var put=function(v,note){ var o={msg:{}}; o.msg[id]={}; o.msg[id][k]=v; edit=null; var a=document.activeElement; if(a&&a.blur) a.blur(); C.save('main',o,note); };
       var send=function(){ if(!C.ten(m.ph)){ H.waShare(msg); return; } try{ window.open('https://wa.me/'+C.full(m.ph)+'?text='+encodeURIComponent(msg),'_blank','noopener'); }catch(e){} };
       var copy=function(){ try{ navigator.clipboard.writeText(msg).then(function(){ H.toast('Copied'); },function(){ window.prompt('Copy this',msg); }); }catch(e){ window.prompt('Copy this',msg); } };
@@ -161,6 +163,7 @@
         var w=el('div','rg-box'); w.append(el('div','rg-bub',msg),btn('\u270E Edit',function(){ edit={id:id,k:k,t:words}; again(); },'rg-pen')); c.append(w);
         if(own){ add(c,line('\u2713 Your edited message is saved for this member.'),own.s!==mark(id)?el('b','tk-m','Something changed since you saved. The links are updated, but check your wording.'):null,btn('Back To Original Message',function(){ put(null,'Saved'); })); }
       }
+      if(saved&&!own) c.append(line('Your edited message was for the old checklist, so the new message is shown.'));
       var name=C.input(coord(),'text','Renewal Coordinator Name'); name.onchange=function(){ C.save('main',{rcn:name.value.trim()||null},'Saved'); };
       c.append(C.field('Renewal Coordinator Name',name));
       if(!(edit&&edit.id===id&&edit.k===k)) add(c,btn('Send On WhatsApp',send,'primary'),btn('Copy Message',copy));
@@ -174,7 +177,7 @@
     /* made (or brought up to date) when the member's screen opens, so it is ready at the tap */
     function linkFor(m){ var g=rec(m.id).rg; if(H.limited||!ready||window.crPreview) return '';
       var t=Object.keys(links).filter(function(k){ var l=links[k]; return l&&l.sid===S.sid&&l.mid===m.id; })[0]||token();
-      var want={sid:S.sid,mid:m.id,n:m.n,ch:C.sheet().n||'',due:g.due,pay:g.pay,fees:feeLines(m.id),need:(function(n){ return ['rf1','rf2','app'].filter(function(x){ return n[x]; }).join(','); })(need(m.id)),defs:H.rfDefs()};
+      var want={sid:S.sid,mid:m.id,n:m.n,ch:C.sheet().n||'',due:g.due,pay:g.pay,fees:done(String(g.s).split('|')[0])?'':feeLines(m.id),need:(function(n){ return ['rf1','rf2','app'].filter(function(x){ return n[x]; }).join(','); })(need(m.id)),defs:H.rfDefs()};
       var old=links[t]; if(!old||Object.keys(want).some(function(k){ return old[k]!==want[k]; })||Date.now()-old.at>150*864e5){ links[t]=Object.assign({},want,{at:Date.now()}); H.put('cr/rfl/'+t,links[t],{}); }
       return BASE+t; }
 
