@@ -3603,7 +3603,7 @@ var CHS=null, chsCard=null;
 function chapterSheets(){
   if(!CHS) CHS=window.ChapterSheets({ me:function(){ return uid; }, list:function(p){ return db.list(p); },
     set:async function(p,v){ try{ await db.doc(p).set(v); return true; }catch(e){ return writeErr(e); } },
-    del:delDoc, cacheGet:ccGet, cacheSet:ccSet, changed:sheetShareSoon, sheetActions:sheetActions, compare:sheetCompare, applyAdd:sheetApplyAdd, applyChange:sheetApplyChange, removeDropped:sheetDropped, contactCopies:sheetCopies, changeContact:sheetChange, addContact:sheetAddNew });
+    del:delDoc, cacheGet:ccGet, cacheSet:ccSet, changed:sheetShareSoon, sheetActions:sheetActions, compare:sheetCompare, applyAdd:sheetApplyAdd, applyChange:sheetApplyChange, removeDropped:sheetDropped, contactCopies:sheetCopies, contactRows:function(){ return groupsLoaded?ctAll(true).map(function(it){ return it[1]; }):null; }, changeContact:sheetChange, addContact:sheetAddNew });
   return CHS;
 }
 /* Chapter Sheet upload and Contacts. Nothing changes until the owner approves. The same 10 digit number: the fields the sheet has
