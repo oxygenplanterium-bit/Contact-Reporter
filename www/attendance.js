@@ -240,7 +240,39 @@ window.Attendance=function(H){
       fi.onchange=async function(){ var f=fi.files&&fi.files[0]; if(!f) return; try{ var o=await prep(f); H.toast('Saving certificate...'); var ok=await H.put('cr/atm/'+S.sid+'/'+key,{n:o.n,t:o.t,d:o.d},{}); if(!ok){ H.toast('Not saved. Check your internet.'); return; } setRec(m.id,'mc',{n:o.n,t:o.t}); H.toast('Certificate attached'); after(); }catch(e){ H.toast(e.message||'Could not attach'); } try{ fi.value=''; }catch(e2){} };
       bx.append(fi,btn('Attach PDF Or Image',function(){ fi.click(); }),el('div','at-lb','You can mark Medical without attaching anything.')); }
     return bx; }
-  function sheetView(r){ var sh=sheet(), ms=members(S.date); S.cts={}; if(own()){ var mi=myIds(); ms=ms.filter(function(m){ return mi[m.id]; }); }
+  /* the sheet's members against the uploaded Chapter Sheet of the same chapter (owner only); nothing changes until Approve */
+  function chsDiff(){ var sh=sheet(); if(!sh||!S.chs) return null; var want=tk(sh.n)[0], doc=null;
+    Object.keys(S.chs).forEach(function(k){ var d=S.chs[k]; if(k.charAt(0)!=='_'&&d&&d.n&&tk(d.n)[0]===want) doc=d; });
+    if(!doc||!(doc.m||[]).length) return null;
+    var plain=function(n){ return String(n||'').toLowerCase().replace(/\s+/g,' ').trim(); }, mem=sh.mem||{}, ids=Object.keys(mem).filter(function(i){ return mem[i]&&mem[i].n; }), used={}, add=[];
+    var rows=doc.m.filter(function(p){ return p&&p.n; });
+    /* phone numbers first, then names, so a shared name never takes another member's card */
+    var left=rows.filter(function(p){ var k=pkey(p.p), id=k&&ids.filter(function(i){ return !used[i]&&pkey(mem[i].ph)===k; })[0]; if(id) used[id]=1; return !id; });
+    left.forEach(function(p){ var id=ids.filter(function(i){ return !used[i]&&plain(mem[i].n)===plain(p.n); })[0]; if(id) used[id]=1; else add.push(p); });
+    return {name:doc.n,total:rows.length,now:ids.length,add:add,drop:ids.filter(function(i){ return !used[i]; }).map(function(i){ return {id:i,n:mem[i].n}; })}; }
+  async function chsApply(kind,d){ if(S.chsBusy) return; S.chsBusy=true; var sid=S.sid, sh=sheet(), mem={}, pool={}, made=[], n=0;
+    Object.keys(sh.mem||{}).forEach(function(i){ if(sh.mem[i]&&sh.mem[i].o>n) n=sh.mem[i].o; });
+    if(kind==='add') d.add.forEach(function(p){ var k=pkey(p.p), c=k&&H.contacts().filter(function(c){ return pkey(c.ph)===k; })[0], id=c&&!(sh.mem||{})[c.id]&&!mem[c.id]?c.id:newId(); mem[id]={n:p.n,ph:p.p||'',o:++n}; made.push(id); });
+    else d.drop.forEach(function(x){ mem[x.id]=null; pool[x.id]=null; });
+    var ok=await H.put('cr/att/'+sid,{mem:mem,pool:pool},{});
+    if(ok){ S.sheets[sid]=dm(S.sheets[sid],{mem:mem,pool:pool});
+      /* meetings already saved from today onward follow the new list; past meetings stay as they were */
+      var dates=Object.keys(S.weeks).filter(function(x){ return x>=today()&&S.weeks[x]&&S.weeks[x].ord; });
+      for(var i=0;i<dates.length;i++){ var wk=S.weeks[dates[i]], pt={sv:Date.now(),by:H.name()};
+        if(kind==='add'){ var top=0; Object.keys(wk.ord).forEach(function(z){ if(wk.ord[z]>top) top=wk.ord[z]; }); pt.ord={}; pt.nm={}; made.forEach(function(id){ pt.ord[id]=++top; pt.nm[id]=mem[id].n; }); }
+        else { pt.rm={}; d.drop.forEach(function(x){ pt.rm[x.id]=true; }); }
+        if(await H.put('cr/atw/'+sid+'/'+dates[i],pt,{})) S.weeks[dates[i]]=dm(wk,pt); else ok=false; } }
+    S.chsBusy=false; S.chsOpen=''; H.toast(ok?'Attendance list updated':'Not saved. Check your internet.'); draw(); }
+  function chsBox(r){ if(!H.isOwner()) return;
+    if(!S.chs){ if(!S.chsAsked){ S.chsAsked=1; H.list('cr/chsheet/').then(function(m){ S.chs=m||{}; draw(); },function(){ S.chsAsked=0; }); } return; }
+    var d=chsDiff(); if(!d||(!d.add.length&&!d.drop.length)) return;
+    var c=el('div','at-c'); c.style.marginBottom='10px'; c.append(el('b','','Chapter Sheet Has Changes'),el('div','at-lb','Attendance list: '+d.now+' members. Chapter Sheet '+d.name+': '+d.total+' members.'));
+    [['add',d.add,'New Members To Be Added','Approve And Add'],['drop',d.drop,'Dropped Members To Be Removed','Approve And Remove']].forEach(function(x){ if(!x[1].length) return;
+      var open=S.chsOpen===x[0], h=btn('('+x[1].length+') '+x[2]+(open?' \u25B2':' \u25BC'),function(){ S.chsOpen=open?'':x[0]; draw(); }); h.style.cssText+=';width:100%;min-height:44px;margin-top:8px'; h.setAttribute('aria-expanded',String(open)); c.append(h);
+      if(open){ x[1].forEach(function(p,i){ var l=el('div','',(i+1)+'. '+p.n); l.style.cssText='padding:7px 2px;border-top:1px solid var(--line,#ddd)'; c.append(l); });
+        var a=btn(x[3],function(){ chsApply(x[0],d); },'primary'); a.style.cssText+=';width:100%;min-height:44px;margin-top:8px'; c.append(a); } });
+    c.append(el('div','at-lb','Attendance already marked for past meetings is kept.')); r.append(c); }
+  function sheetView(r){ chsBox(r); var sh=sheet(), ms=members(S.date); S.cts={}; if(own()){ var mi=myIds(); ms=ms.filter(function(m){ return mi[m.id]; }); }
     var B=baseCounts(), dr=el('div','at-c'); var pb=el('div','at-t'); pb.style.cssText='grid-template-columns:repeat(3,minmax(0,1fr));margin-bottom:10px'; PER.forEach(function(x){ var b=el('button','btn small',x[1]); b.type='button'; b.setAttribute('aria-pressed',per()===x[0]); b.onclick=function(){ S.per=x[0]; draw(); }; pb.append(b); }); dr.append(pb);
     var l=el('label'); l.style.cssText='display:flex;flex-direction:column;gap:4px;font-size:.82rem;text-align:center'; l.append(el('span','','Meeting Date')); var di=el('input','at-in at-dt'); di.type='date'; di.value=S.date;
     di.onchange=function(){ if(!di.value) return; S.date=di.value; draw(); }; l.append(di); dr.append(l); var fd=el('div','at-lb',fdate(S.date)); fd.style.textAlign='center'; dr.append(fd);
