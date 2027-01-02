@@ -203,8 +203,7 @@
     }
 
     /* push notifications for the Regional List: off until switched on, so the list can be tried safely */
-    var pushKey=function(){ return 'crAt|meslist|push|'+H.uid(); };
-    function pushOn(){ try{ return localStorage.getItem(pushKey())==='1'; }catch(e){ return false; } }
+        function pushOn(){ return H.pnLinks().on===true; }
     var about=false, WHO={sid:'',at:0,on:null,busy:false,old:false};
     function phones(){ return queue().filter(ready).map(function(x){ return ten(x.ph); }); }
     async function who(){
@@ -225,11 +224,10 @@
       var name=el('b','','Push Notifications'); name.style.cssText='flex:1;color:#F4EBD0';
       var look='width:auto;margin:0;min-height:40px;border-radius:999px;border:2px solid #F4EBD0;font-weight:800;';
       var i=btn('i',function(){ about=!about; C.redraw(); }); i.setAttribute('aria-label','About this switch'); i.style.cssText=look+'min-width:40px;padding:0;background:transparent;color:#F4EBD0';
-      var t=btn(on?'ON':'OFF',function(){ if(C.preview()) return H.toast('View only'); try{ localStorage.setItem(pushKey(),on?'0':'1'); }catch(e){ H.toast('This phone is out of space'); } C.redraw(); }); t.setAttribute('role','switch'); t.setAttribute('aria-checked',on); t.setAttribute('aria-label','Push Notifications'); t.style.cssText=look+'min-width:76px;padding:0 12px;background:'+(on?'#F4EBD0':'transparent')+';color:'+(on?'#1F4D36':'#F4EBD0');
-      r.append(name,i,t);
+r.append(name,i,el('b','',on?'ON':'OFF'));
       var s=el('div','',on?'App users get the message automatically.':'Testing: no Regional List push goes to anyone.'); s.style.cssText='margin-top:8px;font-size:.85rem';
       c.append(r,s);
-      if(about){ var m=el('div','','OFF: upload and check the list safely. ON: members and coordinators who have the app with notifications on get a push. Everyone else stays on your WhatsApp list.'); m.style.cssText='margin-top:6px;font-size:.8rem'; c.append(m); }
+      if(about){ var m=el('div','','Switched in Settings \u2192 Push Notifications (Free Time Link Sent). OFF: upload and check the list safely. ON: members and coordinators who have the app with notifications on get a push. Everyone else stays on your WhatsApp list.'); m.style.cssText='margin-top:6px;font-size:.8rem'; c.append(m); }
       return c; }
     function linksOf(x){ return needed(x).filter(function(n){ return FL[n.k]; }).map(function(n){ return {label:x.coord?'Free Time Link For '+n.q.m.n:'Open My Free Time Link',url:FL[n.k]}; }); }
     async function notify(){
@@ -237,7 +235,7 @@
       var items=queue().filter(ready).map(function(x){ return {ph:ten(x.ph),title:x.coord?'MES: Members To Interview':'MES: Meeting Appointment',body:whole(x),short:'Hi '+x.who+', '+(x.coord?'your member list is ready.':'your meeting is being scheduled.')+' Tap to open.',links:linksOf(x)}; });
       if(!items.length) return;
       var mine=L; mine.note='Sending app notifications...'; keep(); C.redraw();
-      try{ var r=await H.fn({action:'list',sid:mine.sid,items:items}); mine.got=mine.got||{}; ((r&&r.got)||[]).forEach(function(p){ mine.got[p]=1; });
+      try{ var r=await H.fn({action:'list',kind:'links',sid:mine.sid,items:items}); mine.got=mine.got||{}; ((r&&r.got)||[]).forEach(function(p){ mine.got[p]=1; });
         mine.note='App notifications sent to '+((r&&r.people)||0)+' of '+items.length+'. Others do not have the app or notifications on.'; mine.noteOk=true; }
       catch(e){ mine.note='App notifications did not go. The notification function in Supabase may need its update.'; mine.noteOk=false; }
       if(L===mine){ keep(); C.redraw(); }

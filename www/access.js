@@ -262,6 +262,108 @@ window.AccessScreen=function(H){
     return body;
   }
 
+  /* Push Notifications: who gets each one. Kept in settings.pn = { kind:{ on, to:{login:true} } } */
+  var PNK=[['signup','New User Sign-up','New User Sign-up','Ravi Kumar (90000 00015) has signed up and is waiting for approval.','Launch Reporter'],
+    ['daily','Daily Reminder - 9:00 AM','Good Morning','You have 12 contacts to call and 3 follow-ups today.','Launch Reporter',''],
+    ['claim','Payment Claim Received','Payment Claim','Ravi Kumar has sent a payment claim.','Launch Reporter',''],
+    ['follow','Follow-Up Due Today','Follow-Ups Due Today','You have 3 follow-ups to call today.','Launch Reporter'],
+    ['attmiss','Attendance Not Marked','Attendance Not Marked','This week\u2019s meeting attendance is not marked yet.','Attendance Tracker'],
+    ['askgive','New Asks And Gives','New Ask','Meena Hegde is looking for a printing vendor.','Attendance Tracker',''],
+    ['absent','Absent, With Total Absents (To The Member)','You Were Marked Absent','You were absent on 2 Jan. Total absents in the last 6 months: 3.','Attendance Tracker'],
+    ['free1','Free Time Form Received','Free Time Received','Neha Joshi (Member) has sent free times for the meeting with Anil Kulkarni.','Meeting Enrollment System'],
+    ['free2','Free Times Received From Both','Both Have Sent Free Times','Neha Joshi and Anil Kulkarni have both sent free times. Open to fix the meeting.','Meeting Enrollment System'],
+    ['forms','RR / RM Form Received','RM-2 Form Received','Meena Hegde (Member) filled the RM-2 form with Rahul Naik.','Meeting Enrollment System'],
+    ['fixed','Appointment Fixed','Appointment Fixed','Neha Joshi with Anil Kulkarni on Mon, 4 Jan, 11 AM.','Meeting Enrollment System',''],
+    ['slots','New Time Slots Needed','MES: New Time Slots Needed','Your time slots did not match. Please submit the form once more.','Meeting Enrollment System',''],
+    ['links','Free Time Link Sent (Regional List)','Your Free Time Link','Open the link and pick your free times.','Meeting Enrollment System',''],
+    ['meetrem','Meeting Reminder (1 Day And 1 Hour Before)','Meeting In 1 Hour','Neha Joshi with Anil Kulkarni at 11 AM today.','Meeting Enrollment System'],
+    ['rendue','Renewal Due In 30 And 7 Days','Renewal Due In 7 Days','Vinod Rao (Grandeur) is due for renewal in 7 days.','Renewal Tracker'],
+    ['renform','Renewal Form Received','Renewal Form Received','Vinod Rao has submitted the renewal form.','Renewal Tracker']];
+  /* opt-out kinds keep who gets them today: everyone, until unticked. 'daily' is stored where the 9:00 AM sender already reads it (settings.rem). */
+  var PNOUT={daily:1,fixed:1,slots:1,links:1};
+  function pnDraft(){ if(S.pn) return S.pn; var s=H.pn()||{}, o={};
+    PNK.forEach(function(k){ var id=k[0], v=(id==='daily'?H.rem():s[id])||{}, inv=!!PNOUT[id], map=Object.assign({},(inv?v.off:v.to)||{});
+      if(!inv&&!v.to&&id!=='absent') map[H.me()]=true;
+      o[id]={on:id==='links'?v.on===true:v.on!==false,map:map,inv:inv}; });
+    return o; }
+  function pnIs(v,u){ return v.inv?!v.map[u]:!!v.map[u]; }
+  function pnPut(v,u,val){ if(!!val!==v.inv) v.map[u]=true; else delete v.map[u]; }
+  function pnGroups(id){ var g=[['me','Me (Owner)',[{login:H.me(),n:'Owner (You)'}],'Owner'],['su','SuperUsers',D.su,'SuperUser'],['cp','Captains',D.cp,'Captain'],['us','Users',D.us,'User'],['co','Coordinators',D.coords.filter(function(x){ return x.login; }),'Coordinator']]; if(id!=='daily') g.push(['mb','Chapter Members',S.pnM||[],'Member']); return g; }
+  function pnChange(fn){ var r=pnDraft(); fn(r); S.pn=r; S.pnNote='Not saved yet.'; drawPn(); }
+  async function pnSave(){
+    if(S.busy) return; var r=pnDraft(), old=H.pn()||{}, patch={}, rem=null;
+    PNK.forEach(function(k){ var id=k[0], v=r[id], key=v.inv?'off':'to', was=((id==='daily'?H.rem():old[id])||{})[key]||{}, m={};
+      Object.keys(was).forEach(function(u){ if(!v.map[u]) m[u]=null; }); Object.keys(v.map).forEach(function(u){ if(v.map[u]) m[u]=true; });
+      var e={on:v.on}; e[key]=m; if(id==='daily') rem=e; else patch[id]=e; });
+    S.busy=true; var ok=false; try{ ok=await H.savePn(patch)&&await H.saveRem(rem); }catch(e){} S.busy=false;
+    if(ok){ S.pn=null; S.pnNote='Saved.'; } else S.pnNote='Not saved. Check your internet.'; drawPn();
+  }
+  function pnCard(){
+    var r=pnDraft(), ink='color:var(--ink,#111);', body=el('div','display:flex;flex-direction:column;gap:12px');
+    body.append(el('b','font-size:13px;'+ink,'Choose who receives which notification'));
+    if(!S.pnM){ S.pnM=[]; H.pnMembers().then(function(m){ S.pnM=m; drawPn(); }); }
+    var tabs=el('div','display:grid;grid-template-columns:1fr 1fr;gap:8px');
+    [['k','By Notification'],['p','By Person']].forEach(function(t){ var on=(S.pnTab||'k')===t[0]; var b=button(t[1],'min-height:46px;margin:0;border-radius:12px;border:2px solid #1F4D36;font:800 14px system-ui,sans-serif;background:'+(on?'#1F4D36':'#ffffff')+';color:'+(on?'#F4EBD0':'#1F4D36'),function(){ S.pnTab=t[0]; drawPn(); }); b.setAttribute('aria-pressed',String(on)); tabs.append(b); });
+    body.append(tabs);
+    if((S.pnTab||'k')==='p') pnPeople(body,r,ink); else {
+    var app='';
+    PNK.forEach(function(k){
+      if(k[4]!==app){ app=k[4]; body.append(el('b','font-size:14px;margin-top:4px;'+ink,app)); }
+      var id=k[0], v=r[id], o=S.pnOpen===id, seen={}; pnGroups(id).forEach(function(g){ g[2].forEach(function(x){ if(pnIs(v,x.login)) seen[x.login]=1; }); }); var n=Object.keys(seen).length;
+      var wrap=el('div','border:2px solid #1F4D36;border-radius:12px;overflow:hidden'), h=button('','width:100%;min-height:52px;margin:0;display:flex;align-items:center;gap:8px;text-align:left;border:0;border-radius:0;padding:8px 12px;background:#1F4D36;color:#F4EBD0;font:800 14px system-ui,sans-serif',function(){ S.pnOpen=o?'':id; drawPn(); });
+      var tt=el('span','flex:1;min-width:0;color:#F4EBD0',k[1]); if(k[5]) tt.append(el('span','display:block;font-size:11px;font-weight:600;color:#F4EBD0;opacity:.85',k[5])); h.append(tt,el('span','font-size:12px;color:#F4EBD0;white-space:nowrap',v.on?n+' ticked':'Off'),el('span','color:#F4EBD0',o?'\u25b2':'\u25bc')); h.setAttribute('aria-expanded',String(o)); wrap.append(h);
+      if(o){
+        var inner=el('div','padding:10px;display:flex;flex-direction:column;gap:10px'), top=el('div','display:flex;align-items:center;justify-content:space-between;gap:8px');
+        var sw=button(v.on?'On':'Off','flex:none;min-width:80px;min-height:42px;margin:0;border-radius:21px;border:2px solid #1F4D36;font:800 14px system-ui,sans-serif;background:'+(v.on?'#1F4D36':'#ffffff')+';color:'+(v.on?'#F4EBD0':'#1F4D36'),function(){ pnChange(function(x){ x[id].on=!x[id].on; }); });
+        sw.setAttribute('aria-pressed',String(v.on)); top.append(el('b','font-size:13px;'+ink,'Send This Notification'),sw); inner.append(top);
+        var sample=el('div','border-radius:12px;padding:10px 12px;background:#E9F0EB;color:#12301F;font-size:13px;line-height:1.35');
+        sample.append(el('div','font-weight:800',k[2]),el('div','',k[3])); inner.append(el('div','font-size:12px;font-weight:800;'+ink,'How it looks on the phone'),sample);
+        if(v.on) pnGroups(id).forEach(function(g){
+          var list=g[2], on=list.filter(function(x){ return pnIs(v,x.login); }).length, key='pn:'+id+':'+g[0], go=!!S.sec[key];
+          var gw=el('div','border:1px solid #1F4D36;border-radius:10px;overflow:hidden'), gh=button('','width:100%;min-height:44px;margin:0;display:flex;align-items:center;gap:8px;text-align:left;border:0;border-radius:0;padding:8px 12px;background:transparent;'+ink+'font:800 13px system-ui,sans-serif',function(){ S.sec[key]=!go; drawPn(); });
+          gh.append(el('span','flex:1',g[1]),el('span','font-size:12px',on+' of '+list.length),el('span','',go?'\u25b2':'\u25bc')); gh.setAttribute('aria-expanded',String(go)); gw.append(gh);
+          if(go){ var gi=el('div','padding:0 10px 4px;display:flex;flex-direction:column');
+            var line=function(label,checked,fn){ var l=el('label','display:flex;flex-direction:row;align-items:center;gap:10px;min-height:44px;margin:0;border-top:1px solid var(--line,#ccc);'+ink+'font-size:13px;font-weight:700'); l.append(box(checked,true,label,fn),el('span','flex:1;min-width:0',label)); gi.append(l); };
+            var set=function(ids,val){ pnChange(function(x){ ids.forEach(function(i){ pnPut(x[id],i,val); }); }); };
+            if(list.length>1) line('Select All',on===list.length,function(val){ set(list.map(function(x){ return x.login; }),val); });
+            list.forEach(function(x){ line(x.n,pnIs(v,x.login),function(val){ set([x.login],val); }); });
+            if(!list.length) gi.append(el('div','font-size:12px;padding:8px 0;'+ink,'No one here yet.'));
+            gw.append(gi); }
+          inner.append(gw);
+        });
+        wrap.append(inner);
+      }
+      body.append(wrap);
+    });
+    }
+    body.append(el('div','font-size:12px;opacity:.75;'+ink,'A phone gets it only if notifications are allowed on it.'),button('Save','width:100%;min-height:46px;margin:0;border-radius:12px;border:2px solid #1F4D36;background:#1F4D36;color:#F4EBD0;font:800 15px system-ui,sans-serif',pnSave));
+    var note=el('div','font-size:12px;font-weight:800;text-align:center;'+ink,S.pnNote||''); note.setAttribute('aria-live','polite'); body.append(note);
+    return body;
+  }
+  function pnPeople(body,r,ink){
+    var seen={}, list=[];
+    pnGroups('').forEach(function(g){ g[2].forEach(function(x){ if(!seen[x.login]){ seen[x.login]=1; list.push({id:x.login,n:x.n,role:g[3]}); } }); });
+    var find=el('input','width:100%;min-height:44px;margin:0;box-sizing:border-box'); find.type='search'; find.placeholder='Search A Name'; find.setAttribute('aria-label','Search a name'); find.value=S.pnQ||''; body.append(find);
+    var rows=[];
+    list.forEach(function(x){
+      var has=function(k){ return !(k[0]==='daily'&&x.role==='Member')&&pnIs(r[k[0]],x.id); }, mine=PNK.filter(function(k){ return !(k[0]==='daily'&&x.role==='Member'); }), ids=mine.filter(has).length, o=S.pnWho===x.id;
+      var wrap=el('div','border:2px solid #1F4D36;border-radius:12px;overflow:hidden'), h=button('','width:100%;min-height:52px;margin:0;display:flex;align-items:center;gap:8px;text-align:left;border:0;border-radius:0;padding:8px 12px;background:#1F4D36;color:#F4EBD0;font:800 14px system-ui,sans-serif',function(){ S.pnWho=o?'':x.id; drawPn(); });
+      var nm=el('span','flex:1;min-width:0;color:#F4EBD0',x.n); nm.append(el('span','display:block;font-size:11px;font-weight:600;color:#F4EBD0',x.role));
+      h.append(nm,el('span','font-size:12px;color:#F4EBD0;white-space:nowrap',ids+' of '+mine.length),el('span','color:#F4EBD0',o?'\u25b2':'\u25bc')); h.setAttribute('aria-expanded',String(o)); wrap.append(h);
+      if(o){ var inner=el('div','padding:0 10px 6px;display:flex;flex-direction:column'), app='';
+        var line=function(label,checked,fn){ var l=el('label','display:flex;flex-direction:row;align-items:center;gap:10px;min-height:44px;margin:0;border-top:1px solid var(--line,#ccc);'+ink+'font-size:13px;font-weight:700'); l.append(box(checked,true,label,fn),el('span','flex:1;min-width:0',label)); inner.append(l); };
+        var set=function(ks,val){ pnChange(function(d){ ks.forEach(function(k){ pnPut(d[k[0]],x.id,val); }); }); };
+        line('Select All',ids===mine.length,function(val){ set(mine,val); });
+        mine.forEach(function(k){ if(k[4]!==app){ app=k[4]; inner.append(el('b','font-size:13px;padding-top:10px;'+ink,app)); } line(k[1],has(k),function(val){ set([k],val); }); });
+        wrap.append(inner); }
+      rows.push([wrap,x.n.toLowerCase()]); body.append(wrap);
+    });
+    var filter=function(){ var t=(S.pnQ||'').trim().toLowerCase(); rows.forEach(function(w){ w[0].style.display=w[1].indexOf(t)>=0?'':'none'; }); };
+    find.addEventListener('input',function(){ S.pnQ=find.value; filter(); }); filter();
+  }
+  var pnRoot=null;
+  function drawPn(){ if(!pnRoot) return; D=data(); pnRoot.replaceChildren(pnCard()); }
+
   /* the Daily Reminder sits in its own Settings card */
   function drawRem(){ if(!remRoot) return; D=data(); var c=remCard(), old=remRoot.firstChild; if(!old||old.outerHTML!==c.outerHTML) remRoot.replaceChildren(c); }
   function draw(){
@@ -282,5 +384,5 @@ window.AccessScreen=function(H){
     /* swap in one step and only when something differs, so the page never shrinks and the scroll stays put */
     var old=root.firstChild, was=old&&old.querySelector('[data-list]'), top0=was?was.scrollTop:0, at={}; if(old) old.querySelectorAll('[data-plist]').forEach(function(x){ at[x.getAttribute('data-plist')]=x.scrollTop; }); if(!old||old.outerHTML!==wrap.outerHTML){ root.replaceChildren(wrap); var is=wrap.querySelector('[data-list]'); if(is) is.scrollTop=top0; wrap.querySelectorAll('[data-plist]').forEach(function(x){ x.scrollTop=at[x.getAttribute('data-plist')]||0; }); }
   }
-  return { mount:function(r){ root=r; draw(); }, mountRem:function(r){ remRoot=r; drawRem(); }, refresh:draw };
+  return { mount:function(r){ root=r; draw(); }, mountRem:function(r){ remRoot=r; drawRem(); }, mountPn:function(r){ pnRoot=r; drawPn(); }, refresh:draw };
 };

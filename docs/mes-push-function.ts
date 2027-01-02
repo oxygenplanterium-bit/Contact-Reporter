@@ -35,6 +35,20 @@ async function fcmToken(sa: any) {
   return (await r.json()).access_token as string;
 }
 
+/* Settings -> Push Notifications: Appointment Fixed, New Time Slots Needed and Free Time Link go to everyone except the unticked */
+async function wanted(kind: string, ids: string[]) {
+  const v = ((await doc('cr/settings'))?.pn || {})[kind] || {}, off = v.off || {};
+  if (kind !== 'links' && v.on === false) return [];
+  const out: string[] = [];
+  for (const id of ids) { const ph = ten((await doc('cr/users/' + id))?.ph); if (!off[id] && !off['p' + ph]) out.push(id); }
+  return out;
+}
+/* kept for the bell in the app */
+async function note(id: string, item: Record<string, unknown>) {
+  const old = await doc('cr/pushin/' + id);
+  await db.from('docs').upsert({ path: 'cr/pushin/' + id, data: { list: [{ at: Date.now(), ...item }, ...((old && old.list) || [])].slice(0, 30) }, updated_at: new Date().toISOString() });
+}
+
 async function send(userIds: string[], title: string, body: string) {
   if (!userIds.length) return 0;
   const { data: subs } = await db.from('push_subs').select('endpoint,kind,sub').in('user_id', userIds);
@@ -105,15 +119,12 @@ Deno.serve(async (req) => {
       for (const it of (Array.isArray(b.items) ? b.items : []).slice(0, 120)) {
         const ph = ten(it && it.ph);
         if (ph.length !== 10) continue;
-        const ids = (users || []).filter((u: any) => ten(u.data && u.data.ph) === ph && u.data.st === 'ok').map((u: any) => u.path.split('/')[2]);
+        const kind = b.kind === 'slots' || b.kind === 'links' ? b.kind : /New Time Slots/.test(String(it.title)) ? 'slots' : 'links';
+        const ids = await wanted(kind, (users || []).filter((u: any) => ten(u.data && u.data.ph) === ph && u.data.st === 'ok').map((u: any) => u.path.split('/')[2]));
         const title = String(it.title || 'MES').slice(0, 80);
         /* keep the full message, with this app's own links only, so a tap on the notification can show it */
         const links = (Array.isArray(it.links) ? it.links : []).slice(0, 30).filter((l: any) => l && String(l.url || '').startsWith(APP)).map((l: any) => ({ label: String(l.label || 'Open Link').slice(0, 80), url: String(l.url).slice(0, 500) }));
-        for (const id of ids) {
-          const old = await doc('cr/pushin/' + id);
-          const list = [{ at: Date.now(), title, body: String(it.body || '').slice(0, 6000), links }, ...((old && old.list) || [])].slice(0, 5);
-          await db.from('docs').upsert({ path: 'cr/pushin/' + id, data: { list }, updated_at: new Date().toISOString() });
-        }
+        for (const id of ids) await note(id, { title, body: String(it.body || '').slice(0, 6000), links });
         const n = await send(ids, title, String(it.short || it.body || '').slice(0, 1500));
         if (n) { people++; sent += Number(n) || 0; got.push(ph); }
       }
@@ -133,7 +144,9 @@ Deno.serve(async (req) => {
       if (cfg.mc) ids.add(cfg.mc);
       const [d, t] = String(q.slot).split('|'), h = Number(String(t).slice(0, 2));
       const when = new Date(d + 'T00:00:00Z').toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' }) + ', ' + (h % 12 || 12) + String(t).slice(2) + (h < 12 ? ' AM' : ' PM');
-      return reply({ sent: await send([...ids], 'Appointment Fixed', q.m.n + ' with ' + q.c.n + ' on ' + when) });
+      const to = await wanted('fixed', [...ids]), text = q.m.n + ' with ' + q.c.n + ' on ' + when;
+      for (const id of to) await note(id, { title: 'Appointment Fixed', body: text, links: [], q: true });
+      return reply({ sent: await send(to, 'Appointment Fixed', text) });
     }
     return reply({ error: 'Unknown action' }, 400);
   } catch (_e) {
