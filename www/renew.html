@@ -47,7 +47,8 @@ rpc('rf_link_get',{p_token:t}).then(function(d){
       window.RRForms.open(f.id,h); }; box.append(b); });
   send.onclick=function(){ send.disabled=true; push().then(function(){ hint.textContent='Submitted. Thank you.'; send.textContent='\u2713 Submitted'; },function(e){ send.disabled=false; fail(e); }); };
   if(asks('app')){ var a=el('a','a','BNI\u2019s Online Application Form \u2197'); a.href=BNI; a.target='_blank'; a.rel='noopener'; var lab=el('label','t'); lab.append(tick,el('span','','I Have Submitted BNI\u2019s Online Application Form')); tick.onchange=function(){ try{ localStorage.setItem(key,tick.checked?'1':''); }catch(e){} refresh(); }; box.append(a,lab); }
-  if(need.join('')){ m.append(fees,box,send,hint); refresh(); } else m.append(fees,box);
+  if(need.join('')){ m.append(box,send,hint); refresh(); } else m.append(box);
+  if(d.fees) m.insertBefore(fees,box);
 },function(){ say('Could not open. Check your internet and try again.'); });
 </script>
 </body></html>
