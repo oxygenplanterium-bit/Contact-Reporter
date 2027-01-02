@@ -189,6 +189,15 @@ window.ChapterSheets=function(H){
       if(!await save(ks[i],{n:cur.n,m:cur.m.filter(function(m){ return !by[ks[i]].some(function(x){ return sameMember(m,x); }); })})) return false; }
     review.dropped=review.dropped.filter(function(x){ return items.indexOf(x)<0; }); revKeep(); return true;
   }
+  var leftPick={}, leftBusy=false;
+  function leftKey(p){ return [p.ch,p.n,p.p,p.at].join('|'); }
+  /* contacts are saved first; a name leaves the dropped list only after that */
+  async function addBack(rows){
+    if(leftBusy||!rows.length) return; leftBusy=true; drawLeft(); var r=false;
+    try{ r=await H.restoreContacts(rows); if(r&&!await saveLeft(left.filter(function(o){ return !rows.some(function(x){ return leftKey(x)===leftKey(o); }); }))) r=false; }catch(e){ r=false; }
+    leftBusy=false; if(r) leftPick={};
+    say(r?r.added+' added back to Contacts.'+(r.had?' '+r.had+' already there.':''):'Not saved. Check the internet and try again.',!r); draw();
+  }
   function drawLeft(){
     leftBox.textContent='';
     var h=button('b dk',(leftOpen?'\u25BC ':'\u25B6 ')+'Dropped Members ('+left.length+')'); h.setAttribute('aria-expanded',leftOpen);
@@ -196,9 +205,16 @@ window.ChapterSheets=function(H){
     if(!leftOpen) return;
     if(!left.length){ leftBox.append(el('div','msg','No dropped members yet.')); return; }
     var b=el('div','tray'); b.style.borderRadius='11px';
-    memberList(b,'dropped','Dropped',left.slice().sort(function(a,z){ return a.n.localeCompare(z.n); }),function(p){
-      return [['Name',p.n],['Phone Number',p.p],['BNI Chapter',p.ch],['Category In BNI',p.cat],['Place',p.pl||(p.ch?placeOf(p.ch):'')],['Tags',p.tg||p.ch],['Note',p.note]].concat(p.x||[],[['Dropped On',new Date(p.at).toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'})]]); });
-    leftBox.append(b);
+    var rows=left.slice().sort(function(a,z){ return a.n.localeCompare(z.n); }), go=button('b dk',''), all=button('b',''), boxes=[];
+    var chosen=function(){ return rows.filter(function(x){ return leftPick[leftKey(x)]; }); };
+    var count=function(){ var n=chosen().length; go.textContent=leftBusy?'Adding...':'Add Selected To Contacts ('+n+')'; go.disabled=leftBusy||!n; all.textContent=n===rows.length?'Clear All':'Select All'; };
+    all.addEventListener('click',function(){ var on=chosen().length!==rows.length; rows.forEach(function(x){ leftPick[leftKey(x)]=on; }); boxes.forEach(function(x){ x.checked=on; }); count(); });
+    go.addEventListener('click',function(){ var l=chosen(); if(l.length&&confirm('Add '+l.length+' back to Contacts?')) addBack(l); });
+    leftBox.append(all);
+    memberList(b,'dropped','Dropped',rows,function(p){
+      return [['Name',p.n],['Phone Number',p.p],['BNI Chapter',p.ch],['Category In BNI',p.cat],['Place',p.pl||(p.ch?placeOf(p.ch):'')],['Tags',p.tg||p.ch],['Note',p.note]].concat(p.x||[],[['Dropped On',new Date(p.at).toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'})]]); },null,function(p){ var t=el('input'); t.type='checkbox'; t.checked=!!leftPick[leftKey(p)]; t.setAttribute('aria-label','Add back '+p.n); t.style.cssText='width:24px!important;height:24px;min-height:0;flex:0 0 24px;margin:0;-webkit-appearance:checkbox;appearance:auto';
+        t.addEventListener('change',function(){ leftPick[leftKey(p)]=t.checked; count(); }); boxes.push(t); return t; });
+    count(); leftBox.append(b,go);
   }
   /* one button for each kind of difference; tapping it opens the list with ticks and an Approve button */
   function section(id,label,rows,ticked,approve,todo){
@@ -400,7 +416,7 @@ window.ChapterSheets=function(H){
     b.append(del); return b;
   }
   /* search box, expand toggle and one card per member; used by Chapter Sheets and Distributed Sheets */
-  function memberList(b,key,label,members,fieldsOf,actionOf){
+  function memberList(b,key,label,members,fieldsOf,actionOf,tickOf){
     var sr=el('input'); sr.type='search'; sr.placeholder='Search In '+label; sr.setAttribute('aria-label','Search in '+label); sr.value=query[key]||''; b.append(sr);
     var all=button('all'), lab=el('span'), sw=el('span','tg'); all.setAttribute('role','switch'); sw.append(el('i')); all.append(lab,sw); b.append(all);
     var cards=[], shutK=shut[key]=shut[key]||{};
@@ -408,7 +424,8 @@ window.ChapterSheets=function(H){
     function sync(){ var on=members.every(function(p){ return !shutK[id(p)]; }); all.setAttribute('aria-checked',on); lab.textContent=on?'All Cards Expanded':'Expand All Cards'; }
     all.addEventListener('click',function(){ var close=all.getAttribute('aria-checked')==='true'; members.forEach(function(p){ shutK[id(p)]=close; }); cards.forEach(function(x){ x.paint(); }); sync(); });
     members.forEach(function(p,ix){
-      var m=el('div','mem'), t=button('mt'), det=el('div','md'), ar=el('span'); t.append(el('span','no',ix+1),el('span','mn',p.n),ar); m.append(t,det);
+      var m=el('div','mem'), t=button('mt'), det=el('div','md'), ar=el('span'); t.append(el('span','no',ix+1),el('span','mn',p.n),ar);
+      if(tickOf){ var top=el('div'); top.style.cssText='display:flex;align-items:center;gap:8px;padding-left:12px'; t.style.flex='1'; t.style.minWidth='0'; top.append(tickOf(p),t); m.append(top,det); } else m.append(t,det);
       var fields=fieldsOf(p);
       fields.forEach(function(f){ var d=el('div','f'); d.append(el('span',null,f[0]),el('span',null,f[1]||'—')); det.append(d); });
       if(actionOf) det.append(actionOf(p));

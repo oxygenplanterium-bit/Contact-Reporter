@@ -3603,7 +3603,7 @@ var CHS=null, chsCard=null;
 function chapterSheets(){
   if(!CHS) CHS=window.ChapterSheets({ me:function(){ return uid; }, list:function(p){ return db.list(p); },
     set:async function(p,v){ try{ await db.doc(p).set(v); return true; }catch(e){ return writeErr(e); } },
-    del:delDoc, cacheGet:ccGet, cacheSet:ccSet, changed:sheetShareSoon, sheetActions:sheetActions, compare:sheetCompare, applyAdd:sheetApplyAdd, applyChange:sheetApplyChange, removeDropped:sheetDropped, contactCopies:sheetCopies, contactRows:function(){ return groupsLoaded?ctAll(true).map(function(it){ return Object.assign({id:it[0]},it[1]); }):null; }, copiesById:sheetCopiesById, removeContacts:sheetRemoveIds, changeContact:sheetChange, addContact:sheetAddNew });
+    del:delDoc, cacheGet:ccGet, cacheSet:ccSet, changed:sheetShareSoon, sheetActions:sheetActions, compare:sheetCompare, applyAdd:sheetApplyAdd, applyChange:sheetApplyChange, removeDropped:sheetDropped, contactCopies:sheetCopies, contactRows:function(){ return groupsLoaded?ctAll(true).map(function(it){ return Object.assign({id:it[0]},it[1]); }):null; }, copiesById:sheetCopiesById, removeContacts:sheetRemoveIds, restoreContacts:sheetRestore, changeContact:sheetChange, addContact:sheetAddNew });
   return CHS;
 }
 /* Chapter Sheet upload and Contacts. Nothing changes until the owner approves. The same 10 digit number: the fields the sheet has
@@ -3672,6 +3672,21 @@ async function sheetRemoveIds(ids){
   if(!groupsLoaded||window.crPreview) return false;
   var by={}; sheetAll().forEach(function(it){ if(ids.indexOf(it[1])>=0) (by[it[0]]=by[it[0]]||{})[it[1]]=null; });
   return sheetSave(by);
+}
+/* puts dropped members back, in the same group when it still exists; a number already in Contacts is not added twice */
+async function sheetRestore(recs){
+  if(!groupsLoaded||window.crPreview) return false;
+  var by={}, have={}, added=0, had=0;
+  sheetAll().forEach(function(it){ var q=phone10(it[2].p); if(q.length===10) have[q]=1; });
+  recs.forEach(function(r,i){
+    var q=phone10(r.p); if(q.length===10?have[q]:sheetMine(r).length){ had++; return; }
+    if(q.length===10) have[q]=1;
+    var id=r.id||callId()+i.toString(36), cf={};
+    (r.x||[]).forEach(function(x,j){ cf['f'+j+Math.random().toString(36).slice(2,6)]={l:x[0],v:x[1]}; });
+    (r.ct&&r.ct.length?r.ct:[{g:'none',n:r.n,p:q.length===10?q:(r.p||''),nt:r.note,bc:r.ch,bk:r.cat,pl:r.pl,tg:r.tg,cf:cf}]).forEach(function(c){ var g=groups[c.g]?c.g:'none'; (by[g]=by[g]||{})[id]=ctCopy(c); });
+    added++;
+  });
+  return await sheetSave(by)?{added:added,had:had}:false;
 }
 async function sheetChange(p,id){
   var by={}, q=phone10(p.p);
