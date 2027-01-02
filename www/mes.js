@@ -77,7 +77,7 @@ window.Mes=function(H){
       var items=['m','c'].filter(function(r){ return ten(q[r].ph).length===10; }).map(function(r){ return {ph:ten(q[r].ph),title:'MES: New Time Slots Needed',body:ASK[r]}; });
       /* their links stay the same and get a fresh 14 days */
       Object.keys(S.d.link).forEach(function(t){ var l=S.d.link[t]; if(l.sid===q.sid&&l.rid===q.rid&&l.r!=='d') save('cr/mesl/'+t,{at:Date.now()}); });
-      H.fn({action:'list',sid:q.sid,items:items}).then(function(res){ var patch={nmAt:Date.now(),nmN:(res&&res.people)||0}; return save('cr/mes/'+q.key,patch).then(function(ok){ if(ok){ Object.assign(S.d.req[q.key]||{},patch); keep(); show(); } }); }).catch(function(){ delete ASKING[tag]; }); }); }
+      H.fn({action:'list',kind:'slots',sid:q.sid,items:items}).then(function(res){ var patch={nmAt:Date.now(),nmN:(res&&res.people)||0}; return save('cr/mes/'+q.key,patch).then(function(ok){ if(ok){ Object.assign(S.d.req[q.key]||{},patch); keep(); show(); } }); }).catch(function(){ delete ASKING[tag]; }); }); }
   function formOf(q){ return S.d.form[q.key]||{}; }
   function status(q){ if(q.st==='cancel') return 'Cancelled'; if(q.st==='done') return 'Done'; var f=formOf(q).st; if(f==='sub') return 'Forms In'; if(f==='back') return 'Correction';
     if(q.st==='fixed') return (av(q,'m').resched||av(q,'c').resched)?'Action':'Fixed'; if(av(q,'m').none||av(q,'c').none) return 'Action'; if(common(q).length) return 'Find Slot'; if(noMatch(q)) return q.nmAt?'New Times Asked':'Action'; return (fresh(av(q,'m')).length||fresh(av(q,'c')).length)?'Action':'Waiting'; }
@@ -144,7 +144,7 @@ window.Mes=function(H){
     [['background',on?'#1F4D36':'#E2E4E3'],['color',on?'#F4EBD0':'#45504A'],['border','2px solid '+(on?'#1F4D36':'#C4CAC6')]].forEach(function(p){ sw.style.setProperty(p[0],p[1],'important'); });
     top.append(t,sw); var c=card(top); if(!open) return c;
     if(!can){ c.append(line(native()?'Install the latest Android app to get notifications.':'On iPhone, open this app in Safari, tap Share, then Add To Home Screen, and open it from there.')); return c; }
-    if(on) c.append(line('On for this phone.'),btn('My MES Messages',function(){ inbox(true); }),btn('Send Test Notification',function(){ H.fn({action:'test'}).then(function(r){ H.toast(r&&r.sent?'Test sent':'No phone is registered yet'); },function(){ H.toast('Could not send'); }); },'ms-big'));
+    if(on) c.append(line('On for this phone.'),btn('My Notifications',function(){ inbox(true); }),btn('Send Test Notification',function(){ H.fn({action:'test'}).then(function(r){ H.toast(r&&r.sent?'Test sent':'No phone is registered yet'); },function(){ H.toast('Could not send'); }); },'ms-big'));
     else c.append(line('Get your 9:00 AM call reminder and appointment news, even with the app closed.'));
     return c; }
 
@@ -574,10 +574,10 @@ window.Mes=function(H){
   var IN={at:0,busy:false};
   async function inbox(always){ var u=H.uid(); if(!u||window.crPreview||IN.busy||(!always&&(Date.now()-IN.at<15000||document.visibilityState!=='visible'||typing()||document.querySelector('dialog[open]')))) return; IN.busy=true; IN.at=Date.now();
     try{ var r=await H.fn({action:'inbox'}), list=(r&&r.list)||[], key='crAt|mesin|'+u, seen=0; try{ seen=+localStorage.getItem(key)||0; }catch(e){}
-      var show=always?list:list.filter(function(m){ return m.at>seen; });
+      var show=always?list:list.filter(function(m){ return m.at>seen&&!m.q; });
       if(H.uid()!==u||(!always&&(typing()||document.querySelector('dialog[open]')))) return;
       if(!show.length){ if(always) H.toast('No messages yet'); return; }
-      css(); var box=H.dlg('dlgMesInbox'), d=box[0], b=box[1], w=el('div','ms'); b.textContent=''; b.append(el('h2','','MES Messages'),w);
+      css(); var box=H.dlg('dlgMesInbox'), d=box[0], b=box[1], w=el('div','ms'); b.textContent=''; b.append(el('h2','','Notifications'),w);
       show.forEach(function(m){ var t=el('div','',m.body); t.style.cssText='white-space:pre-wrap;overflow-wrap:anywhere;background:#dcf8c6;color:#14251b;border:2px solid #1F4D36;border-radius:10px;padding:10px 12px;font-size:.85rem;text-transform:none';
         var c=card(el('b','',m.title),t); (m.links||[]).forEach(function(l){ c.append(btn(l.label,function(){ openUrl(l.url); },'primary')); }); w.append(c); });
       w.append(btn('Close',function(){ try{ localStorage.setItem(key,String(list[0].at)); }catch(e){} d.close(); })); H.openDlg(d);
