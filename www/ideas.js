@@ -15,7 +15,8 @@ window.GrowthIdeas=(function(){
       return K.field(label,K.select(l.map(function(m){ return [m.id,m.n]; }),st[key],function(v){ st[key]=v; K.draw(); },label)); }
     /* adds to this week's figures, which the Growth Tracker and Summary already total */
     function week(list){ var d=K.date(), w=K.weekOf(d), p={}; list.forEach(function(a){ var id=a[0], f=a[1]; p[id]=p[id]||{}; p[id][f]=(p[id][f]!==undefined?p[id][f]:((w[id]||{})[f]||0))+a[2]; }); return K.save('w-'+d,p); }
-    function wa(t){ K.wa(t); }
+    /* with a member, member id or phone number, open that person's chat; otherwise WhatsApp asks who to send to */
+    function wa(t,to){ var m=ms.filter(function(q){ return q.id===to; })[0]||to; var ph=m&&typeof m==='object'?m.ph:m; if(K.ten(ph)) K.waTo(ph,t); else K.wa(t); }
     function progress(c,label,a,t){ c.append(K.bar(label,a,t)); }
 
     /* ---- 20 non-BNI contacts ---- */
@@ -33,15 +34,15 @@ window.GrowthIdeas=(function(){
       if(navigator.contacts&&navigator.contacts.select) v.append(btn('Pick From Phone Contacts',function(){ navigator.contacts.select(['name','tel'],{multiple:true}).then(function(a){ keep(st.vf,a.map(function(q){ return [(q.name||[])[0],(q.tel||[])[0],'']; })); }).catch(function(){ K.toast('Could Not Open Contacts'); }); })); r.append(v);
 
       var j=box('Memory Joggers','Members get stuck after five names. A category list helps them recall more.'), cl=['Doctor','Chartered Accountant','Builder','School Principal','Jeweller','Caterer','Insurance Agent','Travel Agent','Factory Owner','Lawyer','Gym Owner','Car Dealer','Electrician','Photographer','Hotel Owner','Tailor','Pharmacist','Transporter','Florist','Printer'];
-      add(j,pick('mj','Send To'),line(cl.join(' \u00B7 ')),btn('Send The 20 Categories',function(){ wa('Dear '+nm(st.mj)+',\nWhom do you know in each of these? Send Name and Phone.\n'+cl.map(function(q,i){ return (i+1)+'. '+q; }).join('\n')); })); r.append(j);
+      add(j,pick('mj','Send To'),line(cl.join(' \u00B7 ')),btn('Send The 20 Categories',function(){ wa('Dear '+nm(st.mj)+',\nWhom do you know in each of these? Send Name and Phone.\n'+cl.map(function(q,i){ return (i+1)+'. '+q; }).join('\n'),st.mj); })); r.append(j);
 
       var wk=box('5 Contacts A Week','Four small steps are easier than 20 at once.'); ms.forEach(function(m){ var n=count(m.id), step=Math.min(4,Math.floor(n/5));
-        wk.append(row(who(m.n,step>=4?'All Four Weeks Done':'Week '+(step+1)+': '+((step+1)*5-n)+' To Go'),btn('Remind',function(){ wa('Dear '+m.n+', this week please send '+Math.max(0,(step+1)*5-n)+' non-BNI contacts. You have sent '+n+' of 20.'); }))); }); r.append(wk);
+        wk.append(row(who(m.n,step>=4?'All Four Weeks Done':'Week '+(step+1)+': '+((step+1)*5-n)+' To Go'),btn('Remind',function(){ wa('Dear '+m.n+', this week please send '+Math.max(0,(step+1)*5-n)+' non-BNI contacts. You have sent '+n+' of 20.',m); }))); }); r.append(wk);
 
       var c=box('Leaderboard And Recognition','The highest senders are on top. Tap a name to see or add contacts.'); ms.slice().sort(function(p,q){ return count(q.id)-count(p.id); }).forEach(function(m){ var n=count(m.id), open=nc===m.id;
         var h=K.tap(row(who(m.n,n>=20?'\uD83C\uDFC6 Complete':(20-n)+' Still Needed'),el('b','',n+' / 20 '+(open?'\u25BE':'\u25B8'))),function(){ nc=open?'':m.id; st.ncn=st.ncp=st.ncb=st.ncm=''; K.draw(); }); h.setAttribute('aria-expanded',open); c.append(h); progress(c,'',Math.min(n,20),20);
         if(!open) return;
-        c.append(btn('Ask '+m.n+' On WhatsApp',function(){ wa('Dear '+m.n+',\nPlease share 20 contacts who are not in BNI. We can invite them as visitors and help each other with business.\n\nSend each as: Name, Phone Number, Business Name\n\nReceived So Far: '+n+' Of 20'); }));
+        c.append(btn('Ask '+m.n+' On WhatsApp',function(){ wa('Dear '+m.n+',\nPlease share 20 contacts who are not in BNI. We can invite them as visitors and help each other with business.\n\nSend each as: Name, Phone Number, Business Name\n\nReceived So Far: '+n+' Of 20',m); }));
         var list=all[m.id]||{};
         var save=function(rows){ var have={}, inb={}; Object.keys(all).forEach(function(k){ Object.keys(all[k]||{}).forEach(function(i){ have[all[k][i].p]=1; }); }); ms.forEach(function(q){ inb[K.ten(q.ph)]=1; });
           var p={}, ok=0, dup=0, mem=0, bad=0; rows.forEach(function(a){ var n2=tc(a[0]||''), ph=K.ten(a[1]); if(!n2||!ph){ bad++; return; } if(inb[ph]){ mem++; return; } if(have[ph]){ dup++; return; } have[ph]=1; p[K.newId()+ok]={n:n2,p:ph,b:tc(a[2]||'')}; ok++; });
@@ -51,7 +52,7 @@ window.GrowthIdeas=(function(){
           btn('Add Contact',function(){ save([[st.ncn,st.ncp,st.ncb]]); },'primary'));
         var ta=el('textarea','tk-in'); ta.rows=3; ta.placeholder='Or paste many, one per line:\nName, Phone, Business'; ta.setAttribute('aria-label','Paste many contacts'); ta.value=st.ncm||''; ta.oninput=function(){ st.ncm=ta.value; };
         add(c,ta,btn('Add Pasted List',function(){ save(String(st.ncm||'').split('\n').filter(function(s){ return s.trim(); }).map(function(s){ return s.split(/[,\t]/); })); }));
-        Object.keys(list).forEach(function(k,i){ var q=list[k]; c.append(row(who((i+1)+'. '+q.n,q.p+(q.b?' \u00B7 '+q.b:'')),btn(q.inv?'\u2713 Invited':'Invite',function(){ wa('Dear '+q.n+', you are invited as a visitor to our BNI chapter meeting. Shall I book your place?\n\n'+m.n); put(at(['nc',m.id,k,'inv'],1)); })),
+        Object.keys(list).forEach(function(k,i){ var q=list[k]; c.append(row(who((i+1)+'. '+q.n,q.p+(q.b?' \u00B7 '+q.b:'')),btn(q.inv?'\u2713 Invited':'Invite',function(){ wa('Dear '+q.n+', you are invited as a visitor to our BNI chapter meeting. Shall I book your place?\n\n'+m.n,q.p); put(at(['nc',m.id,k,'inv'],1)); })),
           btn('Remove '+q.n,function(){ if(window.confirm('Remove '+q.n+'?')) put(at(['nc',m.id,k],null),'Removed'); })); }); });
       c.append(btn('Announce Top 3 On WhatsApp',function(){ wa('Top Contact Senders\n'+ms.slice().sort(function(p,q){ return count(q.id)-count(p.id); }).slice(0,3).map(function(m,i){ return (i+1)+'. '+m.n+': '+count(m.id); }).join('\n')); }));
       r.append(c);
@@ -60,7 +61,7 @@ window.GrowthIdeas=(function(){
     /* ---- business ---- */
     function business(r){ var T=K.totals(1);
       var a=box('Record Closed Business','Adds to this week\u2019s figures and thanks the giver.');
-      add(a,pick('bg','Who Gave The Business?'),pick('br','Who Received It?',st.bg),K.field('Amount (\u20B9)',txt('amt','Amount In Rupees','numeric')),btn('Record And Thank',async function(){ var n=K.num(st.amt); if(!n){ K.toast('Enter An Amount'); return; } var g=st.bg, got=st.br; st.amt=''; if(await week([[got,'b',n]])){ await window.FocusWeek.record(K,'biz',{by:g,to:got,amt:n}); wa('Thank you '+nm(g)+'! '+nm(got)+' closed business of '+K.money(n)+' through you.'); } },'primary')); r.append(a);
+      add(a,pick('bg','Who Gave The Business?'),pick('br','Who Received It?',st.bg),K.field('Amount (\u20B9)',txt('amt','Amount In Rupees','numeric')),btn('Record And Thank',async function(){ var n=K.num(st.amt); if(!n){ K.toast('Enter An Amount'); return; } var g=st.bg, got=st.br; st.amt=''; if(await week([[got,'b',n]])){ await window.FocusWeek.record(K,'biz',{by:g,to:got,amt:n}); wa('Thank you '+nm(g)+'! '+nm(got)+' closed business of '+K.money(n)+' through you.',g); } },'primary')); r.append(a);
       var g=box('Monthly Business Goal','Last one month against each member\u2019s own goal.'); ms.forEach(function(m){ progress(g,m.n,T[m.id].b,(x.goal||{})[m.id]||100000); });
       add(g,pick('gm','Set Goal For'),K.field('Goal (\u20B9)',txt('goal','Goal In Rupees','numeric')),btn('Save Goal',function(){ var n=K.num(st.goal); if(!n){ K.toast('Enter A Goal'); return; } st.goal=''; put(at(['goal',st.gm],n),'Goal Saved'); })); r.append(g);
       var k=box('Business Needs Board','Write what a member needs. Pick who can help.'), asks=x.ask||{};
@@ -80,7 +81,7 @@ window.GrowthIdeas=(function(){
       q.forEach(function(t,i){ s.append(row(el('span','',t),btn(st['t'+i]?'\u2713 Yes':'Tick',function(){ st['t'+i]=!st['t'+i]; K.draw(); },st['t'+i]?'tk-on':''))); });
       s.append(btn('Save One-To-One',async function(){ if(!(st.t0&&st.t1&&st.t2)){ K.toast('Tick All Three First'); return; } var i=st.o1, j=st.o2; st.t0=st.t1=st.t2=false; if(await week([[i,'o',1],[j,'o',1]])){ await window.FocusWeek.record(K,'oto',{by:i,to:j}); put(at(['met',key(i,j)],K.today()),'One-To-One Saved'); } },'primary')); r.append(s);
       var p=box('Member Map','\u2713 means already met.'); p.append(pick('mm','Show For')); ms.forEach(function(m){ if(m.id===st.mm) return; var d=met[key(st.mm,m.id)]; p.append(row(el('span','',m.n),el('b','',d?'\u2713 '+K.fd(d):'Not Yet'))); }); r.append(p);
-      var T=K.totals(1), g=box('Four A Month For Everyone','One each week. Remind whoever is behind.'); ms.forEach(function(m){ progress(g,m.n,T[m.id].o,4); if(T[m.id].o<4) g.append(btn('Remind '+m.n,function(){ wa('Dear '+m.n+', you have done '+T[m.id].o+' of 4 One-To-Ones this month. Please fix the next one.'); })); }); r.append(g);
+      var T=K.totals(1), g=box('Four A Month For Everyone','One each week. Remind whoever is behind.'); ms.forEach(function(m){ progress(g,m.n,T[m.id].o,4); if(T[m.id].o<4) g.append(btn('Remind '+m.n,function(){ wa('Dear '+m.n+', you have done '+T[m.id].o+' of 4 One-To-Ones this month. Please fix the next one.',m); })); }); r.append(g);
       var f=box('Fix Date And Send Invite','Both members get the date, time and place in one message.'); add(f,pick('f1','Member'),pick('f2','Meets',st.f1),K.field('Date And Time',txt('fd','Example: Tuesday 11 AM')),K.field('Place',txt('fp','Example: Office Or Video Call')),
         btn('Send Invite',function(){ if(!st.fd){ K.toast('Write Date And Time'); return; } wa('One-To-One: '+nm(st.f1)+' and '+nm(st.f2)+'\nWhen: '+st.fd+'\nWhere: '+(st.fp||'To Be Decided')); },'primary')); r.append(f); }
 
@@ -93,7 +94,7 @@ window.GrowthIdeas=(function(){
       var m=box('Monday: Whom Can You Help?','One message with three open asks, for the chapter group.'), asks=x.ask||{}, open=Object.keys(asks).filter(function(i){ return !asks[i].h; }).slice(0,3).map(function(i){ return nm(asks[i].m)+' needs '+asks[i].t; });
       open.forEach(function(t){ m.append(line(t)); }); m.append(open.length?btn('Send On WhatsApp',function(){ wa('Whom Can You Help This Week?\n\n'+open.join('\n')); }):line('Add asks under Business.')); r.append(m);
       var w=box('Star Givers','Most referrals given in the last month.'); ms.slice().sort(function(p,q){ return T[q.id].g-T[p.id].g; }).slice(0,3).forEach(function(p,i){ w.append(row(el('span','',['\uD83E\uDD47','\uD83E\uDD48','\uD83E\uDD49'][i]+' '+p.n),el('b','',T[p.id].g+' Referrals'))); }); r.append(w);
-      var wd=K.weekOf(K.date()), q2=box('Two Referrals Every Week','This week, member by member.'); ms.forEach(function(p){ var n=(wd[p.id]||{}).g||0; progress(q2,p.n,n,2); if(n<2) q2.append(btn('Remind '+p.n,function(){ wa('Dear '+p.n+', you have given '+n+' of 2 referrals this week. Whom can you refer today?'); })); }); r.append(q2); }
+      var wd=K.weekOf(K.date()), q2=box('Two Referrals Every Week','This week, member by member.'); ms.forEach(function(p){ var n=(wd[p.id]||{}).g||0; progress(q2,p.n,n,2); if(n<2) q2.append(btn('Remind '+p.n,function(){ wa('Dear '+p.n+', you have given '+n+' of 2 referrals this week. Whom can you refer today?',p); })); }); r.append(q2); }
 
     /* ---- under Power Teams ---- */
     function teams(r){ var t=K.main().teams||{}, T=K.totals(1), cats=K.cats(), ids=Object.keys(t);
@@ -110,7 +111,7 @@ window.GrowthIdeas=(function(){
       q.append(btn('Send Agenda On WhatsApp',function(){ wa(t[id].n+' Power Team Meet\n1. Share One Dream Client Each\n2. Name 3 People You Can Introduce\n3. Plan One Joint Offer\n4. Fix The Next Meet Date'); })); r.append(q);
       var ld=box('A Leader For Each Team','One person owns the meet and follows up.'), lead=(x.lead||{})[id];
       ld.append(row(el('span','','Leader'),K.select([['','Choose Leader']].concat(mem.map(function(m){ return [m.id,m.n]; })),lead||'',function(v){ put(at(['lead',id],v||null),'Leader Saved'); },'Team leader')));
-      if(lead) ld.append(btn('Remind The Leader',function(){ wa('Dear '+nm(lead)+', please fix this month\u2019s '+t[id].n+' Power Team meet.'); })); r.append(ld);
+      if(lead) ld.append(btn('Remind The Leader',function(){ wa('Dear '+nm(lead)+', please fix this month\u2019s '+t[id].n+' Power Team meet.',lead); })); r.append(ld);
       var ch=box('Client Chain','The order in which one client needs your members. Each passes the client to the next.'), pos=(x.chain||{})[id]||{}, line2=mem.slice().sort(function(a,b){ return (pos[a.id]===undefined?99:pos[a.id])-(pos[b.id]===undefined?99:pos[b.id]); });
       line2.forEach(function(m,i){ ch.append(row(who((i+1)+'. '+m.n,cats[K.ten(m.ph)]),i?btn('Move Up',function(){ var o2=line2.map(function(q){ return q.id; }); o2.splice(i-1,0,o2.splice(i,1)[0]); var p={}; o2.forEach(function(k,j){ p[k]=j; }); put(at(['chain',id],p)); }):el('span','','Starts'))); });
       ch.append(btn('Send The Chain',function(){ wa(t[id].n+' Client Chain\n'+line2.map(function(m){ return m.n; }).join(' \u2192 ')+'\nWhen you get a client, introduce the next person.'); })); r.append(ch); }
@@ -123,7 +124,7 @@ window.GrowthIdeas=(function(){
       var vd=box('Monthly Visitor Day','One fixed day when everyone brings a guest.'), day1=x.vday||'', di=K.input(day1,'date','Visitor day'); di.onchange=function(){ if(di.value) put({vday:di.value},'Date Saved'); };
       vd.append(K.field('Visitor Day',di)); if(day1) add(vd,line(K.fd(day1)+' \u00B7 Every member brings one guest'),btn('Announce On WhatsApp',function(){ wa('Visitor Day: '+K.fd(day1)+'\nEvery member, please bring at least one guest.'); })); r.append(vd);
       var fu=box('Follow Up Until They Join','Visitors who have not joined, with the inviting member.'), sts=K.main().vs||{}, left=vs.filter(function(v){ return sts[v.id]!=='Joined'&&sts[v.id]!=='Not Joining'; });
-      left.forEach(function(v){ fu.append(row(who(v.v.n,'Invited by '+nm(v.by)),btn('Follow Up',function(){ wa('Dear '+nm(v.by)+', please follow up with your visitor '+v.v.n+' this week.'); }))); }); if(!left.length) fu.append(line('No visitors waiting.')); r.append(fu); }
+      left.forEach(function(v){ fu.append(row(who(v.v.n,'Invited by '+nm(v.by)),btn('Follow Up',function(){ wa('Dear '+nm(v.by)+', please follow up with your visitor '+v.v.n+' this week.',v.by); }))); }); if(!left.length) fu.append(line('No visitors waiting.')); r.append(fu); }
 
     return { contacts:contacts, business:business, one:oneToOnes, ref:referrals, teams:teams, visitors:visitors };
   }
