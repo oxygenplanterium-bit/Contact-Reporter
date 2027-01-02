@@ -238,6 +238,51 @@ window.ChapterSheets=function(H){
     section('bad','Rows Need A Correct Number',r.bad.map(function(p,i){ return {key:i+p.n,title:p.n+' \u2022 '+p.ch,lines:['Number in sheet: '+(p.p||'None'),'Correct it in the Excel file and upload again']}; }),false,null);
     var x=button('b','Close This Review'); x.addEventListener('click',function(){ review=null; pick={}; openList=''; revKeep(); drawReview(); }); diffBox.append(x);
   }
+  /* why the Contacts total and the Chapter Sheets total differ; reads only, changes nothing */
+  var whyOpen=false, whyList='', whyBox=el('div','chs'); whyBox.style.padding='0';
+  function whySplit(cts){
+    var sheet=[], byPh={}, byName={}, mine={}, out={out:[],twice:[],multi:[],missing:[],nonum:[]};
+    keys().forEach(function(k){ data[k].m.forEach(function(m){ var q=digits(m.p), o={m:m,ch:data[k].n}; sheet.push(o);
+      byName[plain(m.n)]=byName[plain(m.n)]||o; if(q.length===10) (byPh[q]=byPh[q]||[]).push(o); else out.nonum.push({n:m.n,lines:[data[k].n,'No 10 digit number in the sheet, so it cannot be matched']}); }); });
+    cts.forEach(function(x){ var q=digits(x.p), head=[x.p?'Number: '+x.p:'No number', x.bc?'Chapter: '+x.bc:'No chapter'];
+      if(q.length===10&&byPh[q]){ if(mine[q]) out.twice.push({n:x.n,lines:head.concat(['Same number as the contact '+mine[q]])}); else mine[q]=x.n; return; }
+      var same=byName[plain(x.n)], why;
+      if(q.length!==10) why='No 10 digit number in Contacts';
+      else if(left.some(function(o){ return digits(o.p)===q; })) why='Listed under Dropped Members';
+      else if(same) why='Same name in the '+same.ch+' sheet with another number: '+(same.m.p||'none');
+      else if(!x.bc) why='No chapter, and the number is in no sheet';
+      else if(findSheet(x.bc)) why='Chapter is '+x.bc+', but this number is not in its sheet';
+      else why='No sheet is uploaded for the chapter '+x.bc;
+      out.out.push({n:x.n,lines:head.concat([why])}); });
+    Object.keys(byPh).forEach(function(q){ var l=byPh[q];
+      if(l.length>1) out.multi.push({n:l[0].m.n,extra:l.length-1,lines:['Number: '+q,'In: '+l.map(function(o){ return o.ch; }).join(', '),'Counted '+l.length+' times in Chapter Sheets, once in Contacts']});
+      if(!mine[q]) out.missing.push({n:l[0].m.n,lines:['Number: '+q,'Sheet: '+l[0].ch,'Not in Contacts']}); });
+    return {sheet:sheet.length,contacts:cts.length,g:out};
+  }
+  function findSheet(name){ return keys().some(function(k){ return plain(data[k].n)===plain(name); }); }
+  function drawWhy(){
+    whyBox.textContent='';
+    var h=button('b dk',(whyOpen?'\u25BC ':'\u25B6 ')+'Why The Totals Differ'); h.setAttribute('aria-expanded',whyOpen);
+    h.addEventListener('click',function(){ whyOpen=!whyOpen; drawWhy(); }); whyBox.append(h);
+    if(!whyOpen) return;
+    var cts=H.contactRows(); if(!cts||!loaded){ whyBox.append(el('div','msg','Loading\u2026')); return; }
+    var r=whySplit(cts), g=r.g, extra=g.multi.reduce(function(n,x){ return n+x.extra; },0);
+    whyBox.append(el('div','msg','Contacts: '+r.contacts+'\nChapter Sheets: '+r.sheet+'\nDifference: '+Math.abs(r.contacts-r.sheet)));
+    var sum=[String(r.contacts)+' contacts'];
+    if(g.out.length) sum.push('\u2212 '+g.out.length+' not in any sheet');
+    if(g.twice.length) sum.push('\u2212 '+g.twice.length+' repeated contacts');
+    if(extra) sum.push('+ '+extra+' counted twice in sheets');
+    if(g.missing.length) sum.push('+ '+g.missing.length+' not in Contacts');
+    if(g.nonum.length) sum.push('+ '+g.nonum.length+' without a number');
+    sum.push('= '+r.sheet+' in Chapter Sheets'); whyBox.append(el('div','msg',sum.join('\n')));
+    [['out','Contacts Not In Any Chapter Sheet'],['twice','Repeated Contacts With The Same Number'],['multi','Members In More Than One Chapter'],['missing','Sheet Members Not In Contacts'],['nonum','Sheet Members Without A Number']].forEach(function(s){
+      var rows=g[s[0]]; if(!rows.length) return;
+      var b=button('b',(whyList===s[0]?'\u25BC ':'\u25B6 ')+'('+rows.length+') '+s[1]); b.style.cssText='text-align:left;line-height:1.3;padding:8px 12px'; b.setAttribute('aria-expanded',whyList===s[0]);
+      b.addEventListener('click',function(){ whyList=whyList===s[0]?'':s[0]; drawWhy(); }); whyBox.append(b);
+      if(whyList!==s[0]) return;
+      rows.slice().sort(function(a,z){ return a.n.localeCompare(z.n); }).forEach(function(x,i){ var w=el('div','mem'); w.style.cssText='padding:8px 10px;display:flex;flex-direction:column;gap:4px';
+        w.append(el('div','msg',(i+1)+'. '+x.n)); x.lines.forEach(function(l){ w.append(el('div','msg',l)); }); whyBox.append(w); }); });
+  }
   var onCount=function(){};
   function headTop(){ var h=document.querySelector('.hdrbox')||document.querySelector('header'), t=0; if(h){ var cs=getComputedStyle(h), p=cs.position; if(p==='sticky'||p==='fixed') t=Math.max(0,Math.round((parseFloat(cs.top)||0)+h.offsetHeight)); } box.style.setProperty('--chsTop',t+'px'); dist.style.setProperty('--chsTop',t+'px'); io.style.setProperty('--chsTop',t+'px'); }
   window.addEventListener('scroll',headTop,{passive:true});
@@ -311,7 +356,7 @@ window.ChapterSheets=function(H){
     open[to]=true; say('Renamed to '+v.n); draw();
   }
   function draw(){
-    var names=keys(); list.textContent=''; onCount(names.length,total()); drawDist(); drawReview(); drawLeft(); box.append(leftBox);
+    var names=keys(); list.textContent=''; onCount(names.length,total()); drawDist(); drawReview(); drawWhy(); box.append(whyBox); drawLeft(); box.append(leftBox);
     if(!names.length) list.append(el('div','msg',loaded?'No chapter sheets yet. Upload an Excel sheet or use Add Sheet.':'Loading…'));
     names.forEach(function(k){
       var c=data[k], count=c.m.length, wrap=el('div','chap'), h=button('ch'), who=el('span','who');
