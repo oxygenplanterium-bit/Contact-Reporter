@@ -1,0 +1,67 @@
+name: Build Dance Card APK
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 20 }
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 17 }
+      - run: npm install
+      - run: npm run build:web
+      - run: sed -i "s/__BUILD__/${GITHUB_SHA::7}/g" www/index.html www/sw.js
+      - name: Point the app at the Dance Card page
+        run: |
+          python3 - <<'PY'
+          import json
+          c=json.load(open('capacitor.config.json'))
+          c['appId']='com.oxygenplanterium.dancecard'
+          c['appName']='Dance Card'
+          c['server']['url']='https://oxygenplanterium-bit.github.io/Contact-Reporter/dancecard.html'
+          json.dump(c,open('capacitor.config.json','w'),indent=2)
+          PY
+          cp www/dance-icon-512.png resources/icon.png
+      - run: npx cap add android
+      - run: pip install pillow && python3 scripts/make-icons.py
+      - run: npx cap sync android
+      - name: Set the app version
+        run: |
+          V=$(cat resources/apk-version)
+          sed -i "s/versionCode 1$/versionCode $V/; s/versionName \"1.0\"/versionName \"$V.0\"/" android/app/build.gradle
+          grep -n "version" android/app/build.gradle
+      - name: Build APK
+        working-directory: android
+        run: ./gradlew assembleDebug
+      - name: Rename APK
+        run: cp android/app/build/outputs/apk/debug/app-debug.apk DanceCard.apk
+      # Signed with the app's own permanent key when it has been saved in the repository secrets,
+      # so that a new version installs over the old one. Without it the build stays as before.
+      - name: Sign with the permanent key
+        env:
+          KEY_B64: ${{ secrets.ANDROID_KEYSTORE_B64 }}
+          KEY_PASS: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+        run: |
+          if [ -z "$KEY_B64" ]; then echo "No permanent key saved yet: keeping the temporary signature"; exit 0; fi
+          BT=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
+          echo "$KEY_B64" | tr -d ' \r\n' | base64 -d > "$RUNNER_TEMP/app.p12"
+          "$BT/apksigner" sign --ks "$RUNNER_TEMP/app.p12" --ks-type pkcs12 --ks-key-alias app --ks-pass env:KEY_PASS --key-pass env:KEY_PASS --out "$RUNNER_TEMP/signed.apk" DanceCard.apk
+          "$BT/apksigner" verify --print-certs "$RUNNER_TEMP/signed.apk"
+          cp "$RUNNER_TEMP/signed.apk" DanceCard.apk
+          rm "$RUNNER_TEMP/app.p12"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: DanceCard-apk
+          path: DanceCard.apk
+      - name: Publish release (easy download on phone)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release delete dance-latest --cleanup-tag -y || true
+          gh release create dance-latest DanceCard.apk --title "Dance Card (latest)" --notes "Install this APK on your Android phone."

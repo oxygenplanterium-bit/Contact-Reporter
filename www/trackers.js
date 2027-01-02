@@ -287,6 +287,7 @@ window.Trackers=function(H){
   var VIEWS={gt:[gtHome,gtTeams,gtVisitors,gtSum],rt:[rtHome,rtDue,rtFollow,rtSum],gg:[ggHome,ggCard,ggPlan,ggSum],dn:[dnHome,dnPlan,dnGains,dnSum]};
   function draw(){ var r=S.root; if(!r||!r.isConnected) return; css(); var y=window.scrollY; r.textContent=''; r.className='tk';
     if(S.err) r.append(card(line(S.err),btn('Try Again',function(){ S.err=''; S.loaded=''; S.sheets=null; open(); })));
+    if(S.app==='dn'&&S.tab.dn===0){ var link='https://oxygenplanterium-bit.github.io/Contact-Reporter/dancecard.html'; r.append(card(el('b','','Dance Card App'),line('Your own card, member matches and one-to-ones.'),btn('Open My Dance Card',function(){ location.href='dancecard.html#lr'; },'primary'),btn('Share Install Link',function(){ H.waShare('Install the Dance Card app and fill your card: '+link); }))); }
     if(!S.sheets){ if(!S.err) r.append(card(line('Loading...'))); return; }
     if(!S.sid){ r.append(card(el('b','','No Chapter Yet'),line('Add a chapter and its members in Attendance Tracker. They will appear here.'))); formsBelow(r); return; }
     add(r,chapters());

@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Dance Card</title><meta name="robots" content="noindex"><meta name="theme-color" content="#1F4D36">
+<link rel="manifest" href="dancecard.webmanifest"><link rel="icon" href="dance-icon-192.png"><link rel="apple-touch-icon" href="dance-icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Dance Card">
+<style>
+:root{--bg:#EEF3EE;--card:#fff;--ink:#12261B;--soft:#47584E;--line:#1F4D36;--g:#1F4D36;--c:#F4EBD0;--tint:#F2F7F3}
+@media (prefers-color-scheme:dark){:root{--bg:#0F1A14;--card:#17271F;--ink:#F1F5F2;--soft:#BFCDC4;--line:#7FB495;--tint:#1F332A}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:600 15px/1.45 system-ui,-apple-system,sans-serif;padding:env(safe-area-inset-top,0) 0 150px}
+header{background:var(--g);color:var(--c);margin:8px;border-radius:20px;padding:14px;text-align:center}
+header h1{margin:0;font-size:26px}header p{margin:0;font-size:17px}
+main{padding:0 12px;display:flex;flex-direction:column;gap:12px}
+h2{margin:6px 2px 0;font-size:18px}
+.card{background:var(--card);border:2px solid var(--line);border-radius:16px;padding:12px;display:flex;flex-direction:column;gap:8px}
+.soft{color:var(--soft);font-size:13px}
+.btn{min-height:44px;border-radius:12px;border:2px solid var(--line);background:var(--tint);color:var(--ink);font:800 14px system-ui,sans-serif;padding:6px 12px}
+.btn.p{background:var(--g);color:var(--c)}
+.row{display:flex;gap:8px;align-items:center;justify-content:space-between}.row>div{min-width:0;flex:1}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+label{display:flex;flex-direction:column;gap:3px;font-size:13px;font-weight:800}
+input,textarea,select{width:100%;border:2px solid var(--line);border-radius:12px;background:var(--tint);color:var(--ink);font:600 16px system-ui,sans-serif;padding:9px 10px}
+.bar{height:12px;border-radius:8px;background:color-mix(in srgb,var(--line) 22%,transparent);overflow:hidden}.bar i{display:block;height:100%;background:#2E8B57}
+.tag{display:inline-block;background:var(--tint);border:1px solid var(--line);border-radius:20px;padding:2px 10px;margin:2px 4px 2px 0;font-size:13px}
+.pre{white-space:pre-line;background:var(--tint);border-radius:12px;padding:10px;font-size:14px}
+nav{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:2px solid var(--line);padding:6px 6px calc(env(safe-area-inset-bottom,0px) + 6px)}
+body{padding-bottom:190px!important}
+#toast{bottom:170px!important}
+nav .tabs{display:grid;grid-template-columns:repeat(5,1fr);gap:4px}
+nav button{min-height:46px;border:0;border-radius:10px;background:transparent;color:var(--ink);font:800 11.5px system-ui,sans-serif;padding:2px}
+nav button[aria-current=page]{background:var(--g);color:var(--c)}
+.sync{font-size:10.5px;color:var(--soft);text-align:center;margin-top:4px}.sync .bar{height:4px;margin:2px 0}
+#toast{position:fixed;left:16px;right:16px;bottom:130px;background:#12261B;color:#fff;border-radius:12px;padding:12px;text-align:center;font-weight:800;display:none;z-index:9}
+a.btn{display:flex;align-items:center;justify-content:center;text-decoration:none}
+</style></head>
+<body>
+<header><h1>Dance Card</h1><p>Know Each Other. Refer Each Other.</p></header>
+<main id="m"></main>
+<div id="toast" role="status"></div>
+<nav><div class="tabs" id="tabs"></div><div class="sync"><span id="syncT"></span><div class="bar"><i id="syncB"></i></div>&copy; 2027 Oxygen Planterium. All Rights Reserved. Copying, Sharing Or Reselling This Software Without Written Permission Is Not Allowed.</div></nav>
+<script src="dancecard.js"></script><script src="dc-app.js"></script>
+<script>if('serviceWorker' in navigator && location.protocol==='https:' && location.hostname!=='localhost') navigator.serviceWorker.register('sw.js').catch(function(){});</script>
+</body></html>
