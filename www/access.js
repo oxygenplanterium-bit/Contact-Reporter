@@ -345,7 +345,17 @@ window.AccessScreen=function(H){
             var line=function(label,checked,fn){ var l=el('label','display:flex;flex-direction:row;align-items:center;gap:10px;min-height:44px;margin:0;border-top:1px solid var(--line,#ccc);'+ink+'font-size:13px;font-weight:700'); l.append(box(checked,true,label,fn),el('span','flex:1;min-width:0',label)); gi.append(l); };
             var set=function(ids,val){ pnChange(function(x){ ids.forEach(function(i){ pnPut(x[id],i,val); }); }); };
             if(list.length>1) line('Select All',on===list.length,function(val){ set(list.map(function(x){ return x.login; }),val); });
-            list.forEach(function(x){ line(x.n,pnIs(v,x.login),function(val){ set([x.login],val); }); });
+            if(g[0]!=='me'){
+              var by={}, of=(S.pnM&&S.pnM.by)||{}, NONE='Not In A Chapter Sheet'; list.forEach(function(x){ (x.ch||of[x.login]||[NONE]).forEach(function(c){ (by[c]=by[c]||[]).push(x); }); });
+              Object.keys(by).sort(function(a,b){ return (a===NONE)-(b===NONE)||a.localeCompare(b); }).forEach(function(c){
+                var ms=by[c], num=ms.filter(function(x){ return pnIs(v,x.login); }).length, ck=key+':'+c, up=!!S.sec[ck];
+                var hd=el('div','display:flex;flex-direction:row;align-items:center;gap:10px;min-height:48px;border-top:1px solid var(--line,#ccc)');
+                var all=box(num===ms.length,true,'Select everyone under '+c,function(val){ set(ms.map(function(x){ return x.login; }),val); }); all.indeterminate=num>0&&num<ms.length;
+                var nm=button('','flex:1;min-width:0;min-height:44px;margin:0;display:flex;align-items:center;gap:8px;text-align:left;border:0;padding:0;background:transparent;'+ink+'font:800 13px system-ui,sans-serif',function(){ S.sec[ck]=!up; drawPn(); });
+                nm.append(el('span','flex:1;min-width:0',c),el('span','font-size:12px;white-space:nowrap',num+' of '+ms.length),el('span','',up?'\u25b2':'\u25bc')); nm.setAttribute('aria-expanded',String(up)); hd.append(all,nm); gi.append(hd);
+                if(up) ms.forEach(function(x){ line(x.n,pnIs(v,x.login),function(val){ set([x.login],val); }); gi.lastChild.style.setProperty('padding-left','30px','important'); });
+              });
+            } else list.forEach(function(x){ line(x.n,pnIs(v,x.login),function(val){ set([x.login],val); }); });
             if(!list.length) gi.append(el('div','font-size:12px;padding:8px 0;'+ink,'No one here yet.'));
             gw.append(gi); }
           inner.append(gw);
